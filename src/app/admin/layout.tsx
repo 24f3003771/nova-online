@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { data: allowedUsers, error } = await db
     .from('allowed_emails')
     .select('id')
-    .any([{ email: user.email }, { gmail: user.email }])
+    .eq('email', user.email)
     .limit(1)
 
   if (!error && !allowedUsers?.length) redirect('/login?error=not_allowed')

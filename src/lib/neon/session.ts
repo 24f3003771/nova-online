@@ -7,7 +7,7 @@ export const SESSION_DAYS = 7
 
 export type Me = { id: string; email: string; full_name: string; roleLevel: number }
 
-/** Who this session token belongs to. `email` is the Gmail they log in with. */
+/** Who this session token belongs to. */
 export async function findSession(token: string | undefined): Promise<Me | null> {
   if (!token) return null
   const rows = await sql().query(

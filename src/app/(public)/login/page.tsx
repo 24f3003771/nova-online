@@ -67,7 +67,7 @@ export default function LoginPage() {
 
   if (isResetting) {
     return (
-      <InsideBuilding title="Forgot it? It happens" lead="Tell us your IIMB email. We will send a code to the Gmail linked to it.">
+      <InsideBuilding title="Forgot it? It happens" lead="Tell us your IIMB email. We will send a code there so you can set a new password.">
         {note}
         <div className="flex flex-col gap-5">
           {resetStep === 'email' && (
@@ -78,7 +78,7 @@ export default function LoginPage() {
           )}
           {resetStep === 'otp' && (
             <>
-              <p>We sent a code to the Gmail linked to <strong className="break-all">{resetEmail}</strong>.</p>
+              <p className="leading-relaxed">We sent a code to <strong className="break-all">{resetEmail}</strong>. It can take a minute. If you do not see it, look in Junk.</p>
               <Input label="Code" inputMode="numeric" autoComplete="one-time-code" icon={<ShieldCheck size={16} />} value={otp} onChange={e => setOtp(e.target.value)} />
               <Button size="lg" fullWidth loading={isPending} onClick={handleVerifyOtp}>Verify code</Button>
             </>

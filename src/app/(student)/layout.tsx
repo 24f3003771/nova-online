@@ -16,12 +16,12 @@ export default async function StudentLayout({ children }: { children: React.Reac
   const { data: allowedUsers, error } = await admin
     .from('allowed_emails')
     .select('id')
-    .any([{ email: user.email }, { gmail: user.email }])
+    .eq('email', user.email)
     .limit(1)
 
   if (!allowedUsers || allowedUsers.length === 0) {
-    const debugInfo = error ? error.message : `not_found_${user.email}`
-    redirect(`/login?error=not_allowed&details=${encodeURIComponent(debugInfo)}`)
+    if (error) console.error('[allowed list]', error.message)
+    redirect('/login?error=not_allowed')
   }
 
   return (

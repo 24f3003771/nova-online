@@ -8,10 +8,9 @@ await client.connect()
 try {
   await client.query('begin')
   await client.query(readFileSync(new URL('../neon/schema.sql', import.meta.url), 'utf8'))
-  // The first super admins, as iimb=gmail pairs separated by commas.
-  for (const pair of (process.env.FIRST_ADMINS ?? '').split(',').filter((text) => text.trim())) {
-    const [email, gmail] = pair.split('=').map((text) => text.trim().toLowerCase())
-    await client.query("insert into public.allowed_emails (email, gmail, starting_role) values ($1, $2, 'super_admin')", [email, gmail])
+  // The first super admins: IIMB emails separated by commas.
+  for (const email of (process.env.FIRST_ADMINS ?? '').split(',').map((text) => text.trim().toLowerCase()).filter(Boolean)) {
+    await client.query("insert into public.allowed_emails (email, starting_role) values ($1, 'super_admin')", [email])
   }
   await client.query('commit')
   console.log('Tables created.')

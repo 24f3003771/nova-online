@@ -9,21 +9,19 @@ import { Input } from '@/components/ui/Input'
 import { formatIST } from '@/lib/utils/dateUtils'
 import { isIimbEmail } from '@/lib/utils/iimb'
 
-const IIMB_ONLY = 'The first email must end with @iimb.ac.in'
+const IIMB_ONLY = 'The email must end with @iimb.ac.in'
 
 export default function AllowedEmailsClient({ initialEmails }: { initialEmails: any[] }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [emails, setEmails] = useState(initialEmails)
   const [singleEmail, setSingleEmail] = useState('')
-  const [singleGmail, setSingleGmail] = useState('')
   const [bulkEmails, setBulkEmails] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editEmail, setEditEmail] = useState('')
-  const [editGmail, setEditGmail] = useState('')
 
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 10
@@ -31,8 +29,7 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
   const [searchTerm, setSearchTerm] = useState('')
 
   const filteredEmails = emails.filter(item => 
-    (item.email || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (item.gmail || '').toLowerCase().includes(searchTerm.toLowerCase())
+    (item.email || '').toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   const totalPages = Math.ceil(filteredEmails.length / itemsPerPage)
@@ -52,33 +49,21 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
         if (!userData.user) throw new Error('Not authenticated')
 
         const targetEmail = singleEmail.trim().toLowerCase()
-        const targetGmail = singleGmail.trim().toLowerCase()
         if (!isIimbEmail(targetEmail)) throw new Error(IIMB_ONLY)
-
-        const { data: existing } = await db
-          .from('allowed_emails')
-          .select('email')
-          .any([{ email: targetEmail }, { gmail: targetGmail }, { email: targetGmail }, { gmail: targetEmail }])
-          .limit(1)
-
-        if (existing && existing.length > 0) {
-          throw new Error('This IIMB email or Gmail address already exists in the allowed list.')
-        }
 
         const { data, error: insertError } = await db
           .from('allowed_emails')
-          .insert({ email: targetEmail, gmail: targetGmail, added_by: userData.user.id })
-          .select('id, email, gmail, created_at, users!added_by(full_name)')
+          .insert({ email: targetEmail, added_by: userData.user.id })
+          .select('id, email, created_at, users!added_by(full_name)')
           .single()
 
         if (insertError) {
-          if (insertError.code === '23505') throw new Error('Email or Gmail is already in the allowed list')
+          if (insertError.code === '23505') throw new Error('This email is already on the list')
           throw insertError
         }
 
         setEmails(prev => [data, ...prev])
         setSingleEmail('')
-        setSingleGmail('')
         setSuccess('Email added successfully!')
         router.refresh()
       } catch (err: any) {
@@ -99,60 +84,28 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
         const { data: userData } = await db.auth.getUser()
         if (!userData.user) throw new Error('Not authenticated')
 
-        let emailList: { email: string; gmail: string }[] = []
-        try {
-          const parsed = JSON.parse(bulkEmails)
-          if (Array.isArray(parsed)) {
-            emailList = parsed.map(p => ({
-              email: p.email?.trim().toLowerCase(),
-              gmail: p.gmail?.trim().toLowerCase()
-            })).filter(p => p.email && p.gmail)
-          }
-        } catch {
-          throw new Error('Invalid JSON format. Please provide an array of objects with "email" and "gmail".')
-        }
+        // Takes anything with emails in it: one per line, commas, or a column copied from a sheet.
+        const list = Array.from(new Set(bulkEmails.toLowerCase().match(/[^\s,;:"'<>()[\]{}]+@[^\s,;:"'<>()[\]{}]+/g) ?? []))
+        if (list.length === 0) throw new Error('No emails found in that text')
+        const wrong = list.filter(email => !isIimbEmail(email))
+        if (wrong.length > 0) throw new Error(`Nothing was added. These do not end with @iimb.ac.in: ${wrong.slice(0, 5).join(', ')}${wrong.length > 5 ? ` and ${wrong.length - 5} more` : ''}`)
 
-        if (emailList.length === 0) return
-        const wrong = emailList.find(item => !isIimbEmail(item.email))
-        if (wrong) throw new Error(`Nothing was added. '${wrong.email}' does not end with @iimb.ac.in`)
-
-        const inserts = emailList.map(item => ({
-          email: item.email,
-          gmail: item.gmail,
-          added_by: userData.user.id
-        }))
-
-        const emailsToExtract = emailList.map(e => e.email)
-        const gmailsToExtract = emailList.map(e => e.gmail)
-        const allEmailsToCheck = [...emailsToExtract, ...gmailsToExtract]
-        
-        const { data: existingEmails } = await db.from('allowed_emails').select('email, gmail').in('email', allEmailsToCheck)
-        const { data: existingGmails } = await db.from('allowed_emails').select('email, gmail').in('gmail', allEmailsToCheck)
-        
-        const existingEmailSet = new Set((existingEmails || []).map((e: any) => e.email))
-        const existingGmailSet = new Set((existingGmails || []).map((e: any) => e.gmail))
-
-        const conflicts = emailList.filter(item => 
-          existingEmailSet.has(item.email) || existingGmailSet.has(item.gmail) ||
-          existingEmailSet.has(item.gmail) || existingGmailSet.has(item.email)
-        )
-
-        if (conflicts.length > 0) {
-          throw new Error(`Cannot process: The email '${conflicts[0].email}' or gmail '${conflicts[0].gmail}' already exists in the database. Please remove existing entries and try again.`)
-        }
-
-        const newInserts = inserts
+        const { data: already, error: readError } = await db.from('allowed_emails').select('email').in('email', list)
+        if (readError) throw readError
+        const known = new Set((already || []).map((row: any) => row.email))
+        const fresh = list.filter(email => !known.has(email))
+        if (fresh.length === 0) throw new Error('Everyone there is already on the list')
 
         const { data, error: insertError } = await db
           .from('allowed_emails')
-          .insert(newInserts)
-          .select('id, email, gmail, created_at, users!added_by(full_name)')
+          .insert(fresh.map(email => ({ email, added_by: userData.user.id })))
+          .select('id, email, created_at, users!added_by(full_name)')
 
         if (insertError) throw insertError
 
         setEmails(prev => [...(data || []), ...prev].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()))
         setBulkEmails('')
-        setSuccess(`Successfully added ${newInserts.length} email(s)!`)
+        setSuccess(`Added ${fresh.length}.${known.size ? ` Skipped ${known.size} already on the list.` : ''}`)
         router.refresh()
       } catch (err: any) {
         setError(err.message)
@@ -184,38 +137,26 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
   }
 
   const handleEditSave = async (id: string) => {
-    if (!editEmail.trim() || !editGmail.trim()) return
+    if (!editEmail.trim()) return
 
     setError(null)
     setSuccess(null)
     startTransition(async () => {
       try {
         const targetEmail = editEmail.trim().toLowerCase()
-        const targetGmail = editGmail.trim().toLowerCase()
         if (!isIimbEmail(targetEmail)) throw new Error(IIMB_ONLY)
-
-        const { data: existing } = await db
-          .from('allowed_emails')
-          .select('id')
-          .any([{ email: targetEmail }, { gmail: targetGmail }, { email: targetGmail }, { gmail: targetEmail }])
-          .neq('id', id)
-          .limit(1)
-
-        if (existing && existing.length > 0) {
-          throw new Error('This IIMB email or Gmail address already exists in another record.')
-        }
 
         const { error: updateError } = await db
           .from('allowed_emails')
-          .update({ email: targetEmail, gmail: targetGmail })
+          .update({ email: targetEmail })
           .eq('id', id)
 
         if (updateError) {
-          if (updateError.code === '23505') throw new Error('Email already exists in another record')
+          if (updateError.code === '23505') throw new Error('This email is already on the list')
           throw updateError
         }
 
-        setEmails(prev => prev.map(e => e.id === id ? { ...e, email: editEmail.trim().toLowerCase(), gmail: editGmail.trim().toLowerCase() } : e))
+        setEmails(prev => prev.map(e => e.id === id ? { ...e, email: targetEmail } : e))
         setEditingId(null)
         setSuccess('Email updated successfully!')
         router.refresh()
@@ -236,16 +177,9 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
           <form onSubmit={handleAddSingle} className="space-y-4">
             <Input
               type="email"
-              placeholder="IIMB Email (e.g. student@iimb.ac.in)"
+              placeholder="student@iimb.ac.in"
               value={singleEmail}
               onChange={e => setSingleEmail(e.target.value)}
-              required
-            />
-            <Input
-              type="email"
-              placeholder="Personal Gmail (e.g. student@gmail.com)"
-              value={singleGmail}
-              onChange={e => setSingleGmail(e.target.value)}
               required
             />
             <Button type="submit" loading={isPending} fullWidth icon={<Plus size={16} />}>
@@ -261,7 +195,8 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
           <form onSubmit={handleBulkAdd} className="space-y-4">
             <textarea
               className="w-full h-32 rounded-md border border-nova-ink/10 bg-nova-ink/5 p-3 text-sm text-nova-text placeholder:text-nova-muted outline-none focus:border-nova-primary/50 transition-colors font-mono"
-              placeholder={'[\n  { "email": "a@iimb.ac.in", "gmail": "a@gmail.com" }\n]'}
+              aria-label="IIMB emails"
+              placeholder={'Paste emails here, one on each line\n\na@iimb.ac.in\nb@iimb.ac.in'}
               value={bulkEmails}
               onChange={e => setBulkEmails(e.target.value)}
               required
@@ -319,17 +254,10 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
                       placeholder="IIMB Email"
                       className="h-10 text-sm bg-nova-ink/5"
                     />
-                    <Input 
-                      value={editGmail} 
-                      onChange={e => setEditGmail(e.target.value)} 
-                      placeholder="Gmail Address"
-                      className="h-10 text-sm bg-nova-ink/5"
-                    />
                   </div>
                 ) : (
                   <div className="min-w-0 flex-1">
                     <p className="font-medium text-nova-text truncate text-sm md:text-base">{item.email}</p>
-                    <p className="text-xs text-nova-primary truncate mt-0.5">{item.gmail}</p>
                     <div className="flex items-center gap-3 mt-1">
                       <p className="text-xs text-nova-muted truncate">
                         Added by: {(item.users as any)?.full_name || 'Admin'}
@@ -368,7 +296,6 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
                         onClick={() => {
                           setEditingId(item.id)
                           setEditEmail(item.email || '')
-                          setEditGmail(item.gmail || '')
                         }}
                         disabled={isPending}
                         className="p-2 text-nova-muted hover:text-nova-primary hover:bg-nova-primary/10 rounded-lg transition-colors disabled:opacity-50"

@@ -29,7 +29,7 @@ const MESSAGES: Record<string, string> = {
   PASSWORD_TOO_LONG: 'That password is too long',
 }
 
-type Account = { gmail: string; authUrl: string }
+type Account = { email: string; authUrl: string }
 let account: Account | null = null
 
 /** Passwords and emailed codes go straight to Neon Auth, so each person has their own limit on tries. */
@@ -40,7 +40,7 @@ async function neonAuth(path: string, body: Record<string, unknown>): Promise<An
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: account.gmail, ...body }),
+      body: JSON.stringify({ email: account.email, ...body }),
     })
     const data = await answer.json().catch(() => null)
     if (answer.ok) return { data, error: null }
@@ -78,7 +78,7 @@ const client = {
     },
     signUp: ({ password, confirmPassword: _, ...form }: Record<string, string>) => withAccount(auth('sign-up', form), async () => {
       const done = await neonAuth('sign-up/email', { password, name: form.fullName })
-      return done.error ? done : { data: { sentTo: account!.gmail }, error: null }
+      return done.error ? done : { data: { sentTo: account!.email }, error: null }
     }),
     verifySignUp: (code: string) => start(neonAuth('email-otp/verify-email', { otp: code.trim() })),
     signIn: (email: string, password: string) => start(withAccount(auth('account', { email }), () => neonAuth('sign-in/email', { password }))),

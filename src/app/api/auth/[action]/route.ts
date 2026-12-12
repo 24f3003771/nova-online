@@ -30,28 +30,27 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     if (!['iimb_student', 'iimb_faculty'].includes(form.userType)) throw new Refused('Choose student or faculty')
 
     const db = sql()
-    const [allowed] = await db`select a.gmail, exists (select 1 from public.users u where u.email = a.email) as registered
+    const [allowed] = await db`select exists (select 1 from public.users u where u.email = a.email) as registered
       from public.allowed_emails a where a.email = ${email}`
     if (!allowed) throw new Refused('This email is not on our list yet. Check the spelling, or contact the team and we will add you.')
     if (allowed.registered) throw new Refused('You are already registered. Please log in instead.')
-    if (!allowed.gmail) throw new Refused('We do not have a Gmail for you yet. Please contact the team.')
 
     // Start clean if an earlier try was never finished, so the newest password is the one that counts.
-    await db`delete from neon_auth."user" a where a.email = ${allowed.gmail} and not exists (select 1 from public.users u where u.id = a.id)`
+    await db`delete from neon_auth."user" a where a.email = ${email} and not exists (select 1 from public.users u where u.id = a.id)`
     const ticket = crypto.randomUUID()
-    await db`insert into public.signups (gmail, iimb_email, ticket, profile) values (${allowed.gmail}, ${email}, ${ticket}, ${JSON.stringify(profile)})
-      on conflict (gmail) do update set iimb_email = excluded.iimb_email, ticket = excluded.ticket, profile = excluded.profile, created_at = now()`
+    await db`insert into public.signups (email, ticket, profile) values (${email}, ${ticket}, ${JSON.stringify(profile)})
+      on conflict (email) do update set ticket = excluded.ticket, profile = excluded.profile, created_at = now()`
     cookies().set(TICKET_COOKIE, ticket, { ...base, httpOnly: true, maxAge: 3600 })
-    return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
+    return { email, authUrl: process.env.NEON_AUTH_URL }
   },
 
-  /** Which Gmail an IIMB address logs in with. The Gmail itself is not accepted. */
+  /** Whether someone may log in, and where the browser sends their password or code. */
   async account(body) {
     const email = clean(body.email).toLowerCase()
     if (!isIimbEmail(email)) throw new Refused('Use your IIMB email, the one that ends with @iimb.ac.in')
-    const [allowed] = await sql()`select gmail from public.allowed_emails where email = ${email} and gmail is not null`
+    const [allowed] = await sql()`select 1 from public.allowed_emails where email = ${email}`
     if (!allowed) throw new Refused('This email is not on the list. Check the spelling, or contact the team.')
-    return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
+    return { email, authUrl: process.env.NEON_AUTH_URL }
   },
 
   /** Swaps a Neon Auth session for our cookie, and opens the account if this is the first time in. */
@@ -65,7 +64,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
       if (!person) throw new Refused('That login did not work. Please try again')
       // Only the browser that filled in the form may finish it. Otherwise someone else's password could end up on the account.
       const ticket = cookies().get(TICKET_COOKIE)?.value ?? ''
-      const [form] = uuid.test(ticket) ? await db`select 1 from public.signups where gmail = ${person.email} and ticket = ${ticket}` : []
+      const [form] = uuid.test(ticket) ? await db`select 1 from public.signups where email = ${person.email} and ticket = ${ticket}` : []
       if (!form) {
         await db`delete from neon_auth."user" a where a.id = ${person.id} and not exists (select 1 from public.users u where u.id = a.id)`
         throw new Refused('Your registration was not finished. Please fill in the form again')

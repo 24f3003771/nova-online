@@ -68,8 +68,8 @@ const defaultDB = {
   events: [] as any[],
   announcements: [] as any[],
   allowed_emails: [
-    { id: '3', email: 'admin@nova.com', gmail: 'admin@nova.com' },
-    { id: '4', email: 'student@nova.com', gmail: 'student@nova.com' },
+    { id: '3', email: 'admin@nova.com' },
+    { id: '4', email: 'student@nova.com' },
   ],
   teams: [] as any[],
   team_members: [] as any[],

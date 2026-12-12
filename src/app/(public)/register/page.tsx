@@ -36,7 +36,7 @@ export default function RegisterPage() {
   const [pincodeLoading, setPincodeLoading] = useState(false)
   const [step, setStep] = useState<'form' | 'otp'>('form')
   const [otp, setOtp] = useState('')
-  const [registeredGmail, setRegisteredGmail] = useState('')
+  const [sentTo, setSentTo] = useState('')
 
   const [form, setForm] = useState({
     fullName: '',
@@ -103,7 +103,7 @@ export default function RegisterPage() {
     startTransition(async () => {
       const { data, error: failed } = await createClient().auth.signUp({ ...form, userType })
       if (failed) { setError(failed.message); return }
-      setRegisteredGmail(data.sentTo)
+      setSentTo(data.sentTo)
       setStep('otp')
     })
   }
@@ -131,7 +131,7 @@ export default function RegisterPage() {
       <InsideBuilding title="Check your mail" lead="Your invitation is inside. Type in the six digits and come on in.">
         {error && <FormNote>{error}</FormNote>}
         <p className="mb-5 leading-relaxed">
-          We sent a 6-digit code to <strong className="break-all">{registeredGmail || 'the Gmail linked to your college email'}</strong>.
+          We sent a 6-digit code to <strong className="break-all">{sentTo || 'your IIMB email'}</strong>. It can take a minute. If you do not see it, look in Junk.
         </p>
         <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5">
           <Input

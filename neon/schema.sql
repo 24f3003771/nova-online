@@ -30,7 +30,7 @@ insert into public.user_roles (name, permissions_level) values
 create table public.users (
   id uuid primary key references neon_auth."user"(id) on delete cascade,
   full_name text not null,
-  email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'), -- the IIMB address; the login Gmail lives in neon_auth."user"
+  email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'),
   phone text, pincode text, state text, city text, batch text, zone text,
   type_id uuid references public.user_types(id),
   role_id uuid not null references public.user_roles(id),
@@ -40,17 +40,14 @@ create table public.users (
 create table public.allowed_emails (
   id uuid primary key default gen_random_uuid(),
   email text not null unique check (email = lower(btrim(email))) constraint allowed_emails_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'),
-  gmail text check (gmail = lower(btrim(gmail))),
   starting_role text not null default 'student' references public.user_roles(name),
   added_by uuid references public.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
-create index on public.allowed_emails (gmail);
 
 -- A filled-in form waiting for its emailed code. `ticket` ties it to the browser that filled it in.
 create table public.signups (
-  gmail text primary key,
-  iimb_email text not null,
+  email text primary key,
   ticket uuid not null,
   profile jsonb not null,
   created_at timestamptz not null default now()
@@ -185,17 +182,17 @@ create trigger users_guard before update on public.users for each row execute fu
 create function public.finish_signup(uid uuid, login_email text) returns void language plpgsql as $$
 declare s public.signups; a public.allowed_emails;
 begin
-  select * into s from public.signups where gmail = lower(login_email);
+  select * into s from public.signups where email = lower(login_email);
   if not found then return; end if;
-  select * into a from public.allowed_emails where email = s.iimb_email and gmail = s.gmail;
+  select * into a from public.allowed_emails where email = s.email;
   if not found then raise exception 'This email is not on the allowed list'; end if;
   insert into public.users (id, full_name, email, phone, pincode, state, city, batch, zone, type_id, role_id)
-  values (uid, s.profile->>'fullName', s.iimb_email, s.profile->>'phone', s.profile->>'pincode', s.profile->>'state',
+  values (uid, s.profile->>'fullName', s.email, s.profile->>'phone', s.profile->>'pincode', s.profile->>'state',
     s.profile->>'city', s.profile->>'batch', s.profile->>'zone',
     (select id from public.user_types where name = coalesce(s.profile->>'userType', 'iimb_student')),
     (select id from public.user_roles where name = a.starting_role))
   on conflict (id) do nothing;
-  delete from public.signups where gmail = s.gmail;
+  delete from public.signups where email = s.email;
 end $$;
 revoke execute on function public.finish_signup(uuid, text) from public;
 
@@ -208,7 +205,7 @@ grant insert, delete on public.teams, public.team_members, public.registrations 
 grant update (name, is_open) on public.teams to app_user;
 grant update on public.users to app_user;
 -- starting_role is left out on purpose: the allowed list must not be a way to hand out admin rights.
-grant insert (email, gmail, added_by), update (email, gmail), delete on public.allowed_emails to app_user;
+grant insert (email, added_by), update (email), delete on public.allowed_emails to app_user;
 
 alter table public.user_types enable row level security;
 alter table public.user_roles enable row level security;
