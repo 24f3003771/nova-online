@@ -1,0 +1,294 @@
+-- Nova Online 2026: full database for Neon.
+-- Run once on an empty branch that already has Neon Auth switched on:
+--   node scripts/neon-setup.mjs
+-- The site talks to the database as one of two roles:
+--   app_user      a visitor, signed in or not. Row level security below decides what they see.
+--   neondb_owner  trusted server code only (createAdminClient). Bypasses row level security.
+
+create role app_user nologin;
+grant app_user to neondb_owner with set true, inherit false;
+grant usage on schema public to app_user;
+
+-- ───────── Tables ─────────
+create table public.user_types (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  description text
+);
+insert into public.user_types (name, description) values
+  ('iimb_student', 'Standard student participant'),
+  ('iimb_faculty', 'Faculty or staff member');
+
+create table public.user_roles (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  permissions_level int not null check (permissions_level between 1 and 5)
+);
+insert into public.user_roles (name, permissions_level) values
+  ('student', 1), ('volunteer', 2), ('oc_team', 3), ('admin', 4), ('super_admin', 5);
+
+create table public.users (
+  id uuid primary key references neon_auth."user"(id) on delete cascade,
+  full_name text not null,
+  email text not null unique,          -- the IIMB address; the login Gmail lives in neon_auth."user"
+  phone text, pincode text, state text, city text, batch text, zone text,
+  type_id uuid references public.user_types(id),
+  role_id uuid not null references public.user_roles(id),
+  payment_status text not null default 'pending' check (payment_status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+create table public.allowed_emails (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique check (email = lower(btrim(email))),
+  gmail text check (gmail = lower(btrim(gmail))),
+  starting_role text not null default 'student' references public.user_roles(name),
+  added_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index on public.allowed_emails (gmail);
+
+-- A filled-in form waiting for its emailed code. `ticket` ties it to the browser that filled it in.
+create table public.signups (
+  gmail text primary key,
+  iimb_email text not null,
+  ticket uuid not null,
+  profile jsonb not null,
+  created_at timestamptz not null default now()
+);
+
+create table public.payment_submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  utr_number text not null,
+  screenshot_url text,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  admin_note text,
+  reviewed_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index on public.payment_submissions (user_id);
+
+create table public.categories (
+  id uuid primary key default gen_random_uuid(),
+  title text not null unique,
+  status text not null default 'active' check (status in ('active', 'inactive')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+insert into public.categories (title) values ('Cultural'), ('Technical'), ('Sports'), ('Fun'), ('Other');
+
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text,
+  banner_url text,
+  category_id uuid references public.categories(id) on delete set null,
+  participation_type text not null default 'individual' check (participation_type in ('individual', 'team')),
+  team_size_min int,
+  team_size_max int,
+  rulebook_url text,
+  organizer_name text,
+  organizer_contact text,
+  group_join_link text,
+  venue text,
+  event_date date,
+  start_time time,
+  end_time time,
+  deadline timestamptz,
+  is_submission_based boolean not null default false,
+  is_active boolean not null default true,
+  created_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index on public.events (category_id);
+
+create table public.teams (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  name text not null,
+  join_code text not null unique default upper(substr(md5(gen_random_uuid()::text), 1, 6)),
+  leader_id uuid not null references public.users(id) on delete cascade,
+  is_open boolean not null default true,
+  status text not null default 'active' check (status in ('active', 'dissolved')),
+  created_at timestamptz not null default now()
+);
+create index on public.teams (event_id);
+create index on public.teams (leader_id);
+
+create table public.team_members (
+  id uuid primary key default gen_random_uuid(),
+  team_id uuid not null references public.teams(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  unique (team_id, user_id)
+);
+create index on public.team_members (user_id);
+
+create table public.team_join_requests (
+  id uuid primary key default gen_random_uuid(),
+  team_id uuid not null references public.teams(id) on delete cascade,
+  user_id uuid not null references public.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (team_id, user_id)
+);
+create index on public.team_join_requests (user_id);
+
+create table public.registrations (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  event_id uuid not null references public.events(id) on delete cascade,
+  team_id uuid references public.teams(id) on delete cascade,
+  submission_link text,
+  created_at timestamptz not null default now(),
+  unique (user_id, event_id)
+);
+create index on public.registrations (event_id);
+create index on public.registrations (team_id);
+
+create table public.announcements (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  body text not null,
+  target_audience text,
+  image_url text,
+  posted_by uuid not null references public.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- Names only, so teammates and notice authors can be shown without opening up whole profiles.
+create view public.user_names as select id, full_name from public.users;
+
+-- ───────── Who is asking ─────────
+create function public.my_id() returns uuid language sql stable as
+  $$ select nullif(current_setting('app.user_id', true), '')::uuid $$;
+
+create function public.my_level() returns int language sql stable security definer set search_path = public as
+  $$ select coalesce((select r.permissions_level from users u join user_roles r on r.id = u.role_id where u.id = my_id()), 0) $$;
+
+create function public.leads_team(t uuid) returns boolean language sql stable security definer set search_path = public as
+  $$ select exists (select 1 from teams where id = t and leader_id = my_id()) $$;
+
+-- ───────── Triggers ─────────
+create function public.touch_updated_at() returns trigger language plpgsql as
+  $$ begin new.updated_at := now(); return new; end $$;
+create trigger categories_touch before update on public.categories for each row execute function public.touch_updated_at();
+create trigger team_requests_touch before update on public.team_join_requests for each row execute function public.touch_updated_at();
+
+-- Students may edit their own contact details. Only a super admin changes roles, only an admin approves payments.
+create function public.guard_user_update() returns trigger language plpgsql as $$
+begin
+  if current_user <> 'app_user' then return new; end if;
+  if new.id <> old.id or new.email <> old.email then
+    raise exception 'Email cannot be changed here';
+  end if;
+  if new.role_id is distinct from old.role_id and public.my_level() < 5 then
+    raise exception 'Only a super admin can change roles';
+  end if;
+  if public.my_level() < 4 then
+    if new.type_id is distinct from old.type_id then raise exception 'Only an admin can change the user type'; end if;
+    if new.payment_status <> old.payment_status and not (old.payment_status = 'rejected' and new.payment_status = 'pending') then
+      raise exception 'Only an admin can change the payment status';
+    end if;
+  end if;
+  return new;
+end $$;
+create trigger users_guard before update on public.users for each row execute function public.guard_user_update();
+
+-- Called by the server once Neon Auth has confirmed the emailed code.
+create function public.finish_signup(uid uuid, login_email text) returns void language plpgsql as $$
+declare s public.signups; a public.allowed_emails;
+begin
+  select * into s from public.signups where gmail = lower(login_email);
+  if not found then return; end if;
+  select * into a from public.allowed_emails where email = s.iimb_email and gmail = s.gmail;
+  if not found then raise exception 'This email is not on the allowed list'; end if;
+  insert into public.users (id, full_name, email, phone, pincode, state, city, batch, zone, type_id, role_id, payment_status)
+  values (uid, s.profile->>'fullName', s.iimb_email, s.profile->>'phone', s.profile->>'pincode', s.profile->>'state',
+    s.profile->>'city', s.profile->>'batch', s.profile->>'zone',
+    (select id from public.user_types where name = coalesce(s.profile->>'userType', 'iimb_student')),
+    (select id from public.user_roles where name = a.starting_role), 'approved')
+  on conflict (id) do nothing;
+  delete from public.signups where gmail = s.gmail;
+end $$;
+revoke execute on function public.finish_signup(uuid, text) from public;
+
+-- ───────── What app_user may touch ─────────
+grant select on public.user_types, public.user_roles, public.user_names, public.categories, public.events, public.teams,
+  public.team_members, public.team_join_requests, public.registrations, public.announcements, public.users,
+  public.payment_submissions, public.allowed_emails to app_user;
+grant insert, update, delete on public.categories, public.events, public.announcements to app_user;
+grant insert, delete on public.teams, public.team_members, public.registrations to app_user;
+grant update (name, is_open) on public.teams to app_user;
+grant insert (user_id, utr_number, screenshot_url), update (status, admin_note, reviewed_by) on public.payment_submissions to app_user;
+grant update on public.users to app_user;
+-- starting_role is left out on purpose: the allowed list must not be a way to hand out admin rights.
+grant insert (email, gmail, added_by), update (email, gmail), delete on public.allowed_emails to app_user;
+
+alter table public.user_types enable row level security;
+alter table public.user_roles enable row level security;
+alter table public.users enable row level security;
+alter table public.allowed_emails enable row level security;
+alter table public.signups enable row level security;
+alter table public.payment_submissions enable row level security;
+alter table public.categories enable row level security;
+alter table public.events enable row level security;
+alter table public.teams enable row level security;
+alter table public.team_members enable row level security;
+alter table public.team_join_requests enable row level security;
+alter table public.registrations enable row level security;
+alter table public.announcements enable row level security;
+
+create policy read_all on public.user_types for select to app_user using (true);
+create policy read_all on public.user_roles for select to app_user using (true);
+
+create policy read_self on public.users for select to app_user using (id = my_id() or (select my_level()) >= 4);
+create policy read_requesters on public.users for select to app_user using (
+  exists (select 1 from public.team_join_requests q where q.user_id = users.id and leads_team(q.team_id)));
+create policy edit on public.users for update to app_user
+  using (id = my_id() or (select my_level()) >= 4) with check (id = my_id() or (select my_level()) >= 4);
+
+create policy manage on public.allowed_emails for all to app_user
+  using ((select my_level()) >= 3) with check ((select my_level()) >= 3);
+
+create policy read_own on public.payment_submissions for select to app_user using (user_id = my_id() or (select my_level()) >= 4);
+create policy send_own on public.payment_submissions for insert to app_user with check (user_id = my_id());
+create policy review on public.payment_submissions for update to app_user using ((select my_level()) >= 4);
+
+create policy read_all on public.categories for select to app_user using (true);
+create policy manage on public.categories for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
+
+create policy read_active on public.events for select to app_user using (is_active or (select my_level()) >= 3);
+create policy manage on public.events for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
+
+create policy read_signed_in on public.teams for select to app_user using (my_id() is not null);
+create policy create_own on public.teams for insert to app_user with check (leader_id = my_id());
+create policy lead on public.teams for update to app_user using (leader_id = my_id()) with check (leader_id = my_id());
+create policy remove_own on public.teams for delete to app_user using (leader_id = my_id());
+
+create policy read_signed_in on public.team_members for select to app_user using (my_id() is not null);
+create policy join_open on public.team_members for insert to app_user with check (user_id = my_id() and exists (
+  select 1 from public.teams t join public.events e on e.id = t.event_id
+  where t.id = team_id and t.status = 'active' and (t.is_open or t.leader_id = my_id())
+    and (e.team_size_max is null or (select count(*) from public.team_members m where m.team_id = t.id) < e.team_size_max)));
+create policy leave_or_remove on public.team_members for delete to app_user using (user_id = my_id() or leads_team(team_id));
+
+create policy read_own on public.team_join_requests for select to app_user
+  using (user_id = my_id() or leads_team(team_id) or (select my_level()) >= 4);
+
+create policy read_own on public.registrations for select to app_user
+  using (user_id = my_id() or (team_id is not null and leads_team(team_id)) or (select my_level()) >= 4);
+create policy join_event on public.registrations for insert to app_user with check (
+  user_id = my_id()
+  and exists (select 1 from public.events e where e.id = event_id and e.is_active and (e.deadline is null or e.deadline > now())
+    and (e.participation_type = 'team') = (team_id is not null))
+  and (team_id is null or exists (
+    select 1 from public.team_members m join public.teams t on t.id = m.team_id
+    where m.team_id = registrations.team_id and m.user_id = my_id() and t.event_id = registrations.event_id)));
+create policy remove on public.registrations for delete to app_user
+  using (user_id = my_id() or (team_id is not null and leads_team(team_id)) or (select my_level()) >= 4);
+
+create policy read_signed_in on public.announcements for select to app_user using (my_id() is not null);
+create policy manage on public.announcements for all to app_user using ((select my_level()) >= 3) with check ((select my_level()) >= 3);

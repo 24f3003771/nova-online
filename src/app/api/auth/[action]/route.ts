@@ -1,0 +1,107 @@
+import { NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { sql } from '@/lib/neon/sql'
+import { getMe } from '@/lib/neon/server'
+import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/lib/neon/session'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * Who may log in or register (the allowed list), and our own session cookie.
+ *
+ * Passwords and emailed codes go straight from the browser to Neon Auth (lib/neon/client.ts). They must not be
+ * sent through this server: Neon allows a few tries per network address, and everyone would share ours.
+ */
+class Refused extends Error {}
+const TICKET_COOKIE = 'nova_ticket'
+const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
+const base = { path: '/', sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' }
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+
+const actions: Record<string, (body: any) => Promise<unknown>> = {
+  /** Checks the form and keeps it until the emailed code is confirmed. */
+  async 'sign-up'(body) {
+    const form = Object.fromEntries(['fullName', 'email', 'phone', 'pincode', 'state', 'city', 'batch', 'zone', 'userType'].map((key) => [key, clean(body[key]).slice(0, 200)]))
+    const { email: typed, ...profile } = form
+    const email = typed.toLowerCase()
+    if (!form.fullName) throw new Refused('Full name is required')
+    if (!email.endsWith('@iimb.ac.in')) throw new Refused('Email must end with @iimb.ac.in')
+    if (!['iimb_student', 'iimb_faculty'].includes(form.userType)) throw new Refused('Choose student or faculty')
+
+    const db = sql()
+    const [allowed] = await db`select a.gmail, exists (select 1 from public.users u where u.email = a.email) as registered
+      from public.allowed_emails a where a.email = ${email}`
+    if (!allowed) throw new Refused('Your payment is not confirmed yet. If you have paid, please wait a little. If not, pay first and then register.')
+    if (allowed.registered) throw new Refused('You are already registered. Please log in instead.')
+    if (!allowed.gmail) throw new Refused('We do not have a Gmail for you yet. Please contact the team.')
+
+    // Start clean if an earlier try was never finished, so the newest password is the one that counts.
+    await db`delete from neon_auth."user" a where a.email = ${allowed.gmail} and not exists (select 1 from public.users u where u.id = a.id)`
+    const ticket = crypto.randomUUID()
+    await db`insert into public.signups (gmail, iimb_email, ticket, profile) values (${allowed.gmail}, ${email}, ${ticket}, ${JSON.stringify(profile)})
+      on conflict (gmail) do update set iimb_email = excluded.iimb_email, ticket = excluded.ticket, profile = excluded.profile, created_at = now()`
+    cookies().set(TICKET_COOKIE, ticket, { ...base, httpOnly: true, maxAge: 3600 })
+    return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
+  },
+
+  /** Which Gmail an IIMB address logs in with. */
+  async account(body) {
+    const email = clean(body.email).toLowerCase()
+    const [allowed] = await sql()`select gmail from public.allowed_emails where (email = ${email} or gmail = ${email}) and gmail is not null limit 1`
+    if (!allowed) throw new Refused('This email is not on the list. Use your IIMB email, or contact the team.')
+    return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
+  },
+
+  /** Swaps a Neon Auth session for our cookie, and opens the account if this is the first time in. */
+  async session(body) {
+    const token = clean(body.token)
+    let me = await findSession(token)
+    if (!me) {
+      const db = sql()
+      const [person] = await db`select a.id, a.email from neon_auth.session s join neon_auth."user" a on a.id = s."userId"
+        where s.token = ${token} and s."expiresAt" > now() and a."emailVerified"`
+      if (!person) throw new Refused('That login did not work. Please try again')
+      // Only the browser that filled in the form may finish it. Otherwise someone else's password could end up on the account.
+      const ticket = cookies().get(TICKET_COOKIE)?.value ?? ''
+      const [form] = uuid.test(ticket) ? await db`select 1 from public.signups where gmail = ${person.email} and ticket = ${ticket}` : []
+      if (!form) {
+        await db`delete from neon_auth."user" a where a.id = ${person.id} and not exists (select 1 from public.users u where u.id = a.id)`
+        throw new Refused('Your registration was not finished. Please fill in the form again')
+      }
+      await db`select public.finish_signup(${person.id}, ${person.email})`
+      me = await findSession(token)
+      if (!me) throw new Refused('This email is not on the list any more. Please contact the team.')
+    }
+    cookies().delete(TICKET_COOKIE)
+    cookies().set(SESSION_COOKIE, token, { ...base, httpOnly: true, maxAge: SESSION_DAYS * 86400 })
+    cookies().set(SIGNED_IN_COOKIE, '1', { ...base, maxAge: SESSION_DAYS * 86400 })
+    return { user: me }
+  },
+
+  async 'sign-out'() {
+    const token = cookies().get(SESSION_COOKIE)?.value
+    cookies().delete(SESSION_COOKIE)
+    cookies().delete(SIGNED_IN_COOKIE)
+    if (token) await sql()`delete from neon_auth.session where token = ${token}`
+    return null
+  },
+}
+
+export async function GET(_: Request, { params }: { params: { action: string } }) {
+  if (params.action !== 'me') return new NextResponse('Not found', { status: 404 })
+  return NextResponse.json({ data: { user: await getMe().catch(() => null) } })
+}
+
+export async function POST(request: Request, { params }: { params: { action: string } }) {
+  const action = Object.prototype.hasOwnProperty.call(actions, params.action) ? actions[params.action] : null
+  // Other sites cannot send this content type without being asked first, so they cannot log anyone in or out.
+  if (!action || !request.headers.get('content-type')?.startsWith('application/json')) return new NextResponse('Not found', { status: 404 })
+  try {
+    const body = await request.json().catch(() => ({}))
+    return NextResponse.json({ data: await action(body ?? {}), error: null })
+  } catch (error: any) {
+    if (!(error instanceof Refused)) console.error('[auth]', params.action, error?.message)
+    const message = error instanceof Refused ? error.message : 'Something went wrong on our side. Please try again'
+    return NextResponse.json({ data: null, error: { message } }, { status: error instanceof Refused ? 400 : 500 })
+  }
+}

@@ -1,0 +1,43 @@
+import { createClient, createAdminClient } from '@/lib/neon/server'
+import { redirect } from 'next/navigation'
+import { AdminSidebar } from '@/components/layout/AdminSidebar'
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const db = await createClient()
+  const { data: { user } } = await db.auth.getUser()
+  if (!user) redirect('/login')
+
+  const { data: userData } = await db
+    .from('users')
+    .select('full_name, email, user_roles(permissions_level)')
+    .eq('id', user.id)
+    .single()
+
+  const roleLevel = (userData?.user_roles as any)?.permissions_level ?? 1
+  if (roleLevel < 3) redirect('/')
+
+  // 3. Optional: also check if they are in allowed_emails so they get kicked out if removed
+  const { data: allowedUsers, error } = await db
+    .from('allowed_emails')
+    .select('id')
+    .any([{ email: user.email }, { gmail: user.email }])
+    .limit(1)
+
+  if (!error && !allowedUsers?.length) redirect('/login?error=not_allowed')
+
+  return (
+    <div className="min-h-screen flex bg-transparent">
+      <AdminSidebar
+        roleLevel={roleLevel}
+        userName={userData?.full_name || 'Admin'}
+        userEmail={userData?.email || ''}
+      />
+      <main className="flex-1 md:ml-60 pt-14 md:pt-0 overflow-y-auto">
+        {children}
+      </main>
+    </div>
+  )
+}

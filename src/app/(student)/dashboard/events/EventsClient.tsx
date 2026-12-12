@@ -1,0 +1,656 @@
+'use client'
+
+import { useState, useTransition, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
+import { toZonedTime } from 'date-fns-tz'
+import {
+  MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ChevronRight, ChevronUp, ChevronDown,
+  Crown, Copy, UserMinus, Lock, Unlock, type LucideIcon,
+} from 'lucide-react'
+
+import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
+import { Modal } from '@/components/ui/Modal'
+import { EmptyLawn } from '@/components/campus/EmptyLawn'
+import { createClient } from '@/lib/neon/client'
+import { 
+  createJoinRequest, withdrawFromEvent, checkWithdrawalWouldDissolve, respondToJoinRequest, cancelTeamJoinRequest
+} from '@/actions/teamRequests'
+import type { EventRow, CategoryRow } from '@/lib/neon/types'
+
+interface EventsClientProps {
+  events: (EventRow & { categories?: { id: string; title: string; status: string } | null })[]
+  categories: CategoryRow[]
+  registeredEventIds: string[]
+  registeredTeamIds: Record<string, string>
+  requestStatusByTeam: Record<string, string>
+  requestStatusByEvent: Record<string, { status: string; teamId: string }>
+  registrations: any[]
+  userId: string
+  userPaymentStatus?: string
+  userType?: string
+}
+
+const TZ = 'Asia/Kolkata'
+
+function isDeadlinePassed(deadline: string | null): boolean {
+  if (!deadline) return false
+  const now = toZonedTime(new Date(), TZ)
+  const target = toZonedTime(new Date(deadline), TZ)
+  return target < now
+}
+
+// ── Main EventsClient ─────────────────────────────────────────────────────────
+export function EventsClient({
+  events, categories, registeredEventIds,
+  requestStatusByTeam, requestStatusByEvent, registrations, userId,
+  userPaymentStatus, userType
+}: EventsClientProps) {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [selectedEvent, setSelectedEvent] = useState<(typeof events)[0] | null>(null)
+  const [teamModal, setTeamModal] = useState<'create' | 'browse' | null>(null)
+  const [teamName, setTeamName] = useState('')
+  const [joinCode, setJoinCode] = useState('')
+  const [submissionLink, setSubmissionLink] = useState('')
+  const [browseTeams, setBrowseTeams] = useState<any[]>([])
+  const [loadingTeams, setLoadingTeams] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [registeredIds, setRegisteredIds] = useState(new Set(registeredEventIds))
+  const [withdrawConfirm, setWithdrawConfirm] = useState<{ eventId: string; wouldDissolve: boolean } | null>(null)
+  const [consentChecked, setConsentChecked] = useState(false)
+
+  // Merged My Events state and transition functions
+  const [activeTab, setActiveTab] = useState<'all' | 'my'>('all')
+  const [copiedCode, setCopiedCode] = useState<string | null>(null)
+  const [showLeaderPanel, setShowLeaderPanel] = useState<string | null>(null)
+  const [leaderRequests, setLeaderRequests] = useState<any[]>([])
+  const [loadingRequests, setLoadingRequests] = useState(false)
+  const [requestConfirm, setRequestConfirm] = useState<{ id: string; action: 'accepted' | 'rejected'; name: string } | null>(null)
+
+  // On a phone the team form opens below the fold of the dialog
+  useEffect(() => {
+    if (teamModal) document.getElementById('team-form')?.scrollIntoView({ block: 'start' })
+  }, [teamModal])
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('tab') === 'my-events') {
+        setActiveTab('my')
+      }
+    }
+  }, [])
+
+  // Auto-select event from URL query parameter (e.g. ?eventId=xxx or ?event=xxx)
+  useEffect(() => {
+    if (typeof window !== 'undefined' && events.length > 0) {
+      const params = new URLSearchParams(window.location.search)
+      const urlEventId = params.get('eventId') || params.get('event')
+      if (urlEventId) {
+        const found = events.find(e => e.id === urlEventId)
+        if (found) {
+          setSelectedEvent(found)
+        }
+      }
+    }
+  }, [events])
+
+  // Synchronize URL query parameters with selectedEvent state
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search)
+      if (selectedEvent) {
+        if (params.get('eventId') !== selectedEvent.id) {
+          params.set('eventId', selectedEvent.id)
+          window.history.replaceState({}, '', `${window.location.pathname}?${params.toString()}`)
+        }
+      } else {
+        if (params.has('eventId') || params.has('event')) {
+          params.delete('eventId')
+          params.delete('event')
+          const newSearch = params.toString()
+          const newPath = window.location.pathname + (newSearch ? `?${newSearch}` : '')
+          window.history.replaceState({}, '', newPath)
+        }
+      }
+    }
+  }, [selectedEvent])
+
+  const loadLeaderRequests = async (teamId: string) => {
+    setLoadingRequests(true)
+    const db = createClient()
+    const { data } = await db
+      .from('team_join_requests').select('*, users(full_name, email)').eq('team_id', teamId).eq('status', 'pending')
+    setLeaderRequests(data || [])
+    setLoadingRequests(false)
+  }
+
+  const handleRespondRequest = (requestId: string, action: 'accepted' | 'rejected') => {
+    startTransition(async () => {
+      try {
+        await respondToJoinRequest(requestId, action)
+        setLeaderRequests(prev => prev.filter(r => r.id !== requestId))
+        setRequestConfirm(null)
+        router.refresh()
+      } catch (err: any) { alert(err.message) }
+    })
+  }
+
+  const copyCode = (code: string) => {
+    navigator.clipboard.writeText(code)
+    setCopiedCode(code)
+    setTimeout(() => setCopiedCode(null), 2000)
+  }
+
+  const toggleTeamOpen = (teamId: string, current: boolean) => {
+    startTransition(async () => {
+      const db = createClient() as any
+      await db.from('teams').update({ is_open: !current }).eq('id', teamId)
+      router.refresh()
+    })
+  }
+
+  const removeMember = (teamId: string, memberId: string, eventId: string) => {
+    startTransition(async () => {
+      const db = createClient() as any
+      await db.from('team_members').delete().eq('team_id', teamId).eq('user_id', memberId)
+      await db.from('registrations').delete().eq('user_id', memberId).eq('event_id', eventId)
+      router.refresh()
+    })
+  }
+
+  const handleRegisterIndividual = (eventId: string, isSubmissionBased: boolean) => {
+    if (isSubmissionBased && !submissionLink.trim()) {
+      setActionError('Submission link is required for this event')
+      return
+    }
+    setActionError(null)
+    startTransition(async () => {
+      const db = createClient() as any
+      const { error } = await db.from('registrations').insert({ 
+        user_id: userId, 
+        event_id: eventId,
+        submission_link: isSubmissionBased ? submissionLink.trim() : null
+      })
+      if (error) { setActionError(error.message); return }
+      setRegisteredIds(prev => new Set(Array.from(prev).concat(eventId)))
+      setSelectedEvent(null)
+      setSubmissionLink('')
+      router.refresh()
+    })
+  }
+
+  const handleCreateTeam = (eventId: string, isSubmissionBased: boolean) => {
+    if (!teamName.trim()) { setActionError('Team name is required'); return }
+    if (isSubmissionBased && !submissionLink.trim()) { setActionError('Submission link is required for this event'); return }
+    setActionError(null)
+    startTransition(async () => {
+      const db = createClient() as any
+      const { data: team, error: teamErr } = await db
+        .from('teams').insert({ event_id: eventId, name: teamName.trim(), leader_id: userId }).select().single()
+      if (teamErr || !team) { setActionError(teamErr?.message || 'Team creation failed'); return }
+      await db.from('team_members').insert({ team_id: team.id, user_id: userId })
+      const { error: regErr } = await db.from('registrations').insert({ 
+        user_id: userId, 
+        event_id: eventId, 
+        team_id: team.id,
+        submission_link: isSubmissionBased ? submissionLink.trim() : null
+      })
+      if (regErr) { setActionError(regErr.message); return }
+      setRegisteredIds(prev => new Set(Array.from(prev).concat(eventId)))
+      setTeamModal(null); setSelectedEvent(null); setTeamName(''); setSubmissionLink('')
+      router.refresh()
+    })
+  }
+
+  const handleJoinByCode = (eventId: string) => {
+    if (!joinCode.trim()) { setActionError('Enter a join code'); return }
+    setActionError(null)
+    startTransition(async () => {
+      const db = createClient() as any
+      const { data: team, error: teamErr } = await db
+        .from('teams').select('*, events(team_size_max)').eq('event_id', eventId).eq('join_code', joinCode.toUpperCase().trim()).eq('is_open', true).single()
+      if (teamErr || !team) { setActionError('Invalid or closed team code'); return }
+
+      if (team.events?.team_size_max) {
+        const { count, error: countErr } = await db.from('team_members').select('*', { count: 'exact', head: true }).eq('team_id', team.id)
+        if (countErr) { setActionError('Failed to verify team size'); return }
+        if (count >= team.events.team_size_max) { setActionError('This team is already full'); return }
+      }
+
+      const { error: memberErr } = await db.from('team_members').insert({ team_id: team.id, user_id: userId })
+      if (memberErr && !memberErr.message.includes('duplicate')) { setActionError('Failed to join team'); return }
+      
+      const { error: regErr } = await db.from('registrations').insert({ user_id: userId, event_id: eventId, team_id: team.id })
+      if (regErr && !regErr.message.includes('duplicate')) { setActionError(regErr.message); return }
+      setRegisteredIds(prev => new Set(Array.from(prev).concat(eventId)))
+      setTeamModal(null); setSelectedEvent(null); setJoinCode('')
+      router.refresh()
+    })
+  }
+
+  const handleRequestJoin = (teamId: string) => {
+    setActionError(null)
+    startTransition(async () => {
+      try {
+        await createJoinRequest(teamId)
+        router.refresh()
+      } catch (err: any) { setActionError(err.message) }
+    })
+  }
+
+  const loadBrowseTeams = async (eventId: string) => {
+    setLoadingTeams(true)
+    const db = createClient()
+    const { data } = await db
+      .from('teams').select('*, team_members(count), users!leader_id(full_name)')
+      .eq('event_id', eventId).eq('is_open', true).eq('status', 'active')
+    setBrowseTeams(data || [])
+    setLoadingTeams(false)
+  }
+
+  const handleCancelRequest = (eventId: string) => {
+    setActionError(null)
+    startTransition(async () => {
+      try {
+        await cancelTeamJoinRequest(eventId)
+        router.refresh()
+      } catch (err: any) { setActionError(err.message) }
+    })
+  }
+
+  const handleWithdrawClick = async (eventId: string) => {
+    startTransition(async () => {
+      const wouldDissolve = await checkWithdrawalWouldDissolve(eventId, userId)
+      setWithdrawConfirm({ eventId, wouldDissolve })
+    })
+  }
+
+  const confirmWithdraw = () => {
+    if (!withdrawConfirm) return
+    startTransition(async () => {
+      try {
+        await withdrawFromEvent(withdrawConfirm.eventId)
+        setRegisteredIds(prev => { const s = new Set(Array.from(prev)); s.delete(withdrawConfirm.eventId); return s })
+        setWithdrawConfirm(null)
+        setSelectedEvent(null)
+        router.refresh()
+      } catch (err: any) { setActionError(err.message) }
+    })
+  }
+
+  const openTab = (tab: 'all' | 'my') => {
+    setActiveTab(tab)
+    window.history.replaceState({}, '', tab === 'my' ? '/dashboard/events?tab=my-events' : '/dashboard/events')
+  }
+  const closeEvent = () => { setSelectedEvent(null); setTeamModal(null); setSubmissionLink(''); setActionError(null); setConsentChecked(false) }
+
+  const used = categories.filter(c => events.some(e => e.category_id === c.id))
+  const shown = categoryId ? events.filter(e => e.category_id === categoryId) : events
+
+  return (
+    <>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 sm:w-auto" role="group" aria-label="Show">
+          <button aria-pressed={activeTab === 'all'} onClick={() => openTab('all')} className={tabStyle(activeTab === 'all')}>All events</button>
+          <button aria-pressed={activeTab === 'my'} onClick={() => openTab('my')} className={tabStyle(activeTab === 'my')}>
+            My events{registrations.length > 0 && ` (${registrations.length})`}
+          </button>
+        </div>
+        {activeTab === 'all' && used.length > 1 && (
+          <label className="flex items-center gap-3 font-semibold">
+            Category
+            <select value={categoryId ?? ''} onChange={e => setCategoryId(e.target.value || null)} className="nova-input w-auto min-w-[160px] py-2">
+              <option value="">All</option>
+              {used.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+
+      {activeTab === 'all' && (
+        events.length === 0 ? (
+          <EmptyLawn title="Something lovely is on its way">
+            We are still hanging the lights and tuning the speakers. Events will appear here the day they open.
+          </EmptyLawn>
+        ) : (
+          <ul className="slab divide-y divide-nova-ink/10">
+            {shown.map(event => {
+              const closed = isDeadlinePassed(event.deadline)
+              const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : closed ? 'closed' : null
+              return (
+                <li key={event.id}>
+                  <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="group flex w-full items-center gap-4 px-5 py-5 text-left transition-all hover:bg-nova-bg sm:gap-6 sm:px-7">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-2xl leading-tight group-hover:text-nova-primary sm:text-[1.75rem]">{event.title}</span>
+                      <span className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-nova-text-dim">
+                        <When event={event} />
+                        {event.venue && <Fact icon={MapPin}>{event.venue}</Fact>}
+                        <Fact icon={Users}>{entry(event)}</Fact>
+                      </span>
+                    </span>
+                    {status === 'in' && <span className="badge-approved shrink-0">You are in</span>}
+                    {status === 'waiting' && <span className="badge-pending shrink-0">Request sent</span>}
+                    {status === 'closed' && <span className="shrink-0 text-sm font-semibold text-nova-muted">Closed</span>}
+                    <ChevronRight size={22} className="shrink-0 text-nova-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )
+      )}
+
+      {activeTab === 'my' && (
+        registrations.length === 0 ? (
+          <EmptyLawn title="Nothing on your card yet" action={<button onClick={() => openTab('all')} className="nova-btn-primary">See all events</button>}>
+            Pick something that makes you smile, or bring your friends and join as a team.
+          </EmptyLawn>
+        ) : (
+          <div className="grid gap-6">{registrations.map(renderRegistration)}</div>
+        )
+      )}
+
+      <Modal open={!!selectedEvent} onClose={closeEvent} size="lg" title={selectedEvent?.title}>
+        {selectedEvent && renderDetails(selectedEvent)}
+      </Modal>
+
+      <Modal open={!!withdrawConfirm} onClose={() => setWithdrawConfirm(null)} size="sm" title="Withdraw from event">
+        {withdrawConfirm && (
+          <div className="flex flex-col gap-5">
+            <p>
+              {withdrawConfirm.wouldDissolve
+                ? 'You are the last member, so leaving also removes your team. This cannot be undone.'
+                : 'Your registration will be removed. This cannot be undone.'}
+            </p>
+            <div className="flex gap-3">
+              <Button variant="ghost" fullWidth onClick={() => setWithdrawConfirm(null)}>Keep it</Button>
+              <Button variant="danger" fullWidth loading={isPending} onClick={confirmWithdraw}>
+                {withdrawConfirm.wouldDissolve ? 'Withdraw and remove team' : 'Withdraw'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal open={!!requestConfirm} onClose={() => setRequestConfirm(null)} size="sm" title={requestConfirm?.action === 'accepted' ? 'Accept request' : 'Reject request'}>
+        {requestConfirm && (
+          <div className="flex flex-col gap-5">
+            <p>{requestConfirm.action === 'accepted' ? 'Add' : 'Turn down'} <strong>{requestConfirm.name}</strong>? This cannot be undone.</p>
+            <div className="flex gap-3">
+              <Button variant="ghost" fullWidth onClick={() => setRequestConfirm(null)}>Cancel</Button>
+              <Button variant={requestConfirm.action === 'accepted' ? 'success' : 'danger'} fullWidth loading={isPending} onClick={() => handleRespondRequest(requestConfirm.id, requestConfirm.action)}>
+                {requestConfirm.action === 'accepted' ? 'Accept' : 'Reject'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
+  )
+
+  function renderRegistration(reg: any) {
+    const event = reg.events
+    const team = reg.teams
+    const isLeader = team?.leader_id === userId
+    const closed = isDeadlinePassed(event?.deadline)
+
+    return (
+      <article key={reg.id} className="slab p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-3xl leading-tight">{event?.title}</h2>
+            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-nova-text-dim">
+              {event && <When event={event} />}
+              {event?.venue && <Fact icon={MapPin}>{event.venue}</Fact>}
+            </div>
+          </div>
+          {event && !closed && (
+            <Button variant="ghost" size="sm" className="text-red-700 hover:text-red-800" icon={<LogOut size={15} />} disabled={isPending} onClick={() => handleWithdrawClick(event.id)}>
+              Withdraw
+            </Button>
+          )}
+        </div>
+
+        {(event?.group_join_link || event?.is_submission_based) && (
+          <div className="mt-4 flex flex-wrap gap-3">
+            {event.group_join_link && (
+              <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Join the group chat</a>
+            )}
+            {event.is_submission_based && (reg.submission_link
+              ? <a href={reg.submission_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> View your submission</a>
+              : <span className="badge-pending self-center">Submission link missing</span>)}
+          </div>
+        )}
+
+        {team && (
+          <div className="mt-6 border-t border-nova-ink/10 pt-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h3 className="text-lg font-bold">{team.name}</h3>
+                <p className="text-sm text-nova-text-dim">{isLeader ? 'You lead this team' : `Led by ${team.users?.full_name}`}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button onClick={() => copyCode(team.join_code)} className="nova-btn-quiet" aria-label={`Copy team code ${team.join_code}`}>
+                  <span className="font-mono tracking-widest">{team.join_code}</span>
+                  {copiedCode === team.join_code ? <Check size={16} className="text-nova-success" /> : <Copy size={16} />}
+                </button>
+                {isLeader && !closed && (
+                  <Button variant="outline" loading={isPending} icon={team.is_open ? <Lock size={15} /> : <Unlock size={15} />} onClick={() => toggleTeamOpen(team.id, team.is_open)}>
+                    {team.is_open ? 'Close team' : 'Open team'}
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {team.team_members?.map((member: any) => (
+                <li key={member.user_id} className="flex min-h-[36px] items-center gap-2 rounded-full bg-nova-bg px-4 text-sm font-semibold">
+                  {member.users?.full_name}
+                  {member.user_id === team.leader_id && <Crown size={14} className="fill-festiveGold text-amber-700" aria-label="Team leader" />}
+                  {isLeader && member.user_id !== userId && !closed && (
+                    <button onClick={() => removeMember(team.id, member.user_id, event.id)} aria-label={`Remove ${member.users?.full_name}`} className="-mr-2 grid h-8 w-8 place-items-center rounded-full text-red-700 hover:bg-red-100">
+                      <UserMinus size={15} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!team.is_open && <p className="mt-3 text-sm text-nova-muted">The team is closed, so nobody new can join.</p>}
+
+            {isLeader && !closed && (
+              <div className="mt-4">
+                <Button
+                  variant="ghost"
+                  className="-ml-4"
+                  aria-expanded={showLeaderPanel === team.id}
+                  icon={showLeaderPanel === team.id ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                  onClick={() => {
+                    if (showLeaderPanel === team.id) setShowLeaderPanel(null)
+                    else { setShowLeaderPanel(team.id); loadLeaderRequests(team.id) }
+                  }}
+                >
+                  Join requests
+                </Button>
+                {showLeaderPanel === team.id && (
+                  loadingRequests ? <p className="mt-2 text-sm text-nova-muted">Loading requests</p> :
+                  leaderRequests.length === 0 ? <p className="mt-2 text-sm text-nova-muted">No one has asked to join yet.</p> : (
+                    <ul className="mt-2 divide-y divide-nova-ink/10">
+                      {leaderRequests.map(req => (
+                        <li key={req.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                          <span>
+                            <span className="block font-semibold">{req.users?.full_name}</span>
+                            <span className="block break-all text-sm text-nova-muted">{req.users?.email}</span>
+                          </span>
+                          <span className="flex gap-2">
+                            <Button variant="success" size="sm" onClick={() => setRequestConfirm({ id: req.id, action: 'accepted', name: req.users?.full_name || 'this person' })}>Accept</Button>
+                            <Button variant="danger" size="sm" onClick={() => setRequestConfirm({ id: req.id, action: 'rejected', name: req.users?.full_name || 'this person' })}>Reject</Button>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </article>
+    )
+  }
+
+  function renderDetails(event: (typeof events)[0]) {
+    const isRegistered = registeredIds.has(event.id)
+    const closed = isDeadlinePassed(event.deadline)
+    const pendingRequest = requestStatusByEvent[event.id]
+    const waiting = pendingRequest?.status === 'pending'
+    const isOCBlock = (userType?.toLowerCase().includes('oc') || userType?.toLowerCase().includes('organizing')) && userPaymentStatus !== 'approved'
+
+    const consent = (
+      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+        <input type="checkbox" checked={consentChecked} onChange={e => setConsentChecked(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-nova-primary" />
+        I have read and understood the rules of this event.
+      </label>
+    )
+    const submission = event.is_submission_based && (
+      <Input label="Link to your submission" type="url" placeholder="https://" hint="Google Drive, YouTube or any link we can open" value={submissionLink} onChange={e => setSubmissionLink(e.target.value)} required />
+    )
+
+    return (
+      <div className="flex flex-col gap-6">
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          {event.event_date && <Detail label="When">{eventWhen(event.event_date, event.start_time)}</Detail>}
+          {event.venue && <Detail label="Where">{event.venue}</Detail>}
+          <Detail label="Entry">{entry(event)}</Detail>
+          {event.deadline && <Detail label={closed ? 'Registration' : 'Register by'}>{closed ? 'Closed' : formatIST(event.deadline, 'PPp')}</Detail>}
+          {event.organizer_name && <Detail label="Organiser">{event.organizer_name}</Detail>}
+          {event.organizer_contact && <Detail label="Contact">{event.organizer_contact}</Detail>}
+        </dl>
+
+        {event.description && <p className="whitespace-pre-line leading-relaxed">{event.description}</p>}
+
+        {(event.rulebook_url || event.group_join_link) && (
+          <div className="flex flex-wrap gap-3">
+            {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
+            {event.group_join_link && <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Group chat</a>}
+          </div>
+        )}
+
+        {actionError && <p role="alert" className="rounded-md bg-red-100 px-4 py-3 text-sm font-semibold text-red-900">{actionError}</p>}
+
+        <div className="flex flex-col gap-4 border-t border-nova-ink/10 pt-6">
+          {isRegistered ? (
+            <>
+              <p className="rounded-md bg-green-100 px-4 py-3 text-center font-bold text-green-900">You are registered</p>
+              {closed
+                ? <p className="text-center text-sm text-nova-muted">The deadline has passed, so you can no longer withdraw.</p>
+                : <Button variant="ghost" className="text-red-700 hover:text-red-800" icon={<LogOut size={15} />} loading={isPending} onClick={() => handleWithdrawClick(event.id)}>Withdraw</Button>}
+            </>
+          ) : closed ? (
+            <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">Registration has closed</p>
+          ) : isOCBlock ? (
+            <p className="rounded-md bg-amber-100 px-4 py-3 text-center font-semibold text-amber-900">OC members can register once their payment is approved.</p>
+          ) : event.participation_type === 'individual' ? (
+            <>
+              {submission}
+              {consent}
+              <Button size="lg" fullWidth loading={isPending} disabled={!consentChecked} onClick={() => handleRegisterIndividual(event.id, event.is_submission_based)}>Register for this event</Button>
+            </>
+          ) : (
+            <>
+              {waiting && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-100 px-4 py-3 text-amber-900">
+                  <span className="font-semibold">Your request is with the team leader</span>
+                  <Button variant="ghost" size="sm" className="text-red-700 hover:text-red-800" loading={isPending} onClick={() => handleCancelRequest(event.id)}>Cancel request</Button>
+                </div>
+              )}
+              <div id="team-form" className="grid gap-3 sm:grid-cols-2">
+                <Button variant={teamModal === 'create' ? 'primary' : 'outline'} icon={<Plus size={16} />} disabled={waiting} onClick={() => setTeamModal('create')}>Create a team</Button>
+                <Button variant={teamModal === 'browse' ? 'primary' : 'outline'} icon={<LogIn size={16} />} onClick={() => { setTeamModal('browse'); loadBrowseTeams(event.id) }}>{waiting ? 'See teams' : 'Join a team'}</Button>
+              </div>
+
+              {teamModal === 'create' && !waiting && (
+                <>
+                  <Input label="Team name" value={teamName} onChange={e => setTeamName(e.target.value)} />
+                  {submission}
+                  {consent}
+                  <Button size="lg" fullWidth loading={isPending} disabled={!consentChecked} onClick={() => handleCreateTeam(event.id, event.is_submission_based)}>Create team and register</Button>
+                </>
+              )}
+
+              {teamModal === 'browse' && (
+                <>
+                  {!waiting && (
+                    <>
+                      {consent}
+                      <div className="flex items-end gap-3">
+                        <Input label="Team code" placeholder="A1B2C3" value={joinCode} onChange={e => setJoinCode(e.target.value.toUpperCase())} maxLength={6} />
+                        <Button className="min-h-[52px] shrink-0" loading={isPending} disabled={!consentChecked} onClick={() => handleJoinByCode(event.id)}>Join</Button>
+                      </div>
+                    </>
+                  )}
+                  <div>
+                    <h3 className="font-bold">Open teams</h3>
+                    {loadingTeams ? <p className="mt-2 text-sm text-nova-muted">Loading teams</p> :
+                      browseTeams.length === 0 ? <p className="mt-2 text-sm text-nova-muted">No open teams yet. Create one and be first.</p> : (
+                        <ul className="mt-1 max-h-60 divide-y divide-nova-ink/10 overflow-y-auto">
+                          {browseTeams.map(team => {
+                            const reqStatus = requestStatusByTeam[team.id]
+                            const count = team.team_members?.[0]?.count || 0
+                            const isFull = event.team_size_max && count >= event.team_size_max
+                            return (
+                              <li key={team.id} className="flex items-center justify-between gap-3 py-3">
+                                <span>
+                                  <span className="block font-semibold">{team.name}</span>
+                                  <span className="block text-sm text-nova-muted">Led by {team.users?.full_name}, {count} {count === 1 ? 'member' : 'members'}</span>
+                                </span>
+                                {isFull ? <span className="text-sm font-semibold text-nova-muted">Full</span> :
+                                  reqStatus === 'pending' ? <span className="badge-pending">Request sent</span> :
+                                  reqStatus === 'rejected' ? <span className="badge-rejected">Not accepted</span> :
+                                  <Button variant="outline" size="sm" disabled={waiting || !consentChecked} loading={isPending} onClick={() => handleRequestJoin(team.id)}>Ask to join</Button>}
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    )
+  }
+}
+
+const tabStyle = (on: boolean) => `min-h-[44px] whitespace-nowrap rounded-full px-6 font-bold transition-all ${on ? 'bg-nova-primary text-white' : 'hover:text-nova-primary'}`
+
+function entry(event: Pick<EventRow, 'participation_type' | 'team_size_min' | 'team_size_max'>) {
+  if (event.participation_type !== 'team') return 'Individual'
+  if (!event.team_size_max) return 'Team'
+  return event.team_size_min && event.team_size_min !== event.team_size_max
+    ? `Team of ${event.team_size_min} to ${event.team_size_max}`
+    : `Team of ${event.team_size_max}`
+}
+
+function Fact({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
+  return <span className="inline-flex items-center gap-1.5"><Icon size={15} className="shrink-0 text-nova-primary" aria-hidden="true" />{children}</span>
+}
+
+function When({ event }: { event: { event_date?: string | null; start_time?: string | null } }) {
+  if (!event.event_date) return null
+  return <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time)}</Fact>
+}
+
+function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-nova-muted">{label}</dt>
+      <dd className="break-words text-base font-semibold">{children}</dd>
+    </div>
+  )
+}
