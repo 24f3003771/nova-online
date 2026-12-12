@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { sql } from '@/lib/neon/sql'
 import { getMe } from '@/lib/neon/server'
+import { isIimbEmail } from '@/lib/utils/iimb'
 import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
 export const dynamic = 'force-dynamic'
@@ -25,7 +26,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     const { email: typed, ...profile } = form
     const email = typed.toLowerCase()
     if (!form.fullName) throw new Refused('Full name is required')
-    if (!email.endsWith('@iimb.ac.in')) throw new Refused('Email must end with @iimb.ac.in')
+    if (!isIimbEmail(email)) throw new Refused('Email must end with @iimb.ac.in')
     if (!['iimb_student', 'iimb_faculty'].includes(form.userType)) throw new Refused('Choose student or faculty')
 
     const db = sql()
@@ -44,11 +45,12 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
   },
 
-  /** Which Gmail an IIMB address logs in with. */
+  /** Which Gmail an IIMB address logs in with. The Gmail itself is not accepted. */
   async account(body) {
     const email = clean(body.email).toLowerCase()
-    const [allowed] = await sql()`select gmail from public.allowed_emails where (email = ${email} or gmail = ${email}) and gmail is not null limit 1`
-    if (!allowed) throw new Refused('This email is not on the list. Use your IIMB email, or contact the team.')
+    if (!isIimbEmail(email)) throw new Refused('Use your IIMB email, the one that ends with @iimb.ac.in')
+    const [allowed] = await sql()`select gmail from public.allowed_emails where email = ${email} and gmail is not null`
+    if (!allowed) throw new Refused('This email is not on the list. Check the spelling, or contact the team.')
     return { gmail: allowed.gmail, authUrl: process.env.NEON_AUTH_URL }
   },
 

@@ -30,7 +30,7 @@ insert into public.user_roles (name, permissions_level) values
 create table public.users (
   id uuid primary key references neon_auth."user"(id) on delete cascade,
   full_name text not null,
-  email text not null unique,          -- the IIMB address; the login Gmail lives in neon_auth."user"
+  email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'), -- the IIMB address; the login Gmail lives in neon_auth."user"
   phone text, pincode text, state text, city text, batch text, zone text,
   type_id uuid references public.user_types(id),
   role_id uuid not null references public.user_roles(id),
@@ -39,7 +39,7 @@ create table public.users (
 
 create table public.allowed_emails (
   id uuid primary key default gen_random_uuid(),
-  email text not null unique check (email = lower(btrim(email))),
+  email text not null unique check (email = lower(btrim(email))) constraint allowed_emails_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'),
   gmail text check (gmail = lower(btrim(gmail))),
   starting_role text not null default 'student' references public.user_roles(name),
   added_by uuid references public.users(id) on delete set null,

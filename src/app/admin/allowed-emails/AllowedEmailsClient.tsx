@@ -7,6 +7,9 @@ import { Trash2, Plus, Users, Mail, Edit2, Check, X, Search } from 'lucide-react
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { formatIST } from '@/lib/utils/dateUtils'
+import { isIimbEmail } from '@/lib/utils/iimb'
+
+const IIMB_ONLY = 'The first email must end with @iimb.ac.in'
 
 export default function AllowedEmailsClient({ initialEmails }: { initialEmails: any[] }) {
   const router = useRouter()
@@ -50,6 +53,7 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
 
         const targetEmail = singleEmail.trim().toLowerCase()
         const targetGmail = singleGmail.trim().toLowerCase()
+        if (!isIimbEmail(targetEmail)) throw new Error(IIMB_ONLY)
 
         const { data: existing } = await db
           .from('allowed_emails')
@@ -109,6 +113,8 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
         }
 
         if (emailList.length === 0) return
+        const wrong = emailList.find(item => !isIimbEmail(item.email))
+        if (wrong) throw new Error(`Nothing was added. '${wrong.email}' does not end with @iimb.ac.in`)
 
         const inserts = emailList.map(item => ({
           email: item.email,
@@ -186,6 +192,7 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
       try {
         const targetEmail = editEmail.trim().toLowerCase()
         const targetGmail = editGmail.trim().toLowerCase()
+        if (!isIimbEmail(targetEmail)) throw new Error(IIMB_ONLY)
 
         const { data: existing } = await db
           .from('allowed_emails')

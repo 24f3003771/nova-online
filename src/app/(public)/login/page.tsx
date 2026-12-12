@@ -51,7 +51,7 @@ export default function LoginPage() {
   }
 
   const handleForgotPassword = () => {
-    if (!resetEmail) { setError('Enter your Gmail first'); return }
+    if (!resetEmail) { setError('Enter your IIMB email first'); return }
     attempt(() => createClient().auth.sendResetCode(resetEmail), () => setResetStep('otp'))
   }
   const handleVerifyOtp = () => attempt(() => createClient().auth.checkResetCode(otp), () => setResetStep('new-password'))
@@ -67,18 +67,18 @@ export default function LoginPage() {
 
   if (isResetting) {
     return (
-      <InsideBuilding title="Forgot it? It happens" lead="We will send a code to your Gmail so you can set a new password.">
+      <InsideBuilding title="Forgot it? It happens" lead="Tell us your IIMB email. We will send a code to the Gmail linked to it.">
         {note}
         <div className="flex flex-col gap-5">
           {resetStep === 'email' && (
             <>
-              <Input label="Registered Gmail" type="email" autoComplete="email" placeholder="you@gmail.com" icon={<Mail size={16} />} value={resetEmail} onChange={e => setResetEmail(e.target.value)} required />
+              <Input label="IIMB email" type="email" autoComplete="username" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={resetEmail} onChange={e => setResetEmail(e.target.value)} required />
               <Button size="lg" fullWidth loading={isPending} onClick={handleForgotPassword}>Send code</Button>
             </>
           )}
           {resetStep === 'otp' && (
             <>
-              <p>We sent a code to <strong className="break-all">{resetEmail}</strong>.</p>
+              <p>We sent a code to the Gmail linked to <strong className="break-all">{resetEmail}</strong>.</p>
               <Input label="Code" inputMode="numeric" autoComplete="one-time-code" icon={<ShieldCheck size={16} />} value={otp} onChange={e => setOtp(e.target.value)} />
               <Button size="lg" fullWidth loading={isPending} onClick={handleVerifyOtp}>Verify code</Button>
             </>
