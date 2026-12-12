@@ -27,6 +27,7 @@ const batchOptions = [
   { value: '', label: 'Choose your batch' },
   { value: 'Batch 1', label: 'Batch 1' },
   { value: 'Batch 2', label: 'Batch 2' },
+  { value: 'Batch 3', label: 'Batch 3' },
 ]
 
 export default function RegisterPage() {

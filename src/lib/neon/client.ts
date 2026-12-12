@@ -19,7 +19,12 @@ async function post(url: string, body: unknown): Promise<any> {
 const run: Runner = (spec) => post('/api/db', spec) as Promise<QueryResult>
 const auth = (action: string, body: unknown = {}) => post(`/api/auth/${action}`, body) as Promise<Answer>
 
+/** A tab left open while the site was updated can send the wrong thing. A refresh fixes it. */
+const OLD_PAGE = 'The site was updated while this page was open. Refresh the page and try again'
+
 const MESSAGES: Record<string, string> = {
+  VALIDATION_ERROR: OLD_PAGE,
+  INVALID_ORIGIN: 'Login does not work from this address. Open the site from its main link',
   INVALID_EMAIL_OR_PASSWORD: 'That email and password do not match',
   INVALID_OTP: 'That code is not right. Check the latest email',
   OTP_EXPIRED: 'That code has expired. Go back and ask for a new one',
@@ -34,7 +39,7 @@ let account: Account | null = null
 
 /** Passwords and emailed codes go straight to Neon Auth, so each person has their own limit on tries. */
 async function neonAuth(path: string, body: Record<string, unknown>): Promise<Answer> {
-  if (!account) return { data: null, error: { message: 'This page is out of date. Please start again' } }
+  if (!account?.email || !account.authUrl) return { data: null, error: { message: OLD_PAGE } }
   try {
     const answer = await fetch(`${account.authUrl}/${path}`, {
       method: 'POST',
@@ -45,6 +50,7 @@ async function neonAuth(path: string, body: Record<string, unknown>): Promise<An
     const data = await answer.json().catch(() => null)
     if (answer.ok) return { data, error: null }
     if (answer.status === 429) return { data: null, error: { message: 'Too many tries. Wait a minute and try again' } }
+    if (!MESSAGES[data?.code]) console.error('[login]', answer.status, data?.code)
     return { data: null, error: { message: MESSAGES[data?.code] ?? 'Login is not answering right now. Please try again' } }
   } catch {
     return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again' } }
