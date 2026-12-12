@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { findSession, SESSION_COOKIE, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
 const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/register', '/login']
-const ADMIN_SENIOR_ROUTES = ['/admin/payments', '/admin/users', '/admin/export']
+const ADMIN_SENIOR_ROUTES = ['/admin/users', '/admin/export']
 
 // "Demo logins" on localhost (see lib/neon/sampleData). Never applies to a production build.
 const SAMPLE_LEVELS: Record<string, number> = { student: 1, volunteer: 2, oc_team: 3, admin: 4, super_admin: 5 }

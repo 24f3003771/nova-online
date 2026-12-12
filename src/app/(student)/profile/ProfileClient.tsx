@@ -1,9 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { PaymentBadge } from '@/components/ui/Badge'
 import { Pencil } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
 import { Input } from '@/components/ui/Input'
@@ -71,18 +69,12 @@ export function ProfileClient({ userData }: ProfileClientProps) {
     ['Pincode', userData?.pincode],
   ].filter(([, value]) => value)
 
-  const status = userData?.payment_status
-
   return (
     <>
         <section className="slab p-6 sm:p-8">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 className="font-display text-3xl leading-tight sm:text-4xl">{userData?.full_name}</h2>
-              <dl className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                <div className="flex items-center gap-2"><dt>Payment</dt><dd><PaymentBadge status={status || 'pending'} /></dd></div>
-              </dl>
-              {status !== 'approved' && <Link href="/payment" className="mt-3 inline-block font-bold text-nova-primary underline underline-offset-4">Go to payment</Link>}
             </div>
             <Button variant="outline" className="shrink-0" icon={<Pencil size={15} />} onClick={() => setModalOpen(true)}>Edit</Button>
           </div>

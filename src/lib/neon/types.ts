@@ -6,7 +6,6 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
-export type PaymentStatus = 'pending' | 'approved' | 'rejected'
 export type ParticipationType = 'individual' | 'team'
 export type CategoryStatus = 'active' | 'inactive'
 export type TeamStatus = 'active' | 'dissolved'
@@ -36,7 +35,6 @@ export interface Database {
           year: string | null
           type_id: string | null
           role_id: string | null
-          payment_status: PaymentStatus
           created_at: string
         }
         Insert: {
@@ -49,7 +47,6 @@ export interface Database {
           year?: string | null
           type_id?: string | null
           role_id?: string | null
-          payment_status?: PaymentStatus
           created_at?: string
         }
         Update: {
@@ -62,34 +59,6 @@ export interface Database {
           year?: string | null
           type_id?: string | null
           role_id?: string | null
-          payment_status?: PaymentStatus
-        }
-      }
-      payment_submissions: {
-        Row: {
-          id: string
-          user_id: string
-          utr_number: string
-          screenshot_url: string | null
-          status: PaymentStatus
-          admin_note: string | null
-          reviewed_by: string | null
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id: string
-          utr_number: string
-          screenshot_url?: string | null
-          status?: PaymentStatus
-          admin_note?: string | null
-          reviewed_by?: string | null
-          created_at?: string
-        }
-        Update: {
-          status?: PaymentStatus
-          admin_note?: string | null
-          reviewed_by?: string | null
         }
       }
       categories: {
@@ -305,7 +274,6 @@ export type TeamRow = Database['public']['Tables']['teams']['Row']
 export type TeamMemberRow = Database['public']['Tables']['team_members']['Row']
 export type TeamJoinRequestRow = Database['public']['Tables']['team_join_requests']['Row']
 export type RegistrationRow = Database['public']['Tables']['registrations']['Row']
-export type PaymentSubmissionRow = Database['public']['Tables']['payment_submissions']['Row']
 export type AnnouncementRow = Database['public']['Tables']['announcements']['Row']
 export type UserTypeRow = Database['public']['Tables']['user_types']['Row']
 export type UserRoleRow = Database['public']['Tables']['user_roles']['Row']

@@ -7,7 +7,6 @@ const LINKS: Record<string, Record<string, string>> = {
   user_roles: {},
   users: { type_id: 'user_types', role_id: 'user_roles' },
   allowed_emails: { added_by: 'users' },
-  payment_submissions: { user_id: 'users', reviewed_by: 'users' },
   categories: {},
   events: { category_id: 'categories', created_by: 'users' },
   teams: { event_id: 'events', leader_id: 'users' },

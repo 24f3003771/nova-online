@@ -3,7 +3,7 @@
 import { useState, useTransition, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
-import { PaymentBadge, RoleBadge } from '@/components/ui/Badge'
+import { RoleBadge } from '@/components/ui/Badge'
 import { createClient } from '@/lib/neon/client'
 import { formatIST } from '@/lib/utils/dateUtils'
 
@@ -102,7 +102,6 @@ export function AdminUsersClient({ users, roles, types, myLevel }: { users: any[
                 <th className="text-left px-5 py-4 hidden lg:table-cell">Email</th>
                 <th className="text-left px-5 py-4">Batch</th>
                 <th className="text-left px-5 py-4">Zone</th>
-                <th className="text-left px-5 py-4">Payment</th>
                 <th className="text-left px-5 py-4">Role</th>
                 {myLevel >= 5 && <th className="text-left px-5 py-4">Type</th>}
                 <th className="text-left px-5 py-4 hidden xl:table-cell">Joined</th>
@@ -122,7 +121,6 @@ export function AdminUsersClient({ users, roles, types, myLevel }: { users: any[
                   <td className="px-5 py-3 text-nova-muted text-xs hidden lg:table-cell truncate max-w-[180px]">{u.email}</td>
                   <td className="px-5 py-3 text-nova-text text-xs">{u.batch || '—'}</td>
                   <td className="px-5 py-3 text-nova-text text-xs truncate max-w-[100px]">{u.zone || '—'}</td>
-                  <td className="px-5 py-3"><PaymentBadge status={u.payment_status} /></td>
                   <td className="px-5 py-3">
                     {myLevel >= 5 ? (
                       <select
@@ -157,7 +155,7 @@ export function AdminUsersClient({ users, roles, types, myLevel }: { users: any[
                 </tr>
               ))}
               {filtered.length === 0 && (
-                <tr><td colSpan={9} className="text-center py-12 text-nova-muted">No users found</td></tr>
+                <tr><td colSpan={8} className="text-center py-12 text-nova-muted">No users found</td></tr>
               )}
             </tbody>
           </table>

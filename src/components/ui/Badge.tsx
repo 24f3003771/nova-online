@@ -1,5 +1,5 @@
 import { cn } from './Button'
-import type { PaymentStatus, ParticipationType } from '@/lib/neon/types'
+import type { ParticipationType } from '@/lib/neon/types'
 
 interface BadgeProps {
   children: React.ReactNode
@@ -12,16 +12,6 @@ export function Badge({ children, className }: BadgeProps) {
       {children}
     </span>
   )
-}
-
-export function PaymentBadge({ status }: { status: PaymentStatus }) {
-  const map = {
-    pending:  { cls: 'badge-pending',  dot: '●', label: 'Pending' },
-    approved: { cls: 'badge-approved', label: 'Approved' },
-    rejected: { cls: 'badge-rejected', label: 'Rejected' },
-  }
-  const { cls, label } = map[status]
-  return <span className={cls}>{label}</span>
 }
 
 export function ParticipationBadge({ type }: { type: ParticipationType }) {

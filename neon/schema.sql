@@ -34,7 +34,6 @@ create table public.users (
   phone text, pincode text, state text, city text, batch text, zone text,
   type_id uuid references public.user_types(id),
   role_id uuid not null references public.user_roles(id),
-  payment_status text not null default 'pending' check (payment_status in ('pending', 'approved', 'rejected')),
   created_at timestamptz not null default now()
 );
 
@@ -56,18 +55,6 @@ create table public.signups (
   profile jsonb not null,
   created_at timestamptz not null default now()
 );
-
-create table public.payment_submissions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.users(id) on delete cascade,
-  utr_number text not null,
-  screenshot_url text,
-  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
-  admin_note text,
-  reviewed_by uuid references public.users(id) on delete set null,
-  created_at timestamptz not null default now()
-);
-create index on public.payment_submissions (user_id);
 
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
@@ -177,7 +164,7 @@ create function public.touch_updated_at() returns trigger language plpgsql as
 create trigger categories_touch before update on public.categories for each row execute function public.touch_updated_at();
 create trigger team_requests_touch before update on public.team_join_requests for each row execute function public.touch_updated_at();
 
--- Students may edit their own contact details. Only a super admin changes roles, only an admin approves payments.
+-- Students may edit their own contact details. Only a super admin changes roles, only an admin changes the user type.
 create function public.guard_user_update() returns trigger language plpgsql as $$
 begin
   if current_user <> 'app_user' then return new; end if;
@@ -187,11 +174,8 @@ begin
   if new.role_id is distinct from old.role_id and public.my_level() < 5 then
     raise exception 'Only a super admin can change roles';
   end if;
-  if public.my_level() < 4 then
-    if new.type_id is distinct from old.type_id then raise exception 'Only an admin can change the user type'; end if;
-    if new.payment_status <> old.payment_status and not (old.payment_status = 'rejected' and new.payment_status = 'pending') then
-      raise exception 'Only an admin can change the payment status';
-    end if;
+  if new.type_id is distinct from old.type_id and public.my_level() < 4 then
+    raise exception 'Only an admin can change the user type';
   end if;
   return new;
 end $$;
@@ -205,11 +189,11 @@ begin
   if not found then return; end if;
   select * into a from public.allowed_emails where email = s.iimb_email and gmail = s.gmail;
   if not found then raise exception 'This email is not on the allowed list'; end if;
-  insert into public.users (id, full_name, email, phone, pincode, state, city, batch, zone, type_id, role_id, payment_status)
+  insert into public.users (id, full_name, email, phone, pincode, state, city, batch, zone, type_id, role_id)
   values (uid, s.profile->>'fullName', s.iimb_email, s.profile->>'phone', s.profile->>'pincode', s.profile->>'state',
     s.profile->>'city', s.profile->>'batch', s.profile->>'zone',
     (select id from public.user_types where name = coalesce(s.profile->>'userType', 'iimb_student')),
-    (select id from public.user_roles where name = a.starting_role), 'approved')
+    (select id from public.user_roles where name = a.starting_role))
   on conflict (id) do nothing;
   delete from public.signups where gmail = s.gmail;
 end $$;
@@ -218,11 +202,10 @@ revoke execute on function public.finish_signup(uuid, text) from public;
 -- ───────── What app_user may touch ─────────
 grant select on public.user_types, public.user_roles, public.user_names, public.categories, public.events, public.teams,
   public.team_members, public.team_join_requests, public.registrations, public.announcements, public.users,
-  public.payment_submissions, public.allowed_emails to app_user;
+  public.allowed_emails to app_user;
 grant insert, update, delete on public.categories, public.events, public.announcements to app_user;
 grant insert, delete on public.teams, public.team_members, public.registrations to app_user;
 grant update (name, is_open) on public.teams to app_user;
-grant insert (user_id, utr_number, screenshot_url), update (status, admin_note, reviewed_by) on public.payment_submissions to app_user;
 grant update on public.users to app_user;
 -- starting_role is left out on purpose: the allowed list must not be a way to hand out admin rights.
 grant insert (email, gmail, added_by), update (email, gmail), delete on public.allowed_emails to app_user;
@@ -232,7 +215,6 @@ alter table public.user_roles enable row level security;
 alter table public.users enable row level security;
 alter table public.allowed_emails enable row level security;
 alter table public.signups enable row level security;
-alter table public.payment_submissions enable row level security;
 alter table public.categories enable row level security;
 alter table public.events enable row level security;
 alter table public.teams enable row level security;
@@ -252,10 +234,6 @@ create policy edit on public.users for update to app_user
 
 create policy manage on public.allowed_emails for all to app_user
   using ((select my_level()) >= 3) with check ((select my_level()) >= 3);
-
-create policy read_own on public.payment_submissions for select to app_user using (user_id = my_id() or (select my_level()) >= 4);
-create policy send_own on public.payment_submissions for insert to app_user with check (user_id = my_id());
-create policy review on public.payment_submissions for update to app_user using ((select my_level()) >= 4);
 
 create policy read_all on public.categories for select to app_user using (true);
 create policy manage on public.categories for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);

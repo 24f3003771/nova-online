@@ -26,12 +26,12 @@ const exportTypes = [
   {
     id: 'users',
     label: 'Users',
-    desc: 'All registered participants with payment status',
+    desc: 'All registered participants and their details',
     icon: Users,
     color: 'text-nova-primary',
     bg: 'bg-nova-primary/10',
     border: 'border-nova-primary/30',
-    headers: ['full_name', 'email', 'phone', 'batch', 'city', 'state', 'zone', 'pincode', 'payment_status', 'created_at'],
+    headers: ['full_name', 'email', 'phone', 'batch', 'city', 'state', 'zone', 'pincode', 'created_at'],
   },
   {
     id: 'registrations',

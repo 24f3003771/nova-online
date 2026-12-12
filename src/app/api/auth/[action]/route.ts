@@ -31,7 +31,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     const db = sql()
     const [allowed] = await db`select a.gmail, exists (select 1 from public.users u where u.email = a.email) as registered
       from public.allowed_emails a where a.email = ${email}`
-    if (!allowed) throw new Refused('Your payment is not confirmed yet. If you have paid, please wait a little. If not, pay first and then register.')
+    if (!allowed) throw new Refused('This email is not on our list yet. Check the spelling, or contact the team and we will add you.')
     if (allowed.registered) throw new Refused('You are already registered. Please log in instead.')
     if (!allowed.gmail) throw new Refused('We do not have a Gmail for you yet. Please contact the team.')
 

@@ -47,7 +47,6 @@ const defaultDB = {
       zone: 'South',
       type_id: 'type-student',
       role_id: 'role-super',
-      payment_status: 'approved',
       created_at: new Date().toISOString()
     },
     {
@@ -62,25 +61,12 @@ const defaultDB = {
       zone: 'South',
       type_id: 'type-student',
       role_id: 'role-student',
-      payment_status: 'approved',
       created_at: new Date().toISOString()
     }
   ],
   categories: [] as any[],
   events: [] as any[],
   announcements: [] as any[],
-  payment_submissions: [
-    {
-      id: 'pay-1',
-      user_id: 'mock-student-id',
-      utr_number: 'UTR123456789',
-      screenshot_url: 'https://placeholder.svg',
-      status: 'approved',
-      admin_note: 'Validated',
-      reviewed_by: 'mock-admin-id',
-      created_at: '2026-05-24T13:00:00Z'
-    }
-  ],
   allowed_emails: [
     { id: '3', email: 'admin@nova.com', gmail: 'admin@nova.com' },
     { id: '4', email: 'student@nova.com', gmail: 'student@nova.com' },
@@ -102,18 +88,15 @@ const resetMockDB = () => {
 
 export function getMockUserAndRole(cookieStore?: any) {
   let role = 'logged_out'
-  let paymentStatus = 'approved'
 
   if (cookieStore) {
     role = cookieStore.get('nova_mock_role')?.value || 'logged_out'
-    paymentStatus = cookieStore.get('nova_mock_payment_status')?.value || 'approved'
   } else if (typeof document !== 'undefined') {
     role = getCookie('nova_mock_role') || 'logged_out'
-    paymentStatus = getCookie('nova_mock_payment_status') || 'approved'
   }
 
   if (role === 'logged_out') {
-    return { user: null, role: null, paymentStatus: null }
+    return { user: null, role: null }
   }
 
   const db = getMockDB()
@@ -135,10 +118,9 @@ export function getMockUserAndRole(cookieStore?: any) {
     } else {
       user.role_id = 'role-student'
     }
-    user.payment_status = paymentStatus
   }
 
-  return { user, role, paymentStatus }
+  return { user, role }
 }
 
 class MockQueryBuilder {
@@ -367,7 +349,6 @@ export function createSampleClient(cookieStore?: any) {
         if (typeof document !== 'undefined') {
           // Clear mock cookies by setting to logged_out
           setCookie('nova_mock_role', 'logged_out', 7)
-          setCookie('nova_mock_payment_status', '', -1)
         }
         return { error: null }
       }

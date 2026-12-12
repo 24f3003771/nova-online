@@ -28,8 +28,6 @@ interface EventsClientProps {
   requestStatusByEvent: Record<string, { status: string; teamId: string }>
   registrations: any[]
   userId: string
-  userPaymentStatus?: string
-  userType?: string
 }
 
 const TZ = 'Asia/Kolkata'
@@ -44,8 +42,7 @@ function isDeadlinePassed(deadline: string | null): boolean {
 // ── Main EventsClient ─────────────────────────────────────────────────────────
 export function EventsClient({
   events, categories, registeredEventIds,
-  requestStatusByTeam, requestStatusByEvent, registrations, userId,
-  userPaymentStatus, userType
+  requestStatusByTeam, requestStatusByEvent, registrations, userId
 }: EventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -507,7 +504,6 @@ export function EventsClient({
     const closed = isDeadlinePassed(event.deadline)
     const pendingRequest = requestStatusByEvent[event.id]
     const waiting = pendingRequest?.status === 'pending'
-    const isOCBlock = (userType?.toLowerCase().includes('oc') || userType?.toLowerCase().includes('organizing')) && userPaymentStatus !== 'approved'
 
     const consent = (
       <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
@@ -551,8 +547,6 @@ export function EventsClient({
             </>
           ) : closed ? (
             <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">Registration has closed</p>
-          ) : isOCBlock ? (
-            <p className="rounded-md bg-amber-100 px-4 py-3 text-center font-semibold text-amber-900">OC members can register once their payment is approved.</p>
           ) : event.participation_type === 'individual' ? (
             <>
               {submission}

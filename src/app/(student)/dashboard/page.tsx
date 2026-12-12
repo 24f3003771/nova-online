@@ -37,12 +37,6 @@ export default async function DashboardPage() {
 
   return (
     <PageWrapper title={firstName ? `Hello, ${firstName}` : 'Hello'} subtitle={lines[new Date().getDay()]}>
-      {me?.payment_status !== 'approved' && (
-        <div className="slab mb-10 flex flex-wrap items-center justify-between gap-4 p-6">
-          <p className="leading-relaxed">{me?.payment_status === 'rejected' ? 'Your last payment was not accepted. Please send it again.' : 'Your payment is not confirmed yet.'}</p>
-          <Link href="/payment" className="nova-btn-primary">Go to payment</Link>
-        </div>
-      )}
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <section aria-labelledby="mine">
           <Heading id="mine" href="/dashboard/events" link="All events">My events</Heading>

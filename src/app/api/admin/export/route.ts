@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     if (type === 'users') {
       const { data, error } = await admin
         .from('users')
-        .select('full_name, email, phone, batch, city, state, zone, pincode, payment_status, created_at')
+        .select('full_name, email, phone, batch, city, state, zone, pincode, created_at')
         .order('created_at')
       if (error) throw error
       exportData = data || []

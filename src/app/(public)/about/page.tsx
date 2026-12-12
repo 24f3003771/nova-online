@@ -17,7 +17,7 @@ const team = [
     title: 'Backend',
     imageUrl: '/team/madhwendra.webp',
     linkedin: 'https://www.linkedin.com/in/madhwendra-shukla-77a13920b/',
-    did: ['Built accounts, database and access rules', 'Built the payment checks', 'Keeps the whole thing running'],
+    did: ['Built accounts, database and access rules', 'Built events, teams and registrations', 'Keeps the whole thing running'],
   },
 ]
 

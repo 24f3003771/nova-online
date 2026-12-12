@@ -5,13 +5,13 @@ export const SESSION_COOKIE = 'nova_session'
 export const SIGNED_IN_COOKIE = 'nova_signed_in'
 export const SESSION_DAYS = 7
 
-export type Me = { id: string; email: string; full_name: string; roleLevel: number; paymentStatus: string }
+export type Me = { id: string; email: string; full_name: string; roleLevel: number }
 
 /** Who this session token belongs to. `email` is the Gmail they log in with. */
 export async function findSession(token: string | undefined): Promise<Me | null> {
   if (!token) return null
   const rows = await sql().query(
-    `select u.id, a.email, u.full_name, r.permissions_level as "roleLevel", u.payment_status as "paymentStatus"
+    `select u.id, a.email, u.full_name, r.permissions_level as "roleLevel"
        from neon_auth.session s
        join neon_auth."user" a on a.id = s."userId"
        join public.users u on u.id = a.id
