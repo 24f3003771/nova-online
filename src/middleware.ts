@@ -42,5 +42,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // The API routes check who is asking themselves.
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|txt|xml|ttf|otf|woff|woff2)$).*)'],
+  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|google[0-9a-f]+\\.html$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|txt|xml|ttf|otf|woff|woff2)$).*)'],
 }
