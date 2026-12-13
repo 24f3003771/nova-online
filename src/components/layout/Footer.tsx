@@ -66,7 +66,7 @@ export function Footer() {
         </div>
 
         <p className="mt-10 border-t border-white/15 pt-6 text-sm text-white/75">
-          © 2026 Nova Unplugged, IIM Bangalore. Built by{' '}
+          © 2026 Nova Online, IIM Bangalore. Built by{' '}
           <a href="https://www.linkedin.com/in/ishaan-jha-2b6977340/" target="_blank" rel="noopener noreferrer" className={credit}>Ishaan Jha</a>
           {' and '}
           <a href="https://www.linkedin.com/in/madhwendra-shukla-77a13920b/" target="_blank" rel="noopener noreferrer" className={credit}>Madhwendra Shukla</a>.

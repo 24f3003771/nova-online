@@ -165,8 +165,8 @@ export function CampusHero({ signedIn }: { signedIn: boolean }) {
       <div className="campus-branch campus-branch-r" data-depth="26"><img src="/campus/branch.webp" alt="" /></div>
 
       <div className="campus-moods" role="group" aria-label="Campus weather">
-        {moods.map(({ id, label, Icon }) => (
-          <button key={id} type="button" aria-pressed={mood === id} aria-label={label} title={label} onClick={() => setMood(id)}>
+        {moods.map(({ id, label, Icon }, i) => (
+          <button key={id} type="button" aria-pressed={mood === id} aria-label={label} title={label} onClick={() => setMood(mood === id ? moods[(i + 1) % moods.length].id : id)}>
             <Icon size={18} aria-hidden="true" />
           </button>
         ))}

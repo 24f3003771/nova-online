@@ -1,26 +1,9 @@
-interface NovaLogoProps {
-  size?: 'sm' | 'md' | 'lg' | 'icon'
-  className?: string
-}
+const heights = { sm: 'h-9', md: 'h-11', lg: 'h-16' }
 
-export function NovaLogo({ size = 'md', className = '' }: NovaLogoProps) {
-  const sizes = {
-    sm: 'h-6',
-    md: 'h-8',
-    lg: 'h-12',
-    icon: 'h-8'
-  }
-
-  const s = sizes[size] || sizes.md
-
+/** IIMB, BBA DBE and the Nova Online pennant. It carries its own background, so it sits on any colour. */
+export function NovaLogo({ size = 'md', className = '' }: { size?: keyof typeof heights; className?: string }) {
   return (
-    <div className={`inline-flex items-center select-none rounded bg-white px-2 py-1 ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img 
-        src="/logo.webp" 
-        alt="Nova Unplugged Logo" 
-        className={`${s} w-auto object-contain`} 
-      />
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element -- small, pre-sized
+    <img src="/logo.webp" width={780} height={216} alt="IIM Bangalore BBA DBE, Nova Online 26" className={`${heights[size]} w-auto max-w-none select-none ${className}`} />
   )
 }

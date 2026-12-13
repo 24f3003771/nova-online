@@ -11,8 +11,6 @@ export function InsideBuilding({ title, lead, wide = false, children }: { title:
       </picture>
       <div className={`mx-auto grid min-h-[100svh] w-full max-w-[1240px] content-center items-center gap-8 px-4 pb-32 pt-24 sm:px-8 ${wide ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,680px)]' : 'lg:grid-cols-[minmax(0,1fr)_minmax(0,460px)]'}`}>
         <div className="inside-words">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/campus/iimb-logo.webp" width={552} height={328} alt="IIM Bangalore" />
           <h1>{title}</h1>
           <p>{lead}</p>
         </div>

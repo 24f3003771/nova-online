@@ -147,10 +147,10 @@
 
 /* title */
 .campus-title {
-  position: absolute; z-index: 6; inset: 5.5% 16px auto; pointer-events: none;
+  position: absolute; z-index: 6; inset: max(5.5%, 84px) 16px auto; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; text-align: center;
 }
-.campus-title h1 { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .28em; font-size: clamp(72px, min(11.5vw, 22vh), 200px); line-height: .95; }
+.campus-title h1 { display: flex; flex-wrap: wrap; justify-content: center; column-gap: .28em; font-size: clamp(72px, min(11.5vw, 18vh), 190px); line-height: .95; }
 .campus-title a { pointer-events: auto; margin-top: clamp(10px, 2svh, 22px); }
 .campus-title .title-letter { filter: none; transition: none; }
 .campus-word { display: inline-flex; }
@@ -215,7 +215,7 @@
 .campus-branch-r img { animation-duration: 9s; }
 @keyframes campus-sway { from { transform: rotate(-1deg); } to { transform: rotate(1.2deg); } }
 
-.campus-moods { position: absolute; z-index: 8; top: 20px; left: 20px; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--plum); }
+.campus-moods { position: absolute; z-index: 8; top: 20px; right: 84px; display: flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--plum); }
 .campus-moods button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; }
 .campus-moods button:hover { background: rgba(255,255,255,.16); }
 .campus-moods button[aria-pressed='true'] { background: var(--marigold); color: var(--plum); }
@@ -268,8 +268,9 @@ html[data-lite] .campus-cloud-a { left: 62%; }
   .street-row { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 40px; }
 }
 @media (max-width: 560px) { .street-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1180px) { .campus-title { top: 78px; } } /* clear of the weather switch */
+@media (max-width: 1180px) { .campus-title { top: 78px; } } /* clear of the logo and the weather switch */
 @media (max-width: 720px) {
+  .campus-moods button:not([aria-pressed='true']) { display: none; } /* one button that steps through the weather */
   .campus-hero { --bh: clamp(160px, 29svh, 320px); --ground: clamp(104px, 17svh, 180px); }
   .campus-title { top: max(11%, 78px); }
   .campus-title h1 { font-size: clamp(60px, min(23vw, 13svh), 120px); }
@@ -281,14 +282,14 @@ html[data-lite] .campus-cloud-a { left: 62%; }
   .campus-meow { left: auto; right: 16px; max-width: 190px; border-radius: 14px 14px 2px 14px; transform-origin: 100% 100%; }
 }
 @media (max-width: 720px) and (max-height: 740px) {
-  .campus-title { top: 70px; }
+  .campus-title { top: 76px; }
   .campus-title h1 { font-size: clamp(50px, min(20vw, 9.4svh), 72px); }
   .campus-title p { font-size: .9rem; }
   .campus-cta { font-size: 1.5rem; }
 }
 @media (min-width: 721px) and (max-height: 720px) {
-  .campus-title { top: 26px; }
-  .campus-title h1 { font-size: clamp(72px, min(11.5vw, 19svh), 140px); }
+  .campus-title { top: 76px; }
+  .campus-title h1 { font-size: clamp(72px, min(11.5vw, 17svh), 132px); }
   .campus-cta { font-size: 1.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {

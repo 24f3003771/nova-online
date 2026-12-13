@@ -116,20 +116,20 @@ body { overflow-x: clip; }
 .festive-pill-btn:active { transform: translateY(7px); box-shadow: 0 1px 0 #22051A, 0 4px 6px rgba(34, 5, 26, .3); }
 
 /* ── Page header: the campus roofline, seen from over the trees ── */
-.skyline { position: relative; height: clamp(380px, 31vw, 480px); overflow: hidden; background: var(--sunrise); color: #fff; }
+.skyline { position: relative; height: clamp(420px, 34vw, 520px); overflow: hidden; background: var(--sunrise); color: #fff; }
 .skyline::before { content: ''; position: absolute; left: 12%; top: 22%; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, #FFF3C2 0 36%, rgba(255, 226, 120, .4) 37% 52%, transparent 70%); }
 .skyline { --bh: clamp(128px, 12.5vw, 196px); }
 .skyline img { position: absolute; left: 50%; max-width: none; transform: translateX(-50%); }
 .skyline-trees { width: max(calc(var(--bh) * 7.2), 104vw); height: auto; bottom: calc(var(--bh) * .6); }
 .skyline-wall { height: var(--bh); width: calc(var(--bh) * 160 / 13); bottom: 14px; }
 .skyline::after { content: ''; position: absolute; inset: auto 0 0; height: 14px; background: linear-gradient(#F7ECD6 70%, #CDBB98 0); }
-.skyline-words { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; height: calc(100% - var(--bh) * 1.24); padding:  26px 92px 0; text-align: center; }
+.skyline-words { position: relative; z-index: 1; display: grid; justify-items: center; align-content: center; height: calc(100% - var(--bh) * 1.24); padding: 76px 24px 0; text-align: center; }
 .skyline h1 { font-family: var(--font-yatra); font-size: clamp(2.3rem, 5.4vw, 4.6rem); line-height: 1.08; text-wrap: balance; text-shadow: 0 2px 0 #8E1650, 0 4px 18px rgba(74, 8, 42, .45); }
 .skyline p { margin-top: 8px; max-width: 56ch; font-weight: 700; font-size: clamp(.98rem, 1.4vw, 1.18rem); line-height: 1.4; text-wrap: balance; text-shadow: 0 1px 2px rgba(74, 8, 42, .8), 0 2px 8px rgba(74, 8, 42, .6); }
 @media (max-width: 640px) {
-  .skyline { height: 356px; }
+  .skyline { height: 390px; }
   .skyline::before { left: -70px; top: 96px; }
-  .skyline-words { height: calc(100% - var(--bh) * 1.24); padding:  26px 92px 0; }
+  .skyline-words { height: calc(100% - var(--bh) * 1.24); padding: 76px 24px 0; }
 }
 
 /* ── A clipped hedge, in the same flat style as the campus art. Sits along the top of the footer and the foot of menus ── */
@@ -141,12 +141,10 @@ body { overflow-x: clip; }
 /* ── Inside the main building: register and login ── */
 /* the two words sit on a stone-coloured plaque so they read against the photo */
 .inside-words { justify-self: start; max-width: 430px; padding: 22px 26px 24px; border-radius: 6px; border-top: 10px solid var(--concrete); background: #F7F3EA; color: var(--plum); }
-.inside-words img { width: 96px; height: auto; margin-bottom: 14px; }
 .inside-words h1 { font-family: var(--font-yatra); font-size: clamp(2.1rem, 4vw, 3.2rem); line-height: 1.1; color: var(--pink); }
 .inside-words p { margin-top: 8px; font-weight: 600; line-height: 1.5; text-wrap: pretty; }
 @media (max-width: 1023px) {
-  .inside-words { justify-self: center; width: 100%; max-width: none; display: grid; grid-template-columns: auto 1fr; column-gap: 18px; align-items: center; }
-  .inside-words img { width: 76px; margin: 0; grid-row: span 2; }
+  .inside-words { justify-self: center; width: 100%; max-width: none; }
 }
 .inside { position: relative; min-height: 100vh; min-height: 100svh; isolation: isolate; overflow: hidden; background: #3A2517; }
 .inside-room { position: fixed; inset: 0; z-index: -1; animation: inside-in .7s cubic-bezier(.2, .7, .3, 1) both; }

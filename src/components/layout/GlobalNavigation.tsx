@@ -65,6 +65,10 @@ export function GlobalNavigation() {
           <ArrowLeft size={22} aria-hidden="true" />
         </button>
       )}
+      {/* Scrolls away with the page, so it never covers what you are reading */}
+      <Link href="/" aria-label="Nova Online home" className={cn('absolute top-6 z-[90]', pathname === '/' ? 'left-5' : 'left-[84px]')}>
+        <NovaLogo size="md" className="max-[350px]:h-9 sm:-mt-1 sm:h-[52px]" />
+      </Link>
       <button onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className={cn(round, 'right-5')}>
         <Menu size={24} aria-hidden="true" />
       </button>
