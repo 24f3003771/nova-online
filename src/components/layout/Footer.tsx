@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { MessageCircle, Mail } from 'lucide-react'
+import { BuiltBy } from '@/components/ui/BuiltBy'
 import { NovaLogo } from '@/components/ui/NovaLogo'
 
 const InstagramIcon = ({ size = 24 }: { size?: number }) => (
@@ -24,8 +25,6 @@ const links = [
   { href: '/register', label: 'Register' },
   { href: '/login', label: 'Login' },
 ]
-
-const credit = 'font-semibold text-white underline decoration-white/40 underline-offset-4 hover:text-festiveGold'
 
 export function Footer() {
   return (
@@ -66,12 +65,10 @@ export function Footer() {
           </address>
         </div>
 
-        <p className="mt-10 border-t border-white/15 pt-6 text-sm text-white/75">
-          © 2026 Nova Online, IIM Bangalore. Built by{' '}
-          <a href="https://www.linkedin.com/in/ishaan-jha-2b6977340/" target="_blank" rel="noopener noreferrer" className={credit}>Ishaan Jha</a>
-          {' and '}
-          <a href="https://www.linkedin.com/in/madhwendra-shukla-77a13920b/" target="_blank" rel="noopener noreferrer" className={credit}>Madhwendra Shukla</a>.
-        </p>
+        <div className="mt-10 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-white/15 pt-6 text-sm text-white/75">
+          <p>© 2026 Nova Online, IIM Bangalore</p>
+          <BuiltBy />
+        </div>
       </div>
       </div>
     </footer>

@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { X, LogOut, ArrowLeft, Menu } from 'lucide-react'
 import { cn } from '@/components/ui/Button'
 import { createClient } from '@/lib/neon/client'
+import { BuiltBy } from '@/components/ui/BuiltBy'
 import { NovaLogo } from '@/components/ui/NovaLogo'
 
 const publicNav = [
@@ -126,6 +127,7 @@ export function GlobalNavigation() {
               <Link href="/login" onClick={() => setOpen(false)} className="nova-btn bg-white/15 text-white hover:bg-white/30">Login</Link>
             </>
           )}
+          <BuiltBy className="pt-1 text-[13px] text-white/90" />
         </div>
         <div className="hedge pointer-events-none absolute inset-x-0 bottom-0" aria-hidden="true" />
       </aside>

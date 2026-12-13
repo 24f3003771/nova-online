@@ -1,23 +1,26 @@
+import Link from 'next/link'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
 import { pageMeta } from '@/lib/site'
+import { ISHAAN, MADHWENDRA } from '@/lib/team'
 
 export const metadata = pageMeta('/about', 'About Nova Online | IIM Bangalore BBA DBE Fest',
-  'What Nova Online is: the student fest of the BBA DBE programme at IIM Bangalore, who it is for, how to take part and the students who built it.')
+  'What Nova Online is: the student fest of the BBA DBE programme at IIM Bangalore, who it is for, how to take part, and Ishaan Jha and Madhwendra Shukla, the students who built this site.')
 
 const team = [
   {
-    name: 'Ishaan Jha',
-    title: 'Design and frontend',
-    imageUrl: '/team/ishaan.webp',
-    linkedin: 'https://www.linkedin.com/in/ishaan-jha-2b6977340/',
-    did: ['Designed how the site looks and moves', 'Built the student and admin pages', 'Made it work on phones first'],
+    ...ISHAAN,
+    id: 'ishaan-jha',
+    title: 'Design and development',
+    about: 'Ishaan Jha is a BBA DBE student at IIM Bangalore, and designed and developed the Nova Online website: the drawn campus on the home page, the student and organiser pages, and the zone leaderboard.',
+    did: ['Designed how the site looks and moves', 'Built the student and admin pages', 'Built the leaderboard, where every point can be traced', 'Made it work on phones first'],
   },
   {
-    name: 'Madhwendra Shukla',
+    ...MADHWENDRA,
+    page: undefined,
+    id: 'madhwendra-shukla',
     title: 'Backend',
-    imageUrl: '/team/madhwendra.webp',
-    linkedin: 'https://www.linkedin.com/in/madhwendra-shukla-77a13920b/',
+    about: 'Madhwendra Shukla built the part you do not see, so that logging in, joining a team and registering simply work.',
     did: ['Built accounts, database and access rules', 'Built events, teams and registrations', 'Keeps the whole thing running'],
   },
 ]
@@ -33,6 +36,7 @@ const questions = [
   { q: 'Do I have to be in Bengaluru?', a: 'No. This edition is online, so you can take part from wherever you are.' },
   { q: 'Can I come with my friends?', a: 'Please do. Some events are for teams: one of you makes the team and shares the code with the rest.' },
   { q: 'Is this the same as Nova Unplugged?', a: 'Yes, it is the same BBA DBE fest and the same team. Nova Online is the online edition.' },
+  { q: 'Who built the Nova Online website?', a: 'Ishaan Jha designed and developed it, with Madhwendra Shukla on the backend. You can read more about them below.' },
 ]
 
 const LinkedinIcon = ({ size = 15 }: { size?: number }) => (
@@ -96,23 +100,27 @@ export default function AboutPage() {
 
       <section className="mt-16 sm:mt-24" aria-labelledby="team">
         <h2 id="team" className="mb-8 font-display text-4xl sm:text-5xl">Who built this</h2>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           {team.map((member) => (
-            <article key={member.name} className="slab p-6 sm:p-8">
-              <div className="flex items-center gap-5">
+            <article key={member.name} id={member.id} className="slab scroll-mt-24 p-6 sm:p-8">
+              <div className="flex items-center gap-5 sm:gap-7">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={member.imageUrl} alt="" width={96} height={96} loading="lazy" className="h-24 w-24 shrink-0 rounded object-cover" />
+                <img src={member.photo} alt={`${member.name}, who built the Nova Online website`} width={160} height={160} loading="lazy" className={`shrink-0 rounded object-cover ${member.page ? 'h-28 w-28 sm:h-40 sm:w-40' : 'h-24 w-24'}`} />
                 <div className="min-w-0">
-                  <h3 className="font-display text-2xl leading-tight sm:text-3xl">{member.name}</h3>
+                  <h3 className={`font-display leading-tight ${member.page ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl'}`}>{member.name}</h3>
                   <p className="mt-1 font-semibold text-nova-text-dim">{member.title}</p>
                 </div>
               </div>
-              <ul className="mt-6 grid gap-2 leading-relaxed">
+              <p className="mt-6 max-w-[60ch] text-lg leading-relaxed">{member.about}</p>
+              <ul className="mt-5 grid list-disc gap-2 pl-5 leading-relaxed marker:text-nova-primary">
                 {member.did.map((line) => <li key={line}>{line}</li>)}
               </ul>
-              <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className="nova-btn-quiet mt-6">
-                <LinkedinIcon size={16} /> LinkedIn
-              </a>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {member.page && <Link href={member.page} className="nova-btn-primary">More about Ishaan</Link>}
+                <a href={member.linkedin} target="_blank" rel="noopener noreferrer" className="nova-btn-quiet">
+                  <LinkedinIcon size={16} /> LinkedIn
+                </a>
+              </div>
             </article>
           ))}
         </div>

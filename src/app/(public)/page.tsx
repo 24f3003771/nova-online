@@ -1,5 +1,6 @@
 import CampusLanding from '@/components/campus/CampusLanding'
 import { pageMeta, SITE_NAME, SITE_URL } from '@/lib/site'
+import { ishaanFacts, madhwendraFacts } from '@/lib/team'
 
 const description = 'Nova Online 2026 is the student fest of the BBA DBE programme at IIM Bangalore (IIMB). See the events and timeline, register and take part online from anywhere.'
 
@@ -17,6 +18,7 @@ const facts = {
       alternateName: [SITE_NAME, 'Nova Unplugged', 'Nova BBA DBE Fest', 'IIM Bangalore BBA DBE Fest'],
       description,
       inLanguage: 'en-IN',
+      creator: [{ '@id': ishaanFacts['@id'] }, { '@id': madhwendraFacts['@id'] }],
       publisher: { '@id': `${SITE_URL}/#team` },
     },
     {
@@ -27,6 +29,8 @@ const facts = {
       logo: `${SITE_URL}/logo.png`,
       sameAs: ['https://www.instagram.com/bbadbeiimb'],
     },
+    ishaanFacts,
+    madhwendraFacts,
   ],
 }
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
+import { BuiltBy } from '@/components/ui/BuiltBy'
 import { Moments } from '@/components/moments/Moments'
 import { RegisterNowButton } from './RegisterNowButton'
 
@@ -215,6 +216,7 @@ export function NovaStreet({ signedIn }: { signedIn: boolean }) {
           <RegisterNowButton signedIn={signedIn} />
         </div>
       </div>
+      <BuiltBy photo className="street-built" />
     </section>
     </>
   )

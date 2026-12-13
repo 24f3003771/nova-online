@@ -27,6 +27,8 @@ export const metadata: Metadata = {
     "IIM Bangalore fest", "IIMB fest", "IIM Bangalore student fest", "IIM Bangalore online fest", "IIM Banglore fest", "IIM Banglore BBA DBE fest",
     "BBA in Digital Business and Entrepreneurship", "online college fest", "college fest Bangalore", "college fest 2026",
   ],
+  authors: [{ name: "Ishaan Jha", url: `${SITE_URL}/ishaan-jha` }, { name: "Madhwendra Shukla", url: "https://www.linkedin.com/in/madhwendra-shukla-77a13920b/" }],
+  creator: "Ishaan Jha",
   category: "education",
   verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
 };
