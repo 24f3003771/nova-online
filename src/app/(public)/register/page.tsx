@@ -8,27 +8,9 @@ import { Mail, User, Phone, MapPin, ShieldCheck, ArrowLeft } from 'lucide-react'
 import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { fetchPincodeInfo } from './actions'
+import { batchOptions, zoneOptions } from '@/lib/zones'
 
 type UserType = 'iimb_student' | 'iimb_faculty'
-
-const zoneOptions = [
-  { value: '', label: 'Choose your zone' },
-  { value: 'NORTH ZONE 01', label: 'NORTH ZONE 01' },
-  { value: 'NORTH ZONE 02', label: 'NORTH ZONE 02' },
-  { value: 'SOUTH ZONE 01', label: 'SOUTH ZONE 01' },
-  { value: 'SOUTH ZONE 02', label: 'SOUTH ZONE 02' },
-  { value: 'WEST ZONE 01', label: 'WEST ZONE 01' },
-  { value: 'WEST ZONE 02', label: 'WEST ZONE 02' },
-  { value: 'EAST ZONE', label: 'EAST ZONE' },
-  { value: 'CENTRAL ZONE', label: 'CENTRAL ZONE' },
-]
-
-const batchOptions = [
-  { value: '', label: 'Choose your batch' },
-  { value: 'Batch 1', label: 'Batch 1' },
-  { value: 'Batch 2', label: 'Batch 2' },
-  { value: 'Batch 3', label: 'Batch 3' },
-]
 
 export default function RegisterPage() {
   const [isPending, startTransition] = useTransition()

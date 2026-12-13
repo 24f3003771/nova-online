@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useTransition, useEffect } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime } from 'date-fns-tz'
 import {
   MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ChevronRight, ChevronUp, ChevronDown,
-  Crown, Copy, UserMinus, Lock, Unlock, type LucideIcon,
+  Crown, Copy, UserMinus, Lock, Unlock, Trophy, type LucideIcon,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/Button'
@@ -18,6 +19,9 @@ import {
   createJoinRequest, withdrawFromEvent, checkWithdrawalWouldDissolve, respondToJoinRequest, cancelTeamJoinRequest
 } from '@/actions/teamRequests'
 import type { EventRow, CategoryRow } from '@/lib/neon/types'
+import type { Win } from '@/lib/leaderboard'
+import { rankName, sum } from '@/lib/ranks'
+import { zoneName } from '@/lib/zones'
 
 interface EventsClientProps {
   events: (EventRow & { categories?: { id: string; title: string; status: string } | null })[]
@@ -27,6 +31,9 @@ interface EventsClientProps {
   requestStatusByTeam: Record<string, string>
   requestStatusByEvent: Record<string, { status: string; teamId: string }>
   registrations: any[]
+  wins: Win[]
+  /** Event id → the rank this student, or their team, took */
+  myRanks: Record<string, number>
   userId: string
 }
 
@@ -42,7 +49,7 @@ function isDeadlinePassed(deadline: string | null): boolean {
 // ── Main EventsClient ─────────────────────────────────────────────────────────
 export function EventsClient({
   events, categories, registeredEventIds,
-  requestStatusByTeam, requestStatusByEvent, registrations, userId
+  requestStatusByTeam, requestStatusByEvent, registrations, wins, myRanks, userId
 }: EventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -327,6 +334,7 @@ export function EventsClient({
                         <When event={event} />
                         {event.venue && <Fact icon={MapPin}>{event.venue}</Fact>}
                         <Fact icon={Users}>{entry(event)}</Fact>
+                        {event.rank_points?.length > 0 && <Fact icon={Trophy}>{sum(event.rank_points)} points</Fact>}
                       </span>
                     </span>
                     {status === 'in' && <span className="badge-approved shrink-0">You are in</span>}
@@ -394,6 +402,7 @@ export function EventsClient({
     const team = reg.teams
     const isLeader = team?.leader_id === userId
     const closed = isDeadlinePassed(event?.deadline)
+    const won = wins.find(w => w.eventId === reg.event_id && w.rank === myRanks[reg.event_id])
 
     return (
       <article key={reg.id} className="slab p-5 sm:p-7">
@@ -411,6 +420,12 @@ export function EventsClient({
             </Button>
           )}
         </div>
+
+        {won && (
+          <p className="mt-4 rounded-md bg-amber-100 px-4 py-3 font-semibold text-amber-900">
+            {rankName(won.rank)}! That is {won.points} points for {zoneName(won.zone)}. <Link href={`/leaderboard#event-${event.id}`} className="underline underline-offset-4">See the leaderboard</Link>
+          </p>
+        )}
 
         {(event?.group_join_link || event?.is_submission_based) && (
           <div className="mt-4 flex flex-wrap gap-3">
@@ -527,6 +542,29 @@ export function EventsClient({
         </dl>
 
         {event.description && <p className="whitespace-pre-line leading-relaxed">{event.description}</p>}
+
+        {event.rank_points?.length > 0 && (
+          <section aria-label="Points for your zone" className="rounded-md bg-nova-bg p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h3 className="font-display text-2xl">Points for your zone</h3>
+              <Link href={`/leaderboard#event-${event.id}`} className="font-bold text-nova-primary hover:underline">See the leaderboard</Link>
+            </div>
+            <ol className="mt-2 divide-y divide-nova-ink/10">
+              {event.rank_points.map((points, i) => {
+                const win = wins.find(w => w.eventId === event.id && w.rank === i + 1)
+                return (
+                  <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                    <span className="min-w-0 break-words">
+                      <span className="font-semibold">{rankName(i + 1)}</span>
+                      {win && <span className="block text-sm text-nova-text-dim">{win.name}, {zoneName(win.zone)}</span>}
+                    </span>
+                    <strong className="shrink-0 text-nova-primary">{points}</strong>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        )}
 
         {(event.rulebook_url || event.group_join_link) && (
           <div className="flex flex-wrap gap-3">

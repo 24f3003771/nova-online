@@ -20,6 +20,7 @@ const links = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About' },
   { href: '/timeline', label: 'Timeline' },
+  { href: '/leaderboard', label: 'Leaderboard' },
   { href: '/register', label: 'Register' },
   { href: '/login', label: 'Login' },
 ]

@@ -43,8 +43,8 @@ const defaultDB = {
       pincode: '560076',
       state: 'Karnataka',
       city: 'Bangalore',
-      batch: '2026',
-      zone: 'South',
+      batch: 'Batch 1',
+      zone: 'SOUTH ZONE 01',
       type_id: 'type-student',
       role_id: 'role-super',
       created_at: new Date().toISOString()
@@ -57,8 +57,8 @@ const defaultDB = {
       pincode: '560076',
       state: 'Karnataka',
       city: 'Bangalore',
-      batch: '2026',
-      zone: 'South',
+      batch: 'Batch 1',
+      zone: 'SOUTH ZONE 01',
       type_id: 'type-student',
       role_id: 'role-student',
       created_at: new Date().toISOString()
@@ -73,7 +73,8 @@ const defaultDB = {
   ],
   teams: [] as any[],
   team_members: [] as any[],
-  registrations: [] as any[]
+  registrations: [] as any[],
+  event_winners: [] as any[]
 }
 
 // In Next.js SSR, we want a mock DB that persists in memory or on the global object

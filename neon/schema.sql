@@ -31,7 +31,9 @@ create table public.users (
   id uuid primary key references neon_auth."user"(id) on delete cascade,
   full_name text not null,
   email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$'),
-  phone text, pincode text, state text, city text, batch text, zone text,
+  phone text, pincode text, state text, city text, batch text,
+  zone text constraint users_zone_known check (zone is null or zone in ('', 'NORTH ZONE 01', 'NORTH ZONE 02',
+    'SOUTH ZONE 01', 'SOUTH ZONE 02', 'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE')),
   type_id uuid references public.user_types(id),
   role_id uuid not null references public.user_roles(id),
   created_at timestamptz not null default now()
@@ -82,6 +84,9 @@ create table public.events (
   deadline timestamptz,
   is_submission_based boolean not null default false,
   is_active boolean not null default true,
+  -- {100,60,30}: 100 for the winner, 60 for the first runner-up, 30 for the second. Empty: the event gives no points.
+  rank_points int[] not null default '{}' constraint events_rank_points_ok
+    check (cardinality(rank_points) <= 10 and 0 < all (rank_points) and 10000 >= all (rank_points) and array_position(rank_points, null) is null),
   created_by uuid references public.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
@@ -132,6 +137,28 @@ create table public.registrations (
 create index on public.registrations (event_id);
 create index on public.registrations (team_id);
 
+-- Name, batch and zone are copied here, so a win stays as it was when a team breaks up or someone edits their profile.
+-- The points are not: they always come from events.rank_points.
+create table public.event_winners (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  rank int not null check (rank between 1 and 10),
+  zone text not null check (zone in ('NORTH ZONE 01', 'NORTH ZONE 02', 'SOUTH ZONE 01', 'SOUTH ZONE 02',
+    'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE')),
+  winner_name text not null,
+  batch text,
+  members text[] not null default '{}',
+  team_id uuid references public.teams(id) on delete set null,
+  user_id uuid references public.users(id) on delete set null,
+  awarded_by uuid references public.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (event_id, rank),
+  unique (event_id, team_id),
+  unique (event_id, user_id)
+);
+create index on public.event_winners (team_id);
+create index on public.event_winners (user_id);
+
 create table public.announcements (
   id uuid primary key default gen_random_uuid(),
   title text not null,
@@ -178,6 +205,16 @@ begin
 end $$;
 create trigger users_guard before update on public.users for each row execute function public.guard_user_update();
 
+-- A rank that already has a winner cannot be taken out of the event.
+create function public.guard_rank_points() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.event_winners w where w.event_id = new.id and w.rank > cardinality(new.rank_points)) then
+    raise exception 'That rank already has a winner. Remove the winner first, then take the rank away.';
+  end if;
+  return new;
+end $$;
+create trigger events_rank_guard before update of rank_points on public.events for each row execute function public.guard_rank_points();
+
 -- Called by the server once Neon Auth has confirmed the emailed code.
 create function public.finish_signup(uid uuid, login_email text) returns void language plpgsql as $$
 declare s public.signups; a public.allowed_emails;
@@ -219,6 +256,8 @@ alter table public.team_members enable row level security;
 alter table public.team_join_requests enable row level security;
 alter table public.registrations enable row level security;
 alter table public.announcements enable row level security;
+-- No grant on it either: only the server reads and writes winners, after checking who is asking.
+alter table public.event_winners enable row level security;
 
 create policy read_all on public.user_types for select to app_user using (true);
 create policy read_all on public.user_roles for select to app_user using (true);

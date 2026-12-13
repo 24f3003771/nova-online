@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { sql } from '@/lib/neon/sql'
 import { getMe } from '@/lib/neon/server'
 import { isIimbEmail } from '@/lib/utils/iimb'
+import { isZone } from '@/lib/zones'
 import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +28,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     const email = typed.toLowerCase()
     if (!form.fullName) throw new Refused('Full name is required')
     if (!isIimbEmail(email)) throw new Refused('Email must end with @iimb.ac.in')
+    if (form.zone && !isZone(form.zone)) throw new Refused('Choose your zone from the list')
     if (!['iimb_student', 'iimb_faculty'].includes(form.userType)) throw new Refused('Choose student or faculty')
 
     const db = sql()

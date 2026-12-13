@@ -12,6 +12,7 @@ const publicNav = [
   { href: '/',                         label: 'Home' },
   { href: '/about',                    label: 'About' },
   { href: '/timeline',                 label: 'Timeline' },
+  { href: '/leaderboard',              label: 'Leaderboard' },
 ]
 
 const studentNav = [
@@ -20,6 +21,7 @@ const studentNav = [
   { href: '/dashboard/events',         label: 'Events' },
   { href: '/dashboard/announcements', label: 'Announcements' },
   { href: '/timeline',                 label: 'Timeline' },
+  { href: '/leaderboard',              label: 'Leaderboard' },
   { href: '/profile',                  label: 'Profile' },
   { href: '/about',                    label: 'About' },
 ]

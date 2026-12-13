@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient, getMe } from '@/lib/neon/server'
+import { getLeaderboard } from '@/lib/leaderboard'
+import { rankName } from '@/lib/ranks'
+import { zoneName } from '@/lib/zones'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +17,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url)
     const type = searchParams.get('type')
 
-    if (!type || !['users', 'registrations', 'allowed_users'].includes(type)) {
+    if (!type || !['users', 'registrations', 'allowed_users', 'leaderboard'].includes(type)) {
       return NextResponse.json({ error: 'Invalid export type.' }, { status: 400 })
     }
 
@@ -92,6 +95,14 @@ export async function GET(request: NextRequest) {
         added_by_name: (u.users as any)?.full_name || 'Admin',
         created_at: u.created_at,
       }))
+    }
+
+    else if (type === 'leaderboard') {
+      const { zones } = await getLeaderboard()
+      exportData = zones.flatMap((zone) => zone.wins.map((win) => ({
+        zone: zoneName(zone.zone), zone_total: zone.points, event: win.eventTitle, rank: rankName(win.rank), points: win.points,
+        winner: win.name, type: win.isTeam ? 'Team' : 'Individual', batch: win.batch || '',
+      })))
     }
 
     return NextResponse.json({ data: exportData })

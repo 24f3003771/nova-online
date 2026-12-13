@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Pencil, Trash2, Eye, EyeOff, ImagePlus } from 'lucide-react'
+import { Plus, Pencil, Trash2, Eye, EyeOff, ImagePlus, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
@@ -10,6 +10,8 @@ import { createClient } from '@/lib/neon/client'
 import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime, format } from 'date-fns-tz'
 import type { EventRow, CategoryRow } from '@/lib/neon/types'
+import { MAX_RANKS, rankName, sum } from '@/lib/ranks'
+import { WinnersForm } from './WinnersForm'
 
 type EventFormData = {
   title: string
@@ -29,6 +31,8 @@ type EventFormData = {
   deadline: string
   is_active: boolean
   is_submission_based: boolean
+  /** One box per winner rank, as typed. */
+  points: string[]
 }
 
 const TZ = 'Asia/Kolkata'
@@ -38,16 +42,19 @@ const emptyForm: EventFormData = {
   team_size_min: '2', team_size_max: '5', rulebook_url: '', organizer_name: '',
   organizer_contact: '', group_join_link: '', venue: '',
   event_date: '', start_time: '', end_time: '', deadline: '', is_active: true,
-  is_submission_based: false,
+  is_submission_based: false, points: ['', '', ''],
 }
 
 interface AdminEventsClientProps {
   events: (EventRow & { categories?: { id: string; title: string; status: string } | null })[]
   categories: CategoryRow[]
   creatorId: string
+  canManage: boolean
+  /** Event id → how many ranks have a winner */
+  decided: Record<string, number>
 }
 
-export function AdminEventsClient({ events, categories, creatorId }: AdminEventsClientProps) {
+export function AdminEventsClient({ events, categories, creatorId, canManage, decided }: AdminEventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [modalOpen, setModalOpen] = useState(false)
@@ -56,6 +63,7 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
   const [bannerFile, setBannerFile] = useState<File | null>(null)
   const [bannerPreview, setBannerPreview] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [winnersFor, setWinnersFor] = useState<EventRow | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<EventRow | null>(null)
 
   const set = (key: keyof EventFormData) =>
@@ -91,6 +99,7 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
       deadline: event.deadline ? format(toZonedTime(new Date(event.deadline), TZ), "yyyy-MM-dd'T'HH:mm", { timeZone: TZ }) : '',
       is_active: event.is_active,
       is_submission_based: event.is_submission_based,
+      points: event.rank_points.map(String),
     })
     setBannerFile(null)
     setBannerPreview(event.banner_url ? `/api/files/event-banners/${event.banner_url}` : null)
@@ -107,6 +116,9 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
 
   const handleSave = () => {
     if (!form.title.trim()) { setError('Title is required'); return }
+    const points = form.points.map(Number)
+    const wrong = points.findIndex(p => !Number.isInteger(p) || p < 1 || p > 10000)
+    if (wrong >= 0) { setError(`Points for the ${rankName(wrong + 1).toLowerCase()} must be a whole number from 1 to 10000`); return }
     setError(null)
     startTransition(async () => {
       const db = createClient()
@@ -139,6 +151,7 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
         deadline: form.deadline ? new Date(form.deadline + '+05:30').toISOString() : null,
         is_active: form.is_active,
         is_submission_based: form.is_submission_based,
+        rank_points: points,
         created_by: creatorId,
       }
 
@@ -204,9 +217,13 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
                 <p className="mt-0.5 text-sm text-nova-text-dim">
                   {[event.categories?.title, event.participation_type === 'team' ? 'Team' : 'Individual', eventWhen(event.event_date, event.start_time), event.venue].filter(Boolean).join(', ')}
                 </p>
+                <p className="text-sm text-nova-text-dim">
+                  {event.rank_points.length === 0 ? 'No leaderboard points' : `${sum(event.rank_points)} points across ${event.rank_points.length} ${event.rank_points.length === 1 ? 'rank' : 'ranks'}, ${decided[event.id] ? `${decided[event.id]} decided` : 'winners not decided'}`}
+                </p>
                 {event.deadline && <p className="text-sm text-nova-warning">Registration closes {formatIST(event.deadline, 'd MMM, h:mm a')}</p>}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                {canManage && event.rank_points.length > 0 && <Button variant="accent" size="sm" icon={<Trophy size={14} />} aria-label={`Winners of ${event.title}`} onClick={() => setWinnersFor(event)}>Winners</Button>}
                 <Button variant="outline" size="sm" icon={<Pencil size={14} />} onClick={() => openEdit(event)}>Edit</Button>
                 <Button variant="ghost" size="sm" icon={event.is_active ? <EyeOff size={14} /> : <Eye size={14} />} loading={isPending} onClick={() => handleToggleActive(event)}>
                   {event.is_active ? 'Hide' : 'Show'}
@@ -263,6 +280,29 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
             <Input label="Rulebook link" placeholder="https://..." value={form.rulebook_url} onChange={set('rulebook_url')} className="sm:col-span-2" />
           </div>
 
+          <fieldset className="rounded-md bg-nova-bg p-5">
+            <legend className="sr-only">Leaderboard points</legend>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="w-full sm:w-64">
+                <Select label="Winner ranks" value={String(form.points.length)}
+                  onChange={e => setForm(f => ({ ...f, points: Array.from({ length: Number(e.target.value) }, (_, i) => f.points[i] ?? '') }))}
+                  options={Array.from({ length: MAX_RANKS + 1 }, (_, n) => ({ value: String(n), label: n === 0 ? 'None, no points' : n === 1 ? '1, winner only' : `${n} ranks` }))} />
+              </div>
+              {form.points.length > 0 && <p className="text-lg" aria-live="polite">Event total <strong className="text-nova-primary">{sum(form.points.map(p => Number(p) || 0))} points</strong></p>}
+            </div>
+            {form.points.length > 0 && (
+              <>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  {form.points.map((value, i) => (
+                    <Input key={i} id={`points-${i + 1}`} label={rankName(i + 1)} type="number" inputMode="numeric" min="1" max="10000" placeholder="Points" value={value}
+                      onChange={e => setForm(f => ({ ...f, points: f.points.map((old, j) => (j === i ? e.target.value : old)) }))} />
+                  ))}
+                </div>
+                <p className="mt-3 text-sm text-nova-text-dim">These points go to the winner&apos;s zone. If you change them later, the leaderboard updates by itself.</p>
+              </>
+            )}
+          </fieldset>
+
           <Textarea label="Description" value={form.description} onChange={set('description')} className="min-h-[120px]" />
 
           <div className="flex flex-col gap-3">
@@ -285,11 +325,15 @@ export function AdminEventsClient({ events, categories, creatorId }: AdminEvents
         </div>
       </Modal>
 
+      <Modal open={!!winnersFor} onClose={() => setWinnersFor(null)} size="lg" title={winnersFor ? `Winners of ${winnersFor.title}` : undefined}>
+        {winnersFor && <WinnersForm key={winnersFor.id} event={winnersFor} onClose={() => setWinnersFor(null)} />}
+      </Modal>
+
       {/* Delete Confirm */}
       <Modal open={!!deleteConfirm} onClose={() => setDeleteConfirm(null)} size="sm" title="Delete event">
         {deleteConfirm && (
           <div className="flex flex-col gap-4">
-            <p className="text-nova-text-dim text-sm">Are you sure you want to delete <strong className="text-nova-text">{deleteConfirm.title}</strong>? This will also remove all registrations.</p>
+            <p className="text-nova-text-dim text-sm">Are you sure you want to delete <strong className="text-nova-text">{deleteConfirm.title}</strong>? This will also remove all registrations{decided[deleteConfirm.id] ? ', and take its points off the leaderboard' : ''}.</p>
             <div className="flex gap-3">
               <Button variant="ghost" fullWidth onClick={() => setDeleteConfirm(null)}>Cancel</Button>
               <Button variant="danger" fullWidth loading={isPending} onClick={() => handleDelete(deleteConfirm)}>Delete</Button>

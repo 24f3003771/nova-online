@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Download, FileText, Users, Mail } from 'lucide-react'
+import { Download, FileText, Users, Mail, Trophy } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { createClient } from '@/lib/neon/client'
 
@@ -42,6 +42,16 @@ const exportTypes = [
     bg: 'bg-nova-accent/10',
     border: 'border-nova-accent/30',
     headers: ['user_name', 'user_email', 'phone', 'batch', 'city', 'state', 'zone', 'pincode', 'event_title', 'participation_type', 'team_name', 'team_code', 'registered_at'],
+  },
+  {
+    id: 'leaderboard',
+    label: 'Leaderboard',
+    desc: 'Every point: zone, event, rank and who won it',
+    icon: Trophy,
+    color: 'text-nova-primary',
+    bg: 'bg-nova-primary/10',
+    border: 'border-nova-primary/30',
+    headers: ['zone', 'zone_total', 'event', 'rank', 'points', 'winner', 'type', 'batch'],
   },
   {
     id: 'allowed_users',

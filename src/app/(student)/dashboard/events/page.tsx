@@ -1,7 +1,8 @@
-import { createClient } from '@/lib/neon/server'
+import { createAdminClient, createClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
 import { EventsClient } from './EventsClient'
 import type { Metadata } from 'next'
+import { getLeaderboard } from '@/lib/leaderboard'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 
 export const metadata: Metadata = { title: 'Events | Nova Online 2026' }
@@ -16,6 +17,7 @@ export default async function EventsPage() {
     { data: events },
     { data: registrations },
     { data: joinRequests },
+    board,
   ] = await Promise.all([
     // Only active categories
     db.from('categories').select('*').eq('status', 'active').order('title'),
@@ -44,6 +46,7 @@ export default async function EventsPage() {
       .from('team_join_requests')
       .select('team_id, status, teams(event_id)')
       .eq('user_id', user.id),
+    getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null }),
   ])
 
   // Filter events — hide events whose category is inactive
@@ -57,6 +60,16 @@ export default async function EventsPage() {
     if (r.team_id) acc[r.event_id] = r.team_id
     return acc
   }, {})
+
+  // Where this student or their team won something
+  const myRanks: Record<string, number> = {}
+  if (registeredEventIds.length) {
+    const admin = await createAdminClient()
+    const { data: winners } = await admin.from('event_winners').select('event_id, rank, team_id, user_id').in('event_id', registeredEventIds)
+    for (const w of (winners as any[]) || []) {
+      if (w.user_id === user.id || (w.team_id && w.team_id === registeredTeamIds[w.event_id])) myRanks[w.event_id] = w.rank
+    }
+  }
 
   // Map: teamId → request status (so we can show Pending/Rejected on teams)
   const requestStatusByTeam = (joinRequests || []).reduce((acc: Record<string, string>, r: any) => {
@@ -81,6 +94,8 @@ export default async function EventsPage() {
         requestStatusByTeam={requestStatusByTeam}
         requestStatusByEvent={requestStatusByEvent}
         registrations={registrations || []}
+        wins={(board?.events || []).flatMap((event) => event.wins)}
+        myRanks={myRanks}
         userId={user.id}
       />
     </PageWrapper>

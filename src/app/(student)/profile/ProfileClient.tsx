@@ -4,9 +4,10 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Pencil } from 'lucide-react'
 import { Modal } from '@/components/ui/Modal'
-import { Input } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { createClient } from '@/lib/neon/client'
+import { batchOptions, isZone, zoneName, zoneOptions } from '@/lib/zones'
 
 interface ProfileClientProps {
   userData: any
@@ -25,10 +26,10 @@ export function ProfileClient({ userData }: ProfileClientProps) {
     city: userData?.city || '',
     state: userData?.state || '',
     batch: userData?.batch || '',
-    zone: userData?.zone || '',
+    zone: isZone(userData?.zone) ? userData.zone as string : '',
   })
 
-  const set = (key: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (key: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => ({ ...f, [key]: e.target.value }))
 
   const handleSave = () => {
@@ -64,7 +65,7 @@ export function ProfileClient({ userData }: ProfileClientProps) {
     ['Email', userData?.email],
     ['Phone', userData?.phone],
     ['Batch', userData?.batch],
-    ['Zone', userData?.zone],
+    ['Zone', userData?.zone && zoneName(userData.zone)],
     ['City', [userData?.city, userData?.state].filter(Boolean).join(', ')],
     ['Pincode', userData?.pincode],
   ].filter(([, value]) => value)
@@ -98,9 +99,9 @@ export function ProfileClient({ userData }: ProfileClientProps) {
             <Input label="City" value={form.city} onChange={set('city')} />
             <Input label="State" value={form.state} onChange={set('state')} />
             <Input label="Pincode" inputMode="numeric" value={form.pincode} onChange={set('pincode')} />
-            <Input label="Zone" value={form.zone} onChange={set('zone')} />
+            <Select label="Zone" value={form.zone} onChange={set('zone')} options={zoneOptions} />
           </div>
-          <Input label="Batch" value={form.batch} onChange={set('batch')} />
+          <Select label="Batch" value={form.batch} onChange={set('batch')} options={form.batch && !batchOptions.some(b => b.value === form.batch) ? [...batchOptions, { value: form.batch, label: form.batch }] : batchOptions} />
           <div className="mt-2 flex gap-3">
             <Button variant="ghost" fullWidth onClick={() => setModalOpen(false)}>Cancel</Button>
             <Button fullWidth loading={isPending} onClick={handleSave}>Save changes</Button>

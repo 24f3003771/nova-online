@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard, Users, Calendar,
-  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail
+  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy
 } from 'lucide-react'
 import { createClient } from '@/lib/neon/client'
 import { cn } from '@/components/ui/Button'
@@ -25,6 +25,7 @@ const navItems: SidebarItem[] = [
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
   { href: '/admin/events',        label: 'Events',        icon: Calendar,        minLevel: 3 },
   { href: '/admin/registrations', label: 'Registrations', icon: List,            minLevel: 3 },
+  { href: '/leaderboard',         label: 'Leaderboard',   icon: Trophy,          minLevel: 3 },
   { href: '/admin/announcements', label: 'Announcements', icon: Bell,            minLevel: 3 },
   { href: '/admin/export',        label: 'Export',        icon: Download,        minLevel: 4 },
 ]

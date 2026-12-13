@@ -13,6 +13,7 @@ const LINKS: Record<string, Record<string, string>> = {
   team_members: { team_id: 'teams', user_id: 'users' },
   team_join_requests: { team_id: 'teams', user_id: 'users' },
   registrations: { user_id: 'users', event_id: 'events', team_id: 'teams' },
+  event_winners: { event_id: 'events', team_id: 'teams', user_id: 'users', awarded_by: 'users' },
   announcements: { posted_by: 'users' },
 }
 const OPS = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' } as const

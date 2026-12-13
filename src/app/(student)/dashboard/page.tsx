@@ -5,6 +5,9 @@ import type { Metadata } from 'next'
 import { ChevronRight } from 'lucide-react'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
+import { getLeaderboard } from '@/lib/leaderboard'
+import { place } from '@/lib/ranks'
+import { zoneName } from '@/lib/zones'
 import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
 
 export const metadata: Metadata = { title: 'My page | Nova Online 2026' }
@@ -25,19 +28,31 @@ export default async function DashboardPage() {
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data: _userData }, { data: _registrations, count: total }, { data: _announcements }] = await Promise.all([
+  const [{ data: _userData }, { data: _registrations, count: total }, { data: _announcements }, board] = await Promise.all([
     db.from('users').select('*, user_roles(name, permissions_level)').eq('id', user.id).single(),
     db.from('registrations').select('*, events(title, event_date, start_time, venue)', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
     db.from('announcements').select('*, users(full_name)').order('created_at', { ascending: false }).limit(3),
+    getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null }),
   ])
 
   const me = _userData as any
   const registrations = (_registrations as any[] | null) || []
   const announcements = (_announcements as any[] | null) || []
+  const myZone = board?.zones.find((zone) => zone.zone === me?.zone)
   const firstName = me?.full_name?.trim().split(/\s+/)[0]
 
   return (
     <PageWrapper title={firstName ? `Hello, ${firstName}` : 'Hello'} subtitle={lines[new Date().getDay()]}>
+      {myZone && (
+        <Link href={`/leaderboard#zone-${myZone.zone.toLowerCase().replace(/ /g, '-')}`} className="slab group mb-10 flex items-center justify-between gap-4 px-6 py-5 transition-all hover:bg-nova-bg">
+          <span>
+            <span className="block font-display text-2xl leading-tight group-hover:text-nova-primary sm:text-3xl">{zoneName(myZone.zone)}</span>
+            <span className="text-nova-text-dim">{myZone.points > 0 ? `Your zone is ${place(myZone.place)} with ${myZone.points} points` : 'Your zone is at the start line. Win an event to send it ahead.'}</span>
+          </span>
+          <span className="flex shrink-0 items-center gap-1 font-bold text-nova-primary">Leaderboard <ChevronRight size={20} aria-hidden="true" /></span>
+        </Link>
+      )}
+
       <div className="grid items-start gap-10 lg:grid-cols-2">
         <section aria-labelledby="mine">
           <Heading id="mine" href="/dashboard/events" link="All events">My events</Heading>
