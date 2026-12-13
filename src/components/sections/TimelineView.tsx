@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { createClient } from '@/lib/neon/server'
 import { PageWrapper } from '@/components/layout/PageWrapper'
+import { Moments } from '@/components/moments/Moments'
 import { clock } from '@/lib/utils/dateUtils'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
 
@@ -52,6 +53,8 @@ export async function TimelineView({ showRegisterButton = true }: { showRegister
           ))}
         </ol>
       )}
+
+      <Moments className="mt-16 sm:mt-24" title="What it feels like" lead="Dates can wait a minute. This is what we are all looking forward to." show={['lawn', 'core', 'cat', 'courtyard', 'session']} />
     </PageWrapper>
   )
 }

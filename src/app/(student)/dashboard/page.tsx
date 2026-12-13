@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { ChevronRight } from 'lucide-react'
 import { PageWrapper } from '@/components/layout/PageWrapper'
+import { Moments } from '@/components/moments/Moments'
 import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
 
 export const metadata: Metadata = { title: 'My page | Nova Online 2026' }
@@ -81,6 +82,8 @@ export default async function DashboardPage() {
           )}
         </section>
       </div>
+
+      <Moments className="mt-16 sm:mt-24" title="Remember this?" lead="A few favourites from our days on campus. The next ones could have you in them." show={['courtyard', 'cat', 'lawn', 'cafe', 'auditorium']} />
     </PageWrapper>
   )
 }

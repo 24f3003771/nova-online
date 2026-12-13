@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Link from 'next/link'
+import { Moments } from '@/components/moments/Moments'
 import { RegisterNowButton } from './RegisterNowButton'
 
 const INK = '#2A211C'
@@ -180,6 +181,7 @@ export function NovaStreet({ signedIn }: { signedIn: boolean }) {
   }, [])
 
   return (
+    <>
     <section className="street" aria-labelledby="what-is-nova">
       <div className="street-top">
         <h2 id="what-is-nova">What is Nova Online?</h2>
@@ -195,7 +197,11 @@ export function NovaStreet({ signedIn }: { signedIn: boolean }) {
           </li>
         ))}
       </ul>
+    </section>
 
+    <Moments className="moments-wide" lead="From our last days together on campus, at Nova Unplugged. This time, the memories are made from your room." />
+
+    <section className="street street-last">
       <div className="street-end">
         <div>
           <h2>It began in 2024</h2>
@@ -210,5 +216,6 @@ export function NovaStreet({ signedIn }: { signedIn: boolean }) {
         </div>
       </div>
     </section>
+    </>
   )
 }

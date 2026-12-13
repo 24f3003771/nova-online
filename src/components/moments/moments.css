@@ -1,0 +1,57 @@
+/* Photos from earlier Nova days, pegged on a string of lights. Scrolling is the browser's own, so it stays smooth on any phone. */
+.moments { --side: 0px; container-type: inline-size; color: var(--plum); }
+.moments-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-inline: var(--side); }
+.moments-head h2 { font-family: var(--font-yatra); font-size: clamp(2.25rem, 4.6vw, 3.6rem); line-height: 1.1; text-wrap: balance; }
+.moments-head p { margin-top: 10px; max-width: 52ch; font-size: 1.12rem; line-height: 1.6; }
+.moments-arrows { display: flex; flex: none; gap: 8px; }
+.moments button:focus-visible, .moments-view:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+.moments-arrows button, .moments-bar button { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--plum); color: #fff; transition: background-color .2s, opacity .2s; }
+.moments-arrows button:hover:not(:disabled), .moments-bar button:hover { background: var(--pink); }
+.moments-arrows button:disabled { opacity: .25; cursor: default; }
+
+.moments-rail { margin-top: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--side); scrollbar-width: none; }
+.moments-rail::-webkit-scrollbar { display: none; }
+/* The string hangs in one swag per 200px and travels with the photos */
+.moments-rail ul {
+  --tall: clamp(280px, 46vh, 440px);
+  position: relative; display: flex; align-items: flex-start; gap: 34px; width: max-content; min-width: 100%; padding: 46px var(--side) 34px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='44'%3E%3Cpath d='M0 8Q100 44 200 8' fill='none' stroke='%233B0A2A' stroke-width='2'/%3E%3Cg stroke='%233B0A2A'%3E%3Ccircle cx='25' cy='20' r='5' fill='%23FFC414'/%3E%3Ccircle cx='62' cy='29' r='5' fill='%23F72585'/%3E%3Ccircle cx='100' cy='32' r='5' fill='%23fff'/%3E%3Ccircle cx='138' cy='29' r='5' fill='%232E9C9A'/%3E%3Ccircle cx='175' cy='20' r='5' fill='%23FFC414'/%3E%3C/g%3E%3C/svg%3E") 0 0 repeat-x;
+}
+.moments-rail li { position: relative; flex: none; scroll-snap-align: start; width: min(calc(var(--tall) * var(--shape) + 24px), 84vw); transform-origin: 50% 0; }
+.moments-rail li:nth-child(odd) { rotate: -.7deg; }
+.moments-rail li:nth-child(even) { rotate: .8deg; }
+.moments-rail li::before { content: ''; position: absolute; z-index: 1; left: 50%; top: -24px; width: 14px; height: 40px; margin-left: -7px; border-radius: 3px; background: linear-gradient(90deg, #E0A15C 45%, #8F5B2E 45% 55%, #C98A4B 55%); }
+.moments-rail button { display: block; width: 100%; padding: 12px 12px 0; background: #fff; text-align: left; box-shadow: 0 2px 0 #E6CCD6; cursor: zoom-in; }
+.moments-rail img { display: block; width: 100%; height: auto; aspect-ratio: var(--shape); object-fit: cover; background: #EAD3DD; }
+.moments-rail span { display: block; padding: 13px 4px 16px; font-family: var(--font-yatra); font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.3; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .moments-rail li { transition: rotate .35s ease; }
+  .moments-rail li:hover { rotate: 0deg; }
+}
+
+.moments-big { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; background: transparent; color: #fff; }
+.moments-big::backdrop { background: rgba(38, 5, 26, .93); }
+.moments-big > div { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(96vw, 1600px); pointer-events: none; }
+.moments-view { width: fit-content; max-width: 100%; margin-inline: auto; overflow-x: auto; pointer-events: auto; }
+.moments-view img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100dvh - 130px); }
+.moments-bar { display: flex; align-items: center; gap: 8px; margin-top: 14px; pointer-events: auto; }
+.moments-bar p { flex: 1; font-family: var(--font-yatra); font-size: clamp(1.1rem, 2vw, 1.5rem); line-height: 1.3; }
+.moments-bar button { flex: none; background: rgba(255, 255, 255, .16); }
+
+/* On the landing page it runs edge to edge between two stretches of lawn */
+.moments-wide { --side: max(clamp(20px, 5vw, 80px), calc((100% - 1440px) / 2)); padding-block: clamp(64px, 7vw, 104px) clamp(44px, 5vw, 80px); background: var(--blush); }
+
+/* On inner pages the string runs past the text column to the edges of the window */
+@media (min-width: 641px) {
+  .moments:not(.moments-wide) .moments-rail { --out: calc((100vw - 100cqw) / 2 - 8px); margin-inline: calc(var(--out) * -1); scroll-padding-inline: var(--out); }
+  .moments:not(.moments-wide) .moments-rail ul { padding-inline: var(--out); }
+}
+@media (max-width: 640px) {
+  .moments:not(.moments-wide) .moments-rail { margin-inline: -20px; scroll-padding-inline: 20px; }
+  .moments:not(.moments-wide) .moments-rail ul { padding-inline: 20px; }
+  .moments-rail ul { --tall: 270px; gap: 22px; }
+  .moments-arrows { display: none; } /* a swipe does it */
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .moments-view img { max-width: none; height: 58dvh; } /* a group photo stays big enough to find a face: slide it sideways */
+}

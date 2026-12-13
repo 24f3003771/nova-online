@@ -1,4 +1,5 @@
 import { PageWrapper } from '@/components/layout/PageWrapper'
+import { Moments } from '@/components/moments/Moments'
 import { pageMeta } from '@/lib/site'
 
 export const metadata = pageMeta('/about', 'About Nova Online | IIM Bangalore BBA DBE Fest',
@@ -66,6 +67,8 @@ export default function AboutPage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized static art */}
         <img src="/campus/courtyard.webp" width={1600} height={900} alt="Drawing of a stone arcade at IIM Bangalore opening onto a green garden" className="slab w-full" />
       </section>
+
+      <Moments className="mt-16 sm:mt-24" title="The people of Nova" lead="From Nova Unplugged, when we all made it to campus. See if you can find yourself." show={['session', 'cafe', 'lawn', 'core', 'cat', 'auditorium', 'courtyard']} />
 
       <section className="mt-16 sm:mt-24" aria-labelledby="values">
         <h2 id="values" className="sr-only">What we care about</h2>
