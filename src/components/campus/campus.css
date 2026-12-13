@@ -226,31 +226,34 @@ html[data-lite] .campus-rain-far, html[data-lite] .campus-cloud-b { display: non
 html[data-lite] .campus-branch img, html[data-lite] .campus-auto-body, html[data-lite] .campus-cloud { animation: none; }
 html[data-lite] .campus-cloud-a { left: 62%; }
 
-/* ───────── Notice board, on the lawn across the road ───────── */
-.board {
-  position: relative; display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 40px; align-items: center; padding: clamp(64px, 8vw, 120px) clamp(20px, 6vw, 96px) clamp(120px, 12vw, 180px);
+/* ───────── The street of homes, on the lawn across the road ───────── */
+.street {
+  padding: clamp(72px, 8vw, 120px) clamp(20px, 5vw, 80px) clamp(130px, 12vw, 190px);
   background: linear-gradient(#F7ECD6 0 10px, #B7A684 10px 18px, transparent 18px), var(--leaf);
 }
-.board-paper { padding: clamp(24px, 3vw, 40px); border-radius: 6px; background: #fff; color: var(--plum); border-top: 12px solid #E9E6DE; }
-.board-paper h2 { font-family: var(--font-yatra); font-size: clamp(1.7rem, 3vw, 2.4rem); line-height: 1.2; color: var(--pink); }
-.board-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 16px; }
-.board-head span { font-weight: 600; font-size: .95rem; }
-.board-ask { margin: 12px 0 20px; min-height: 3.1em; font-size: 1.08rem; line-height: 1.55; font-weight: 500; outline: none; }
-.board-score { display: flex; align-items: center; justify-content: center; gap: 14px; height: 232px; border-radius: 6px; background: var(--blush); font-family: var(--font-yatra); font-size: 7rem; line-height: 1; color: var(--pink); }
-.board-score small { font-size: 1.8rem; color: var(--plum); }
-.board-options { display: grid; gap: 8px; }
-.board-options button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 16px 8px 8px; border-radius: 6px; border: 2px solid #EAD3DD; text-align: left; font-weight: 600; transition: border-color .2s, background-color .2s; }
-.board-options button:not([aria-disabled='true']):hover { border-color: var(--pink); }
-.board-options button[aria-disabled='true'] { cursor: default; }
-.board-options i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: var(--blush); font-style: normal; font-weight: 700; }
-.board-options button[aria-pressed='true'] { border-color: #C81E1E; background: #FDECEC; }
-.board-options button[data-right='true'] { border-color: var(--leaf); background: #E7F6EA; }
-.board-foot { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 18px; min-height: 44px; }
-.board-foot button { flex: none; padding: 10px 16px; border-radius: 99px; background: #6B2C91; color: #fff; font-weight: 700; font-size: .92rem; }
-.board-foot p { font-weight: 600; }
-.board-side { display: grid; justify-items: center; gap: 26px; text-align: center; }
-.board-side h2 { font-family: var(--font-yatra); font-size: clamp(2.4rem, 5vw, 4.4rem); line-height: 1.1; color: #FFE08A; text-wrap: balance; }
-.board-side p { max-width: 34ch; margin-top: -14px; font-weight: 600; font-size: 1.15rem; line-height: 1.5; text-wrap: balance; }
+.street > * { max-width: 1440px; margin-inline: auto; }
+.street h2 { font-family: var(--font-yatra); line-height: 1.1; color: #FFE08A; text-wrap: balance; }
+.street-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px clamp(32px, 5vw, 80px); align-items: center; }
+.street-top h2 { font-size: clamp(2.7rem, 6vw, 5.2rem); }
+.street-top p { max-width: 54ch; font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.6; font-weight: 500; }
+.street-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: clamp(28px, 4vw, 56px); }
+.street-row > li > svg { display: block; width: 100%; height: auto; }
+.street-row > li > svg { border-bottom: 10px solid #F7ECD6; }
+.street-row h3 { margin-top: 18px; padding-right: 14px; font-family: var(--font-yatra); font-size: clamp(1.25rem, 1.7vw, 1.6rem); line-height: 1.2; color: #fff; }
+.street-row p { margin-top: 6px; padding-right: 18px; max-width: 26ch; line-height: 1.5; font-weight: 500; }
+.street-dark { opacity: 0; transition: opacity .5s ease calc(var(--i) * .22s + .1s); }
+.street-bulbs { transition: opacity .5s ease calc(var(--i) * .22s); }
+.street-row[data-dark='true'] .street-dark { opacity: .84; }
+.street-row[data-dark='true'] .street-bulbs { opacity: .3; }
+.street-move { transform-box: fill-box; transform-origin: 50% 100%; }
+@media (hover: hover) { .street-row li:hover .street-move { animation: street-sway .5s ease-in-out infinite alternate; } }
+@keyframes street-sway { from { transform: rotate(-3deg); } to { transform: rotate(4deg) translate3d(0, -2px, 0); } }
+.street-end { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 56px clamp(32px, 6vw, 100px); align-items: center; margin-top: clamp(64px, 7vw, 110px); }
+.street-end h2 { font-size: clamp(2rem, 3.6vw, 3.1rem); }
+.street-end p { margin-top: 16px; max-width: 56ch; font-size: 1.12rem; line-height: 1.6; font-weight: 500; }
+.street-end a:not(.campus-cta):not([class]) { display: inline-block; margin-top: 12px; padding: 10px 0; font-weight: 700; color: #FFE08A; text-decoration: underline; text-underline-offset: 5px; }
+.street-join { display: grid; justify-items: center; text-align: center; }
+.street-join p { max-width: 32ch; margin-bottom: 26px; text-wrap: balance; }
 
 /* Narrow screens see the entrance only, so the wings' links move to the menu */
 @media (max-aspect-ratio: 155/100) { .campus-banner:nth-child(1), .campus-banner:nth-child(4) { display: none; } }
@@ -261,8 +264,10 @@ html[data-lite] .campus-cloud-a { left: 62%; }
   .campus-meow { left: auto; right: 16px; border-radius: 14px 14px 2px 14px; transform-origin: 100% 100%; }
 }
 @media (max-width: 900px) {
-  .board { grid-template-columns: minmax(0, 1fr); }
+  .street-top, .street-end { grid-template-columns: minmax(0, 1fr); }
+  .street-row { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 40px; }
 }
+@media (max-width: 560px) { .street-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 1180px) { .campus-title { top: 78px; } } /* clear of the weather switch */
 @media (max-width: 720px) {
   .campus-hero { --bh: clamp(160px, 29svh, 320px); --ground: clamp(104px, 17svh, 180px); }

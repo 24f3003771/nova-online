@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/neon/client'
 import { CampusHero } from './CampusHero'
-import { NoticeBoard } from './NoticeBoard'
+import { NovaStreet } from './NovaStreet'
 import './campus.css'
 
 export default function CampusLanding() {
@@ -16,7 +16,7 @@ export default function CampusLanding() {
   return (
     <div className="campus">
       <CampusHero signedIn={signedIn} />
-      <NoticeBoard signedIn={signedIn} />
+      <NovaStreet signedIn={signedIn} />
     </div>
   )
 }
