@@ -1,0 +1,288 @@
+import type { SectionKey } from './document'
+
+/**
+ * A first version of the documentation and the timeline of the nine events, for the event heads to correct.
+ * Agreed by the team: the formats, the points, the tie rule, the Big Bull days, the 24 hour AI hackathon and the three
+ * games. Everything else (times, team sizes, marks, limits) is a proposal. TBD marks what nobody has decided yet.
+ */
+
+type Judged = { by: 'judges'; marks: [string, number][] }
+type Counted = { by: 'score'; rows: [string, string][]; decider: string }
+type Plan = {
+  title: string
+  category: 'Business' | 'Creative and Speaking' | 'Games' | 'Technology'
+  /** No size means people take part alone. */
+  team?: [number, number]
+  date: string; endDate?: string; start: string; end: string
+  venue: string
+  points: [number, number, number]
+  /** What students read on the website once the event is shown. */
+  about: string
+  tagline: string; objective: string; skills: string
+  when: string[]
+  entry: string[]
+  limit: string
+  rounds: { name: string; lines: string[] }[]
+  winner: string
+  rules: string[]
+  out: string[]
+  scoring: Judged | Counted
+  needs: string[]
+  trouble: string
+  resources: [string, string, string][]
+  open: string[]
+  notes: string[]
+}
+
+const CLOSES = '23 December 2026, 11:59 PM'
+export const PROPOSED_DEADLINE = '2026-12-23T23:59:00+05:30'
+
+export const PROPOSALS: Plan[] = [
+  {
+    title: 'British Parliamentary Debate', category: 'Creative and Speaking', team: [2, 2], date: '2026-12-26', start: '10:00', end: '16:30', venue: 'MS Teams', points: [150, 100, 50],
+    about: 'Four teams of two debate one motion, two for it and two against it. You get the motion 15 minutes before you speak. Outside judges decide who argued best.',
+    tagline: 'Eight speakers, one motion. Disagree politely.',
+    objective: 'Give students a fair, structured place to build an argument quickly and answer the other side.',
+    skills: 'Reasoning, public speaking, listening and teamwork',
+    when: ['10:00 AM: Briefing and room allotment', '10:30 AM to 12:00 PM: Round 1', '12:15 PM to 1:45 PM: Round 2', '1:45 PM to 2:45 PM: Break, and the final four are announced', '2:45 PM to 4:15 PM: Final', '4:15 PM to 4:30 PM: Closing'],
+    entry: ['One member makes the team on the website and the partner joins it', 'A student can be in one debate team only'],
+    limit: '16 teams (32 speakers), so that four rooms run together. The number depends on how many judges confirm.',
+    rounds: [
+      { name: 'Rounds 1 and 2', lines: ['Each room has four teams: Opening Government, Opening Opposition, Closing Government and Closing Opposition', 'Positions are drawn by lot and change in Round 2', 'The motion is shown 15 minutes before the first speech', 'Each speaker gets 5 minutes. Points of information are allowed from the 2nd to the 4th minute', 'In every room the teams are placed 1st to 4th and get 3, 2, 1 and 0 round points'] },
+      { name: 'Final', lines: ['The four teams with the most round points after two rounds debate a new motion', 'At least three judges score the final'] },
+    ],
+    winner: 'The final alone decides the winner, the runner-up and the second runner-up.',
+    rules: ['Teams must be in their room 10 minutes before the round. A team that is more than 5 minutes late loses that round', 'Only the two partners may talk to each other during preparation. Coaching from anyone else is not allowed', 'Printed or handwritten notes are fine. AI tools and live internet search are not allowed after the motion is shown', 'A Closing team must add something new and may not simply repeat its Opening team', 'Argue against the idea, never against the person', 'English is the language of the debate', 'Cameras stay on while speaking'],
+    out: ['Abusive, discriminatory or personal remarks', 'Outside help after the motion is shown', 'Someone else speaking in place of a registered member'],
+    scoring: { by: 'judges', marks: [['Arguments and analysis', 40], ['Rebuttal and answers to points of information', 25], ['Structure and role in the debate', 20], ['Speaking style', 15]] },
+    needs: ['Laptop or phone with a working camera and microphone', 'Stable internet', 'A quiet place'],
+    trouble: 'A speaker who drops out gets 3 minutes to come back and continues from where the speech stopped. If that is not possible, the partner may finish the speech.',
+    resources: [['External judges', 'At least one for each room and three for the final', 'TBD'], ['Motions', 'Three, kept secret until each round, and one spare', 'TBD'], ['Timekeepers', 'One for each room', 'TBD'], ['MS Teams rooms', 'One main room and four debate rooms', 'TBD']],
+    open: ['Names of the external judges: TBD', 'Who writes the motions and who checks that they are suitable: TBD'],
+    notes: ['If fewer than eight teams register, run one round and then the final.'],
+  },
+  {
+    title: 'Big Bull', category: 'Business', date: '2026-12-28', endDate: '2026-12-29', start: '09:15', end: '15:30', venue: 'Virtual trading app', points: [100, 60, 40],
+    about: 'Trade with pretend money on real market prices for two days. The highest portfolio value when the market closes on 29 December wins. No real money is used.',
+    tagline: 'Pretend money, real market, sweaty palms.',
+    objective: 'Let students practise investing decisions on live prices without any risk.',
+    skills: 'Market sense, risk control and decision making',
+    when: ['27 December, evening: Short briefing on the app', '28 December, 9:15 AM: Trading starts', '28 December, 3:30 PM: Market closes for the day', '29 December, 9:15 AM to 3:30 PM: Second trading day', '29 December, after 3:30 PM: Portfolios are checked'],
+    entry: ['Register alone on the website', 'Make an account on the chosen app and share the username before the briefing', 'One account for each person'],
+    limit: 'No limit, unless the chosen app has one',
+    rounds: [
+      { name: 'Trading', lines: ['Everyone starts with the same virtual amount', 'Only shares listed on the NSE. No futures, options or intraday leverage', 'Make at least 5 trades over the two days', 'No more than 30% of the starting amount in one share at the time of buying'] },
+      { name: 'Checking', lines: ['The top 10 portfolios are checked against the trade history in the app', 'Everyone sends a screenshot of the final portfolio by 5:30 PM on 29 December'] },
+    ],
+    winner: 'The highest total value (shares held plus virtual cash) at 3:30 PM on 29 December wins. Open holdings count at the closing price.',
+    rules: ['This is practice with virtual money. Nobody may be asked to pay, deposit or invest real money', 'One person, one account', 'Trades placed before 9:15 AM on 28 December or after 3:30 PM on 29 December do not count', 'Accounts may not be shared, sold or reset', 'You may read any public news. Do not give others paid tips or buy or sell recommendations'],
+    out: ['More than one account', 'Resetting the portfolio after trading starts', 'Edited screenshots', 'Breaking the limits on shares or trades after one warning'],
+    scoring: { by: 'score', rows: [['Total portfolio value at the close on 29 December', 'Decides the rank'], ['At least 5 trades', 'Must be met to be ranked'], ['30% limit in one share', 'Must be met to be ranked']], decider: 'portfolio value' },
+    needs: ['Phone or laptop that runs the chosen app', 'Internet during market hours'],
+    trouble: 'If the app stops working for everyone for more than 30 minutes, the organisers decide one common step for all. A problem on one person’s phone does not change the result.',
+    resources: [['Virtual trading app', 'Same starting amount, live prices and a trade history that can be checked', 'TBD'], ['Username list', 'Match each account with a registered student', 'TBD'], ['Two people for checking', 'Check the top portfolios', 'TBD']],
+    open: ['Which virtual trading app to use: TBD', 'Starting amount: TBD (₹10,00,000 is a common choice)', 'Confirm on the NSE holiday list that both days are trading days: TBD'],
+    notes: ['26 and 27 December are a Saturday and a Sunday, when the market is closed.', 'The market closes at 3:30 PM, so trading ends before the Batch 2 classes on both days.'],
+  },
+  {
+    title: 'IPL Auction', category: 'Games', team: [3, 4], date: '2026-12-27', start: '18:30', end: '21:30', venue: 'MS Teams', points: [100, 60, 40],
+    about: 'Your team runs a franchise. Bid live against the others, stay inside the purse and build the strongest squad.',
+    tagline: 'Build the dream team before the money runs out.',
+    objective: 'Test planning, quick maths and nerve in a live auction.',
+    skills: 'Strategy, budgeting, cricket knowledge and teamwork',
+    when: ['6:30 PM: Rules, purse and franchise draw', '6:45 PM: Auction, first half', '8:00 PM: 10 minute break', '8:10 PM: Auction, second half', '9:10 PM: Teams submit their best eleven', '9:30 PM: Close'],
+    entry: ['One member makes the team on the website and the others join it', 'If more than 8 teams register, a 15 minute online cricket quiz on 25 December chooses the 8'],
+    limit: '8 franchises in the live auction',
+    rounds: [
+      { name: 'Qualifier quiz (only if more than 8 teams register)', lines: ['20 questions in 15 minutes. One attempt for each team', 'The 8 highest scores go through. If scores are equal, the faster team goes through'] },
+      { name: 'Live auction', lines: ['Every franchise gets a virtual purse of ₹100 crore', 'Players come up in sets: batters, bowlers, all-rounders and wicketkeepers', 'Each player has a base price. The bid closes after the third call', 'Squad of 11 to 15 players, with at most 4 overseas players in the best eleven', 'An unsold player may come back once at the end'] },
+    ],
+    winner: 'The highest total score out of 100 wins.',
+    rules: ['One named bidder speaks for each team. Teams may change the bidder only at the break', 'The auctioneer’s call is final', 'A bid cannot be taken back', 'A team that cannot pay for a bid loses that player and pays a ₹1 crore penalty from its purse', 'Teams may not trade players or agree on bids with each other', 'A team without 11 valid players at the end is not ranked'],
+    out: ['Agreeing on bids with another team', 'Disturbing the auction after one warning', 'A member bidding for two teams'],
+    scoring: { by: 'score', rows: [['Total rating of the best eleven', '70 points'], ['Balance: enough batters, bowlers, an all-rounder and a wicketkeeper', '20 points'], ['Purse left', '10 points']], decider: 'total rating of the best eleven' },
+    needs: ['One device for the bidder with a working microphone', 'A second device for the purse sheet is helpful'],
+    trouble: 'If a bidder drops out, another member bids at once. The auction pauses only if the auctioneer drops out.',
+    resources: [['Player list with base prices and ratings', 'Ratings are fixed and locked before the auction, and shown only afterwards', 'TBD'], ['Auctioneer', 'Runs the live auction', 'TBD'], ['Purse sheet', 'Shows every team’s money and players live', 'TBD'], ['Slides of the players', 'Shown on screen during bidding', 'TBD']],
+    open: ['Second event head: TBD', 'Auctioneer: TBD', 'Where the player ratings come from: TBD'],
+    notes: ['The ratings must come from one public source, so that no team can call them unfair.'],
+  },
+  {
+    title: 'Ad War', category: 'Creative and Speaking', team: [2, 4], date: '2026-12-27', start: '14:30', end: '16:30', venue: 'MS Teams', points: [100, 60, 40],
+    about: 'You are given an absurd product. Make a short video that makes people want it. The most absurd idea that still sells wins.',
+    tagline: 'Sell the thing that nobody ever asked for.',
+    objective: 'Let teams turn a silly product into a clever advertisement.',
+    skills: 'Creativity, storytelling, video making and persuasion',
+    when: ['26 December, 10:00 AM: Products are assigned', '27 December, 10:00 AM: Videos are due', '27 December, 2:30 PM: Videos are played, then judges ask questions', '27 December, 4:30 PM: Close'],
+    entry: ['One member makes the team on the website and the others join it'],
+    limit: '20 teams. The best 10 videos are shown live.',
+    rounds: [
+      { name: 'Make the advertisement', lines: ['Each team gets one absurd product by lot. It cannot be exchanged', 'Make a video of 60 to 90 seconds', 'Send a Google Drive link that anyone with the link can open'] },
+      { name: 'Live pitch', lines: ['If there are more than 10 videos, the event team checks length, safety and the product, and the judges choose the 10', 'The video is played, then the team gets 2 minutes to pitch and 2 minutes for questions'] },
+    ],
+    winner: 'The highest average score from the judges wins.',
+    rules: ['The assigned product must be the centre of the video', 'All acting, script and editing must be by the team', 'AI tools may help with images, voice or editing. Say in the last frame what was used', 'Use only music and clips that you are allowed to use', 'Do not attack a real person, religion, community or brand', 'Do not do anything dangerous on camera', 'Late videos are not accepted'],
+    out: ['A copied advertisement', 'Offensive or unsafe content', 'Using a person’s face or voice without permission'],
+    scoring: { by: 'judges', marks: [['Absurd and original idea', 40], ['Persuasion: would anyone buy it?', 25], ['Story and humour', 20], ['Video quality and clarity', 15]] },
+    needs: ['A phone or camera to record', 'Any video editor', 'A Google Drive link that opens for everyone'],
+    trouble: 'The event team keeps a copy of every video and plays it from its own laptop. If a team drops out, its video is still judged and it may pitch at the end.',
+    resources: [['List of absurd products', 'One for each team and a few spare', 'TBD'], ['External judges', 'At least two', 'TBD'], ['Submission form', 'Collect the video links', 'TBD']],
+    open: ['Names of the external judges: TBD', 'The list of products: TBD'],
+    notes: ['Products should be harmless and funny, for example an umbrella for indoor use.'],
+  },
+  {
+    title: 'Reverse Feud', category: 'Games', team: [3, 5], date: '2026-12-27', start: '11:00', end: '13:00', venue: 'MS Teams', points: [100, 60, 40],
+    about: 'You see a strange solution. Your team guesses the problem it was meant to solve. Better guesses score more, Family Feud style.',
+    tagline: 'Here is the odd solution. What was the problem?',
+    objective: 'A quick, funny quiz that rewards sideways thinking.',
+    skills: 'Lateral thinking, speed and teamwork',
+    when: ['11:00 AM: Rules and one practice question', '11:15 AM: Round 1', '11:55 AM: Semi-finals', '12:30 PM: Final', '1:00 PM: Close'],
+    entry: ['One member makes the team on the website and the others join it'],
+    limit: '16 teams',
+    rounds: [
+      { name: 'Round 1', lines: ['All teams see the same 8 solutions and type their answers', '60 seconds for each solution', 'The 4 highest scores go through'] },
+      { name: 'Semi-finals', lines: ['Two teams face each other over 4 solutions', 'Teams answer in turns. Three wrong guesses pass the board to the other team'] },
+      { name: 'Final', lines: ['The two winners play 5 solutions. The last one counts double', 'The semi-final team with the higher score that did not reach the final is the second runner-up'] },
+    ],
+    winner: 'The team with the most points in the final wins.',
+    rules: ['Every board has several hidden problems. The closest one is worth the most', 'Only the captain’s answer counts', 'The first answer given is the final answer', 'Searching the internet and using AI tools are not allowed', 'The host decides if an answer is close enough, using the answer sheet fixed before the event', 'An objection must be raised before the next question starts'],
+    out: ['Looking up answers', 'Taking help from another team', 'Rude answers after one warning'],
+    scoring: { by: 'score', rows: [['Best answer on the board', '40 points'], ['Second best answer', '30 points'], ['Third best answer', '20 points'], ['Fourth best answer', '10 points']], decider: 'number of best answers found' },
+    needs: ['One device for each member', 'A working microphone for the captain'],
+    trouble: 'If the captain drops out, another member answers. If the game platform fails, the host shows the board on slides and scores by hand.',
+    resources: [['Question bank', 'At least 25 solutions with ranked answers', 'TBD'], ['Game platform', 'Family Feud style board', 'TBD'], ['Host and scorer', 'Run the game and write the score', 'TBD']],
+    open: ['Which Family Feud style platform to use: TBD', 'Host: TBD'],
+    notes: ['Example: the solution is “a spoon tied to the ceiling fan”. The teams guess what problem it was meant to fix.'],
+  },
+  {
+    title: 'Case Competition', category: 'Business', team: [3, 4], date: '2026-12-28', start: '17:30', end: '20:30', venue: 'MS Teams', points: [150, 100, 50],
+    about: 'A company brings a real business problem. Your team studies it, makes a short deck and presents the answer to the people who live with that problem.',
+    tagline: 'One messy business problem. One clear answer.',
+    objective: 'Let students solve a live business problem and hear what the industry thinks.',
+    skills: 'Problem solving, analysis, business sense and presenting',
+    when: ['26 December, 10:00 AM: The case is released', '28 December, 10:00 AM: Decks are due', '28 December, 2:30 PM: The final six are announced', '28 December, 5:30 PM to 8:30 PM: Final presentations'],
+    entry: ['One member makes the team on the website and the others join it', 'A student can be in one team only'],
+    limit: 'No limit for Round 1. Six teams in the final.',
+    rounds: [
+      { name: 'Round 1: Deck', lines: ['Read the case and send a PDF deck of at most 8 slides', 'Teams are known only by an entry number (E01, E02 and so on). Do not write names in the deck', 'The event team checks only the format. The judges choose the final six'] },
+      { name: 'Final: Presentation', lines: ['10 minutes to present and 8 minutes for questions', 'No new slides after the deadline', 'Every member must speak or answer at least once'] },
+    ],
+    winner: 'The highest average score from the judges in the final wins.',
+    rules: ['Name the source of every number', 'AI tools may help with research and writing. The team must be able to explain every line', 'Do not contact the company directly', 'Do not share the case or the company’s data outside the competition', 'Late decks are not accepted', 'A company’s team may not help a participant'],
+    out: ['A copied deck', 'Made-up data', 'Sharing confidential material', 'Writing names in the deck after one reminder'],
+    scoring: { by: 'judges', marks: [['Quality of the solution', 35], ['Understanding and analysis of the problem', 25], ['Can it really be done? Cost, time and risk', 20], ['Presentation', 10], ['Answers to questions', 10]] },
+    needs: ['A laptop to present from', 'A working camera and microphone', 'PowerPoint, Google Slides or a similar tool'],
+    trouble: 'The event team keeps every deck ready to share. A team that drops out may present last. If it cannot come back, it is scored on its deck.',
+    resources: [['Company and problem statement', 'The live case', 'TBD'], ['Backup case', 'A public business case, used if no company confirms in time', 'TBD'], ['External judges', 'At least three, from the company if possible', 'TBD'], ['Submission form', 'Collect the decks', 'TBD']],
+    open: ['Company: TBD', 'Last day to wait for a company before using the backup case: TBD (22 December is proposed)', 'Cash prize, PPO or PPI: TBD, needs approval from Outreach'],
+    notes: ['Do not announce a cash prize, PPO or PPI before Outreach approves it.', 'The final starts 30 minutes after the Batch 2 class on 28 December ends.'],
+  },
+  {
+    title: 'Esports', category: 'Games', team: [1, 4], date: '2026-12-28', start: '10:00', end: '15:30', venue: 'In the game, with MS Teams for updates', points: [100, 60, 40],
+    about: 'Three games in one day: Chess, COD and BGMI. Play one or try more. Chess is played alone, COD and BGMI in squads of four.',
+    tagline: 'BGMI, COD and Chess. Pick your battle.',
+    objective: 'Give every kind of player a fair game.',
+    skills: 'Strategy, reflexes, calm and teamwork',
+    when: ['10:00 AM to 12:00 PM: Chess', '12:15 PM to 1:45 PM: COD', '2:00 PM to 3:30 PM: BGMI'],
+    entry: ['For Chess, make a team of one on the website', 'For COD and BGMI, one member makes the squad and the other three join it', 'Share your in-game name and ID before 25 December'],
+    limit: 'Chess 64 players, COD 8 squads, BGMI 16 squads',
+    rounds: [
+      { name: 'Chess', lines: ['Swiss format, 5 rounds, 5 minutes for each player and 3 seconds added for each move', 'A win is 1 point and a draw is half a point'] },
+      { name: 'COD', lines: ['Knockout bracket, best of one, and best of three in the final', 'Custom rooms made by the event team'] },
+      { name: 'BGMI', lines: ['Three matches in custom rooms', 'Placement points and 1 point for each finish are added over all the matches'] },
+    ],
+    winner: 'Each game has its own winner, runner-up and second runner-up.',
+    rules: ['Play only with the account shared before the event', 'Mobile devices only for BGMI. No emulators', 'Be in the lobby 10 minutes early. The match starts without late players', 'No help from chess engines or from another person', 'Take a screenshot of every result', 'Keep the chat clean', 'The referee’s decision is final'],
+    out: ['Hacks, mods, scripts or chess engines', 'Playing on someone else’s account', 'Agreeing on a result with the opponent', 'Abuse in chat or voice'],
+    scoring: { by: 'score', rows: [['Chess', 'Points after 5 rounds'], ['COD', 'Position in the bracket'], ['BGMI', 'Placement points plus finishes']], decider: 'score that decides the rank in that game' },
+    needs: ['Chess: any device with a browser', 'COD and BGMI: a device that runs the game well', 'The latest version of the game, downloaded before the day'],
+    trouble: 'If the server fails for everyone, the match is played again. If one player drops out, the match goes on. In chess the clock keeps running.',
+    resources: [['Referee for each game', 'Run rooms and settle complaints', 'TBD'], ['Custom rooms', 'COD and BGMI matches', 'TBD'], ['Chess platform', 'Swiss tournament with fair play checks', 'TBD']],
+    open: ['Both event heads: TBD', 'COD Mobile or another COD title: TBD', 'Does each game give 100, 60 and 40, or is there one combined ranking? TBD', 'Modes and maps for COD and BGMI: TBD'],
+    notes: ['The games run one after the other, so a student can play in all three.', 'Big Bull trading is open at the same time. It needs only a few minutes, so a student can do both.'],
+  },
+  {
+    title: 'Venture Vault', category: 'Business', team: [1, 4], date: '2026-12-29', start: '10:00', end: '13:30', venue: 'MS Teams', points: [150, 100, 50],
+    about: 'Pitch your business to outside judges. A fresh idea and a running startup are both welcome, in one competition with the same marking.',
+    tagline: 'Blazer on top, pyjamas below. Pitch it anyway.',
+    objective: 'Give student founders an audience, hard questions and useful advice.',
+    skills: 'Business thinking, storytelling, numbers and confidence',
+    when: ['27 December, 8:00 PM: Pitch decks are due', '28 December, 6:00 PM: The final eight are announced', '29 December, 10:00 AM to 1:30 PM: Live pitches'],
+    entry: ['One member makes the team on the website. Solo founders can make a team of one', 'Say if it is an idea or a running startup'],
+    limit: 'No limit for Round 1. Eight teams in the final.',
+    rounds: [
+      { name: 'Round 1: Deck', lines: ['Send a PDF deck of at most 10 slides: problem, customer, solution, market, how it makes money, competition, team and next steps', 'A running startup adds what it has done so far', 'The judges choose the final eight'] },
+      { name: 'Final: Live pitch', lines: ['7 minutes to pitch and 8 minutes for questions', 'Stop when the time is over'] },
+    ],
+    winner: 'The highest average score from the judges in the final wins.',
+    rules: ['Ideas and running startups get the same marking. Revenue alone does not give extra marks', 'At least one founder must be in the team', 'Say clearly which numbers are real and which are estimates', 'AI tools may help with the deck. The team must be able to explain it', 'Do not share anything you need to keep secret. Judges do not sign a confidentiality agreement', 'Late decks are not accepted'],
+    out: ['Pitching someone else’s business as your own', 'False numbers', 'An illegal or harmful business'],
+    scoring: { by: 'judges', marks: [['Problem and solution', 30], ['Market and customer', 25], ['Business model and numbers', 20], ['Can this team do it?', 15], ['Pitch and answers', 10]] },
+    needs: ['A laptop to present from', 'A working camera and microphone'],
+    trouble: 'The event team keeps every deck ready to share. A team that drops out may pitch last.',
+    resources: [['External judges', 'At least three: founders, investors or mentors', 'TBD'], ['Submission form', 'Collect the decks', 'TBD'], ['Timer', 'Shown on screen', 'TBD']],
+    open: ['Names of the external judges: TBD', 'Any prize or mentoring for the winners: TBD'],
+    notes: ['One event head also leads Judgement. Someone else should handle the score sheet of this event, so that nobody can question it.', 'Nobody may promise investment on behalf of the fest.'],
+  },
+  {
+    title: 'Hackathon', category: 'Technology', team: [2, 4], date: '2026-12-26', endDate: '2026-12-27', start: '18:00', end: '18:00', venue: 'MS Teams', points: [150, 100, 50],
+    about: '24 hours to build something useful with AI. The theme is shown at the start. Beginners are welcome, and no-code tools are allowed.',
+    tagline: '24 hours, one AI idea and a lot of chai.',
+    objective: 'Let students build a working AI solution to a real problem in one day.',
+    skills: 'Problem solving, building with AI, teamwork and clear thinking',
+    when: ['26 December, 6:00 PM: Opening and theme', '26 December, 9:00 PM: Teams send their idea in two lines', '27 December, 11:00 AM: Help desk', '27 December, 6:00 PM: Submissions close', '28 December: Judges score the projects'],
+    entry: ['One member makes the team on the website and the others join it', 'A student can be in one team only'],
+    limit: '30 teams',
+    rounds: [
+      { name: 'Build', lines: ['Build a working project on the theme in 24 hours', 'Any language, AI model or no-code tool is fine', 'Use free tools. Nobody needs to pay for anything'] },
+      { name: 'Submit', lines: ['Send the project link, the code or the no-code project, and a demo video of at most 3 minutes', 'Add a short note: the problem, how AI is used, and what was built before the event'] },
+      { name: 'Judging', lines: ['The event team checks that the links open', 'The judges score from the project, the code and the video. There is no live final'] },
+    ],
+    winner: 'The highest average score from the judges wins.',
+    rules: ['Building starts only after the theme is shown', 'AI must do a real job in the project', 'AI coding tools are allowed. Say which ones were used', 'Open source code and templates are allowed if they are named', 'Do not use anyone’s private data', 'Never put passwords or API keys in the code', 'No changes after 6:00 PM on 27 December'],
+    out: ['A project built before the event', 'Copied work shown as your own', 'A demo video that shows something the project cannot do'],
+    scoring: { by: 'judges', marks: [['Does it work, and how well is it built?', 30], ['Use of AI', 25], ['Usefulness for a real problem', 20], ['New idea', 15], ['Demo and explanation', 10]] },
+    needs: ['A laptop', 'Stable internet', 'A GitHub account or a no-code tool account'],
+    trouble: 'Upload early. If the submission form fails for everyone, the deadline moves for everyone.',
+    resources: [['External judges', 'At least two with a technical background', 'TBD'], ['Theme', 'Kept secret until the start', 'TBD'], ['Help desk', 'People who can answer questions over the 24 hours', 'TBD'], ['Submission form', 'Collect links and videos', 'TBD']],
+    open: ['Theme: TBD', 'Names of the external judges: TBD', 'Who sits at the help desk at night: TBD'],
+    notes: ['Nobody has to stay awake for 24 hours. Teams should plan their sleep.', 'It overlaps with Reverse Feud and Ad War on 27 December, so hackathon teams may have to choose.'],
+  },
+]
+
+const bullets = (lines: string[]) => lines.map((line) => `- ${line}`).join('\n')
+const table = (rows: (string | number)[][]) => [rows[0], rows[0].map(() => '---'), ...rows.slice(1)].map((row) => `| ${row.join(' | ')} |`).join('\n')
+const clock = (time: string) => { const [h, m] = time.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}` }
+const day = (date: string) => `${Number(date.slice(8))} December 2026`
+const size = (team?: [number, number]) => (!team ? 'Individual' : team[0] === team[1] ? `Teams of ${team[0]}` : `Teams of ${team[0]} to ${team[1]}`)
+
+const HOURS: Record<string, string> = { 'Big Bull': 'Two market days, 6 hours 15 minutes each', Hackathon: '24 hours' }
+const duration = (p: Plan) => {
+  const mins = [p.start, p.end].map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)))
+  const total = mins[1] - mins[0]
+  return HOURS[p.title] ?? `${Math.floor(total / 60)} hours${total % 60 ? ` ${total % 60} minutes` : ''}`
+}
+
+export function proposedSections(p: Plan): Record<SectionKey, string> {
+  const judged = p.scoring.by === 'judges'
+  return {
+    overview: `**Tagline:** ${p.tagline}\n\n**Description:** ${p.about}\n\n**Objective:** ${p.objective}\n\n**Event type:** ${size(p.team)}\n\n**Skills tested:** ${p.skills}`,
+    schedule: `- **Date:** ${day(p.date)}${p.endDate ? ` to ${day(p.endDate)}` : ''}\n- **Time:** ${clock(p.start)} to ${clock(p.end)} IST\n- **Duration:** ${duration(p)}\n- **Mode:** Online\n- **Platform:** ${p.venue}\n\n### Plan\n\n${bullets(p.when)}`,
+    participation: `**Eligibility:** BBA DBE students of IIM Bangalore who are registered on the Nova website with their IIMB email\n\n**Team composition:** ${size(p.team)}. ${p.team ? 'Members can be from any batch and any zone.' : 'Any batch and any zone.'}\n\n**Maximum participants:** ${p.limit}\n\n**Registration closes:** ${CLOSES}\n\n**Registration process:**\n\n${bullets(p.entry)}`,
+    structure: `**Number of rounds:** ${p.rounds.length}\n\n${p.rounds.map((r) => `### ${r.name}\n\n${bullets(r.lines)}`).join('\n\n')}\n\n### Winner selection\n\n${p.winner}`,
+    rules: `${p.rules.map((rule, i) => `${i + 1}. ${rule}`).join('\n')}\n\n**Disqualification criteria:**\n\n${bullets(p.out)}\n\n**Additional instructions:** Be respectful. Report a problem to the event heads on the same day. The decision of the ${judged ? 'judges' : 'organisers'} is final.`,
+    judging: p.scoring.by === 'judges'
+      ? `${table([['Evaluation criteria', 'Marks'], ...p.scoring.marks, ['Total', p.scoring.marks.reduce((sum, [, marks]) => sum + marks, 0)]])}\n\n**Judging method:** Only external judges give marks. No student scores another student. Entries carry a number (E01, E02 and so on)${p.title === 'British Parliamentary Debate' ? ' on the score sheet' : ''}. Every judge fills a separate sheet, and the average is the final score. Sheets are locked before the results are added up.\n\n**Tie-breaking criteria:** The higher mark in “${p.scoring.marks[0][0]}”, the heaviest criterion, wins. If that is also equal, the win is shared and both get the position.`
+      : `${table([['What counts', 'How'], ...p.scoring.rows])}\n\n**Judging method:** The score decides. There are no judges’ marks. Two people check the final score sheet before it is locked.\n\n**Tie-breaking criteria:** The higher ${p.scoring.decider} wins. If that is also equal, the win is shared and both get the position.`,
+    points: `**Winner selection:** ${p.winner}\n\n${table([['Position', 'Points'], ['Winner', p.points[0]], ['Runner-up', p.points[1]], ['Second runner-up', p.points[2]]])}\n\nResults are announced only after the final approval.`,
+    online: `**Platform:** ${p.venue}\n\n**Technical requirements:**\n\n${bullets(p.needs)}\n\n**Communication channel:** TBD (an event group or a Teams channel)\n\n**Technical difficulties:** ${p.trouble}`,
+    resources: table([['Resource or requirement', 'Purpose', 'Availability'], ...p.resources]),
+    additional: `**Pending decisions:**\n\n${bullets(p.open)}\n\n**To confirm:** The times, team size, limits${judged ? ', marks' : ''} and rules on these pages are a proposal. The event heads should check and correct them.\n\n**Other information:**\n\n${bullets(p.notes)}`,
+  }
+}
+
+/** The same plan as columns of the events table. The category is looked up by its name. */
+export const proposedEvent = (p: Plan) => ({
+  description: p.about, participation_type: p.team ? 'team' : 'individual', team_size_min: p.team?.[0] ?? null, team_size_max: p.team?.[1] ?? null,
+  event_date: p.date, end_date: p.endDate ?? null, start_time: p.start, end_time: p.end, deadline: PROPOSED_DEADLINE, venue: p.venue, rank_points: [...p.points],
+})

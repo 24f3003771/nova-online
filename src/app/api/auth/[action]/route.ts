@@ -9,7 +9,9 @@ import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/l
 export const dynamic = 'force-dynamic'
 
 /**
- * Who may log in or register (the allowed list), and our own session cookie.
+ * Who may log in or register, and our own session cookie. Registering is open to anyone with an IIMB email, or only to
+ * the allowed list: an admin switches that under Admin, Allowed emails. Logging in always needs the list, which everyone
+ * who registers joins by itself (finish_signup in neon/schema.sql).
  *
  * Passwords and emailed codes go straight from the browser to Neon Auth (lib/neon/client.ts). They must not be
  * sent through this server: Neon allows a few tries per network address, and everyone would share ours.
@@ -32,10 +34,10 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     if (!['iimb_student', 'iimb_faculty'].includes(form.userType)) throw new Refused('Choose student or faculty')
 
     const db = sql()
-    const [allowed] = await db`select exists (select 1 from public.users u where u.email = a.email) as registered
-      from public.allowed_emails a where a.email = ${email}`
-    if (!allowed) throw new Refused('This email is not on our list yet. Check the spelling, or contact the team and we will add you.')
-    if (allowed.registered) throw new Refused('You are already registered. Please log in instead.')
+    const [found] = await db`select allowed_list_only, exists (select 1 from public.allowed_emails where email = ${email}) as listed,
+      exists (select 1 from public.users where email = ${email}) as registered from public.site_settings`
+    if (found.registered) throw new Refused('You are already registered. Please log in instead.')
+    if (found.allowed_list_only && !found.listed) throw new Refused('This email is not on our list yet. Check the spelling, or contact the team and we will add you.')
 
     // Start clean if an earlier try was never finished, so the newest password is the one that counts.
     await db`delete from neon_auth."user" a where a.email = ${email} and not exists (select 1 from public.users u where u.id = a.id)`
@@ -50,8 +52,11 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
   async account(body) {
     const email = clean(body.email).toLowerCase()
     if (!isIimbEmail(email)) throw new Refused('Use your IIMB email, the one that ends with @iimb.ac.in')
-    const [allowed] = await sql()`select 1 from public.allowed_emails where email = ${email}`
-    if (!allowed) throw new Refused('This email is not on the list. Check the spelling, or contact the team.')
+    const [found] = await sql()`select allowed_list_only, exists (select 1 from public.allowed_emails where email = ${email}) as listed,
+      exists (select 1 from public.users where email = ${email}) as registered from public.site_settings`
+    if (!found.listed) throw new Refused(found.registered || found.allowed_list_only
+      ? 'This email is not on the list. Check the spelling, or contact the team.'
+      : 'There is no account with this email yet. Check the spelling, or register first.')
     return { email, authUrl: process.env.NEON_AUTH_URL }
   },
 

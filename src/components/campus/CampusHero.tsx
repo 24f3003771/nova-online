@@ -143,7 +143,7 @@ export function CampusHero({ signedIn }: { signedIn: boolean }) {
             </span>
           ))}
         </h1>
-        <p>The BBA DBE fest of IIM Bangalore. No CLA, no term exam, and nobody asks for your p-value.</p>
+        <p>The BBA DBE fest of IIM Bangalore, online from 26 to 29 December. No CLA, no term exam, and nobody asks for your p-value.</p>
         <RegisterNowButton signedIn={signedIn} onClick={walkIn} />
       </div>
 

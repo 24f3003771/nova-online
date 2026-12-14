@@ -26,7 +26,8 @@ export default async function EventsPage() {
       .from('events')
       .select('*, categories(id, title, status)')
       .eq('is_active', true)
-      .order('created_at', { ascending: false }),
+      .order('event_date', { ascending: true })
+      .order('start_time', { ascending: true }),
     // User's existing registrations (with full event and team details)
     db
       .from('registrations')

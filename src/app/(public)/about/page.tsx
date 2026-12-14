@@ -13,7 +13,7 @@ const team = [
 ]
 
 const values = [
-  { title: 'Energy', text: 'Come as you are, sing louder than you planned to.' },
+  { title: 'Energy', text: 'Come as you are, cheer louder than you planned to.' },
   { title: 'Excellence', text: 'Give it your heart, then enjoy the applause.' },
   { title: 'Community', text: 'Batches, campuses and backgrounds, all on one lawn.' },
 ]
@@ -21,6 +21,7 @@ const values = [
 const questions = [
   { q: 'Who can join Nova Online 2026?', a: 'Students and faculty of IIM Bangalore. You register with your IIMB email address.' },
   { q: 'Do I have to be in Bengaluru?', a: 'No. This edition is online, so you can take part from wherever you are.' },
+  { q: 'When is it?', a: '26 to 29 December 2026. The Timeline page has the time of every event.' },
   { q: 'Can I come with my friends?', a: 'Please do. Some events are for teams: one of you makes the team and shares the code with the rest.' },
   { q: 'Is this the same as Nova Unplugged?', a: 'Yes, it is the same BBA DBE fest and the same team. Nova Online is the online edition.' },
 ]

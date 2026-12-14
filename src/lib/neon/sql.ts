@@ -7,6 +7,7 @@ const LINKS: Record<string, Record<string, string>> = {
   user_roles: {},
   users: { type_id: 'user_types', role_id: 'user_roles' },
   allowed_emails: { added_by: 'users' },
+  site_settings: {},
   categories: {},
   events: { category_id: 'categories', created_by: 'users' },
   teams: { event_id: 'events', leader_id: 'users' },
@@ -15,6 +16,12 @@ const LINKS: Record<string, Record<string, string>> = {
   registrations: { user_id: 'users', event_id: 'events', team_id: 'teams' },
   event_winners: { event_id: 'events', team_id: 'teams', user_id: 'users', awarded_by: 'users' },
   announcements: { posted_by: 'users' },
+  crew: {},
+  event_heads: { event_id: 'events', crew_id: 'crew' },
+  tasks: { event_id: 'events', owner_id: 'crew' },
+  documents: { event_id: 'events', owner_id: 'crew' },
+  control_history: {},
+  event_sections: { event_id: 'events' },
 }
 const OPS = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' } as const
 

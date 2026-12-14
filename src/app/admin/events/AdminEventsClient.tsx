@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input, Textarea, Select } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { createClient } from '@/lib/neon/client'
-import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
+import { eventSpan, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime, format } from 'date-fns-tz'
 import type { EventRow, CategoryRow } from '@/lib/neon/types'
 import { MAX_RANKS, rankName, sum } from '@/lib/ranks'
@@ -26,6 +26,7 @@ type EventFormData = {
   group_join_link: string
   venue: string
   event_date: string
+  end_date: string
   start_time: string
   end_time: string
   deadline: string
@@ -41,7 +42,7 @@ const emptyForm: EventFormData = {
   title: '', description: '', category_id: '', participation_type: 'individual',
   team_size_min: '2', team_size_max: '5', rulebook_url: '', organizer_name: '',
   organizer_contact: '', group_join_link: '', venue: '',
-  event_date: '', start_time: '', end_time: '', deadline: '', is_active: true,
+  event_date: '', end_date: '', start_time: '', end_time: '', deadline: '', is_active: true,
   is_submission_based: false, points: ['', '', ''],
 }
 
@@ -94,6 +95,7 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
       group_join_link: event.group_join_link || '',
       venue: event.venue || '',
       event_date: event.event_date || '',
+      end_date: event.end_date || '',
       start_time: event.start_time || '',
       end_time: event.end_time || '',
       deadline: event.deadline ? format(toZonedTime(new Date(event.deadline), TZ), "yyyy-MM-dd'T'HH:mm", { timeZone: TZ }) : '',
@@ -116,6 +118,10 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
 
   const handleSave = () => {
     if (!form.title.trim()) { setError('Title is required'); return }
+    const name = form.title.trim().toLowerCase()
+    if (events.some(e => e.id !== editingEvent?.id && e.title.trim().toLowerCase() === name)) { setError('There is already an event with this name'); return }
+    if (form.end_date && (!form.event_date || form.end_date <= form.event_date)) { setError('The last day must be after the first day'); return }
+    if (!form.end_date && form.start_time && form.end_time && form.end_time.slice(0, 5) <= form.start_time.slice(0, 5)) { setError('The end time must be after the start time'); return }
     const points = form.points.map(Number)
     const wrong = points.findIndex(p => !Number.isInteger(p) || p < 1 || p > 10000)
     if (wrong >= 0) { setError(`Points for the ${rankName(wrong + 1).toLowerCase()} must be a whole number from 1 to 10000`); return }
@@ -146,6 +152,7 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
         group_join_link: form.group_join_link || null,
         venue: form.venue || null,
         event_date: form.event_date || null,
+        end_date: form.end_date || null,
         start_time: form.start_time || null,
         end_time: form.end_time || null,
         deadline: form.deadline ? new Date(form.deadline + '+05:30').toISOString() : null,
@@ -196,14 +203,14 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
           <h1 className="font-display text-4xl text-nova-text mb-1">Events</h1>
           <p className="text-nova-text-dim text-sm">{events.length} events total</p>
         </div>
-        <Button variant="primary" icon={<Plus size={18} />} onClick={openCreate}>New event</Button>
+        {canManage && <Button variant="primary" icon={<Plus size={18} />} onClick={openCreate}>New event</Button>}
       </div>
 
       {events.length === 0 ? (
         <div className="slab p-8 text-center sm:p-12">
           <h2 className="font-display text-3xl text-nova-primary">A clean answer sheet</h2>
           <p className="mx-auto mb-6 mt-2 max-w-[44ch] leading-relaxed">There are no events. Add a category first, then your first event, and students will see it at once.</p>
-          <Button icon={<Plus size={16} />} onClick={openCreate}>New event</Button>
+          {canManage && <Button icon={<Plus size={16} />} onClick={openCreate}>New event</Button>}
         </div>
       ) : (
         <ul className="slab divide-y divide-nova-ink/10">
@@ -215,7 +222,7 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
                   {!event.is_active && <span className="badge-pending ml-3 align-middle">Hidden from students</span>}
                 </h3>
                 <p className="mt-0.5 text-sm text-nova-text-dim">
-                  {[event.categories?.title, event.participation_type === 'team' ? 'Team' : 'Individual', eventWhen(event.event_date, event.start_time), event.venue].filter(Boolean).join(', ')}
+                  {[event.categories?.title, event.participation_type === 'team' ? 'Team' : 'Individual', eventSpan(event), event.venue].filter(Boolean).join(', ')}
                 </p>
                 <p className="text-sm text-nova-text-dim">
                   {event.rank_points.length === 0 ? 'No leaderboard points' : `${sum(event.rank_points)} points across ${event.rank_points.length} ${event.rank_points.length === 1 ? 'rank' : 'ranks'}, ${decided[event.id] ? `${decided[event.id]} decided` : 'winners not decided'}`}
@@ -224,11 +231,13 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
               </div>
               <div className="flex flex-wrap gap-2">
                 {canManage && event.rank_points.length > 0 && <Button variant="accent" size="sm" icon={<Trophy size={14} />} aria-label={`Winners of ${event.title}`} onClick={() => setWinnersFor(event)}>Winners</Button>}
+                {canManage && <>
                 <Button variant="outline" size="sm" icon={<Pencil size={14} />} onClick={() => openEdit(event)}>Edit</Button>
                 <Button variant="ghost" size="sm" icon={event.is_active ? <EyeOff size={14} /> : <Eye size={14} />} loading={isPending} onClick={() => handleToggleActive(event)}>
                   {event.is_active ? 'Hide' : 'Show'}
                 </Button>
                 <Button variant="danger" size="sm" icon={<Trash2 size={14} />} aria-label={`Delete ${event.title}`} onClick={() => setDeleteConfirm(event)} />
+                </>}
               </div>
             </li>
           ))}
@@ -269,7 +278,7 @@ export function AdminEventsClient({ events, categories, creatorId, canManage, de
             <Input label="Venue" value={form.venue} onChange={set('venue')} className="sm:col-span-2" />
 
             <Input label="Date" type="date" value={form.event_date} onChange={set('event_date')} />
-            <div /> {/* spacer */}
+            <Input label="Last day (only if it runs longer than one)" type="date" value={form.end_date} min={form.event_date} onChange={set('end_date')} />
             <Input label="Start time" type="time" value={form.start_time} onChange={set('start_time')} />
             <Input label="End time" type="time" value={form.end_time} onChange={set('end_time')} />
             <Input label="Registration closes" type="datetime-local" value={form.deadline} onChange={set('deadline')} className="sm:col-span-2" />

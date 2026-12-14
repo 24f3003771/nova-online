@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard, Users, Calendar,
-  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy
+  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck
 } from 'lucide-react'
 import { createClient } from '@/lib/neon/client'
 import { cn } from '@/components/ui/Button'
@@ -20,6 +20,7 @@ interface SidebarItem {
 
 const navItems: SidebarItem[] = [
   { href: '/admin',               label: 'Dashboard',     icon: LayoutDashboard, minLevel: 3 },
+  { href: '/admin/control',       label: 'Control room',  icon: ClipboardCheck,  minLevel: 3 },
   { href: '/admin/users',         label: 'Users',         icon: Users,           minLevel: 4 },
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
@@ -93,9 +94,9 @@ export function AdminSidebar({ roleLevel, userName, userEmail }: AdminSidebarPro
 
   return (
     <>
-      <aside className="fixed left-0 top-0 z-30 hidden h-full w-60 flex-col bg-royalNavy text-white md:flex">{content}</aside>
+      <aside className="fixed left-0 top-0 z-30 hidden h-full w-60 flex-col bg-royalNavy text-white md:flex print:hidden">{content}</aside>
 
-      <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between bg-royalNavy px-4 text-white md:hidden">
+      <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between bg-royalNavy px-4 text-white md:hidden print:hidden">
         <Link href="/admin" aria-label="Admin home"><NovaLogo size="sm" /></Link>
         <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} className="grid h-11 w-11 place-items-center rounded">
           {open ? <X size={22} /> : <Menu size={22} />}

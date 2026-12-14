@@ -25,6 +25,14 @@ export function eventWhen(date?: string | null, time?: string | null): string {
   return [label, clock(time)].filter(Boolean).join(', ')
 }
 
+/** The whole stretch: 'Sat 26 Dec, 2:00 pm to 4:30 pm', or 'Sat 26 Dec, 6:00 pm to Sun 27 Dec, 6:00 pm' over more days. */
+export function eventSpan(event: { event_date?: string | null; end_date?: string | null; start_time?: string | null; end_time?: string | null }): string {
+  const start = eventWhen(event.event_date, event.start_time)
+  if (!start) return ''
+  if (event.end_date) return `${start} to ${eventWhen(event.end_date, event.end_time)}`
+  return event.start_time && event.end_time ? `${start} to ${clock(event.end_time)}` : start
+}
+
 export function clock(time?: string | null): string {
   const [h, m] = (time || '').split(':').map(Number)
   if (Number.isNaN(h) || m === undefined || Number.isNaN(m)) return time || ''

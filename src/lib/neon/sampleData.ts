@@ -67,6 +67,7 @@ const defaultDB = {
   categories: [] as any[],
   events: [] as any[],
   announcements: [] as any[],
+  site_settings: [{ one_row: true, allowed_list_only: false, updated_by: null, updated_at: new Date().toISOString() }] as any[],
   allowed_emails: [
     { id: '3', email: 'admin@nova.test' },
     { id: '4', email: 'student@nova.test' },
@@ -269,13 +270,13 @@ class MockQueryBuilder {
       table = []
       ;(db as any)[this.tableName] = table
     }
-    const newRecord = {
-      id: record.id || Math.random().toString(36).substr(2, 9),
+    const added = (Array.isArray(record) ? record : [record]).map((row: any) => ({
+      id: row.id || Math.random().toString(36).substr(2, 9),
       created_at: new Date().toISOString(),
-      ...record
-    }
-    table.push(newRecord)
-    this.filteredData = [newRecord]
+      ...row
+    }))
+    table.push(...added)
+    this.filteredData = added
     return this
   }
 

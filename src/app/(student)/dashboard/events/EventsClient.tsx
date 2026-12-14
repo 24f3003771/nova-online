@@ -3,7 +3,7 @@
 import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
+import { eventSpan, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime } from 'date-fns-tz'
 import {
   MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ChevronRight, ChevronUp, ChevronDown,
@@ -532,8 +532,12 @@ export function EventsClient({
 
     return (
       <div className="flex flex-col gap-6">
+        {event.banner_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={`/api/files/event-banners/${event.banner_url}`} alt="" className="max-h-72 w-full rounded-md object-cover" />
+        )}
         <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-          {event.event_date && <Detail label="When">{eventWhen(event.event_date, event.start_time)}</Detail>}
+          {event.event_date && <Detail label="When">{eventSpan(event)}</Detail>}
           {event.venue && <Detail label="Where">{event.venue}</Detail>}
           <Detail label="Entry">{entry(event)}</Detail>
           {event.deadline && <Detail label={closed ? 'Registration' : 'Register by'}>{closed ? 'Closed' : formatIST(event.deadline, 'PPp')}</Detail>}
@@ -673,9 +677,9 @@ function Fact({ icon: Icon, children }: { icon: LucideIcon; children: React.Reac
   return <span className="inline-flex items-center gap-1.5"><Icon size={15} className="shrink-0 text-nova-primary" aria-hidden="true" />{children}</span>
 }
 
-function When({ event }: { event: { event_date?: string | null; start_time?: string | null } }) {
+function When({ event }: { event: { event_date?: string | null; end_date?: string | null; start_time?: string | null; end_time?: string | null } }) {
   if (!event.event_date) return null
-  return <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time)}</Fact>
+  return <Fact icon={Clock}>{eventSpan(event)}</Fact>
 }
 
 function Detail({ label, children }: { label: string; children: React.ReactNode }) {

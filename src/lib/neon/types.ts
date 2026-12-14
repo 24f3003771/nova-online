@@ -98,6 +98,7 @@ export interface Database {
           group_join_link: string | null
           venue: string | null
           event_date: string | null
+          end_date: string | null
           start_time: string | null
           end_time: string | null
           deadline: string | null
@@ -123,6 +124,7 @@ export interface Database {
           group_join_link?: string | null
           venue?: string | null
           event_date?: string | null
+          end_date?: string | null
           start_time?: string | null
           end_time?: string | null
           deadline?: string | null
@@ -146,6 +148,7 @@ export interface Database {
           group_join_link?: string | null
           venue?: string | null
           event_date?: string | null
+          end_date?: string | null
           start_time?: string | null
           end_time?: string | null
           deadline?: string | null

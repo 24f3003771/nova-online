@@ -11,7 +11,7 @@ import { isIimbEmail } from '@/lib/utils/iimb'
 
 const IIMB_ONLY = 'The email must end with @iimb.ac.in'
 
-export default function AllowedEmailsClient({ initialEmails }: { initialEmails: any[] }) {
+export default function AllowedEmailsClient({ initialEmails, listOnly }: { initialEmails: any[]; listOnly: boolean }) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
   const [emails, setEmails] = useState(initialEmails)
@@ -170,6 +170,8 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
       {/* Forms column */}
       <div className="lg:col-span-1 space-y-6">
+        {!listOnly && <p className="leading-relaxed">You do not need to add students. They join this list by themselves when they register. Remove someone to stop them from logging in.</p>}
+        {listOnly && <>
         <div className="glass rounded-md p-6 border border-nova-ink/10">
           <h2 className="text-xl font-bold text-nova-text mb-4 flex items-center gap-2">
             <Mail size={18} className="text-nova-primary" /> Add one email
@@ -206,6 +208,8 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
             </Button>
           </form>
         </div>
+
+        </>}
 
         {error && (
           <div className="p-4 rounded-md bg-red-100 border border-red-200 text-red-700 text-sm">
@@ -260,7 +264,7 @@ export default function AllowedEmailsClient({ initialEmails }: { initialEmails: 
                     <p className="font-medium text-nova-text truncate text-sm md:text-base">{item.email}</p>
                     <div className="flex items-center gap-3 mt-1">
                       <p className="text-xs text-nova-muted truncate">
-                        Added by: {(item.users as any)?.full_name || 'Admin'}
+                        {(item.users as any)?.full_name ? `Added by: ${(item.users as any).full_name}` : 'Joined by registering'}
                       </p>
                       <span className="text-xs text-nova-muted/50">•</span>
                       <p className="text-xs text-nova-muted">

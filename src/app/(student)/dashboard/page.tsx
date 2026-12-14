@@ -8,7 +8,7 @@ import { Moments } from '@/components/moments/Moments'
 import { getLeaderboard } from '@/lib/leaderboard'
 import { place } from '@/lib/ranks'
 import { zoneName } from '@/lib/zones'
-import { eventWhen, formatIST } from '@/lib/utils/dateUtils'
+import { eventSpan, formatIST } from '@/lib/utils/dateUtils'
 
 export const metadata: Metadata = { title: 'My page | Nova Online 2026' }
 
@@ -30,7 +30,7 @@ export default async function DashboardPage() {
 
   const [{ data: _userData }, { data: _registrations, count: total }, { data: _announcements }, board] = await Promise.all([
     db.from('users').select('*, user_roles(name, permissions_level)').eq('id', user.id).single(),
-    db.from('registrations').select('*, events(title, event_date, start_time, venue)', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
+    db.from('registrations').select('*, events(title, event_date, end_date, start_time, end_time, venue)', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
     db.from('announcements').select('*, users(full_name)').order('created_at', { ascending: false }).limit(3),
     getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null }),
   ])
@@ -67,7 +67,7 @@ export default async function DashboardPage() {
                   <Link href="/dashboard/events?tab=my-events" className="group flex items-center justify-between gap-4 px-6 py-5 transition-all hover:bg-nova-bg">
                     <span>
                       <span className="block font-display text-2xl leading-tight group-hover:text-nova-primary">{reg.events?.title}</span>
-                      <span className="text-sm font-medium text-nova-text-dim">{[eventWhen(reg.events?.event_date, reg.events?.start_time), reg.events?.venue].filter(Boolean).join(', ') || 'Date to be announced'}</span>
+                      <span className="text-sm font-medium text-nova-text-dim">{[eventSpan(reg.events ?? {}), reg.events?.venue].filter(Boolean).join(', ') || 'Date to be announced'}</span>
                     </span>
                     <ChevronRight size={20} className="shrink-0 text-nova-primary" aria-hidden="true" />
                   </Link>

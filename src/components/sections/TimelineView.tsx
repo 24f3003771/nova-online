@@ -2,20 +2,23 @@ import Link from 'next/link'
 import { createClient } from '@/lib/neon/server'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
-import { clock } from '@/lib/utils/dateUtils'
+import { clock, eventWhen } from '@/lib/utils/dateUtils'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
 
-type Slot = { id: string; title: string; event_date: string; start_time: string | null; venue: string | null }
+type Slot = { id: string; title: string; event_date: string; end_date: string | null; start_time: string | null; end_time: string | null; venue: string | null }
 
 const day = (date: string) => {
   const parsed = new Date(`${date}T00:00:00`)
   return Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
+/** 'Until 4:30 pm', or 'Until Sun 27 Dec, 6:00 pm' when the event runs on. */
+const ends = (slot: Slot) => (slot.end_date ? `Until ${eventWhen(slot.end_date, slot.end_time)}` : slot.end_time ? `Until ${clock(slot.end_time)}` : '')
+
 /** The schedule is whatever is published in Admin > Events, grouped by date. */
 export async function TimelineView({ showRegisterButton = true }: { showRegisterButton?: boolean }) {
   const db = await createClient()
-  const { data } = await db.from('events').select('id, title, event_date, start_time, venue').eq('is_active', true).order('event_date', { ascending: true })
+  const { data } = await db.from('events').select('id, title, event_date, end_date, start_time, end_time, venue').eq('is_active', true).order('event_date', { ascending: true })
 
   const days = new Map<string, Slot[]>()
   for (const slot of ((data as Slot[] | null) || []).filter((s) => s.event_date)) {
@@ -40,12 +43,15 @@ export async function TimelineView({ showRegisterButton = true }: { showRegister
               <h2 className="mb-4 font-display text-3xl leading-tight text-nova-primary sm:text-4xl">{day(date)}</h2>
               <ul className="slab divide-y divide-nova-ink/10">
                 {slots.map((slot) => (
-                  <li key={slot.id} className="grid gap-1 px-6 py-4 sm:grid-cols-[110px_1fr] sm:items-baseline">
+                  <li key={slot.id}>
+                    <Link href={`/dashboard/events?eventId=${slot.id}`} className="group grid gap-1 px-6 py-4 transition-colors hover:bg-nova-bg sm:grid-cols-[110px_1fr] sm:items-baseline">
                     <span className="font-semibold text-nova-text-dim">{clock(slot.start_time) || 'Time later'}</span>
                     <span>
-                      <span className="text-lg font-bold">{slot.title}</span>
+                      <span className="text-lg font-bold group-hover:text-nova-primary">{slot.title}</span>
+                      {ends(slot) && <span className="block text-nova-text-dim">{ends(slot)}</span>}
                       {slot.venue && <span className="block text-nova-text-dim">{slot.venue}</span>}
                     </span>
+                    </Link>
                   </li>
                 ))}
               </ul>

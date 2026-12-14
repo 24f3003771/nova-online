@@ -55,6 +55,15 @@ create table public.signups (
   created_at timestamptz not null default now()
 );
 
+create table public.site_settings (
+  one_row boolean primary key default true check (one_row),
+  -- true: only people on the allowed list can register. false: anyone with an IIMB email can.
+  allowed_list_only boolean not null default false,
+  updated_by text,
+  updated_at timestamptz not null default now()
+);
+insert into public.site_settings default values;
+
 create table public.categories (
   id uuid primary key default gen_random_uuid(),
   title text not null unique,
@@ -62,7 +71,7 @@ create table public.categories (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-insert into public.categories (title) values ('Cultural'), ('Technical'), ('Sports'), ('Fun'), ('Other');
+insert into public.categories (title) values ('Business'), ('Creative and Speaking'), ('Games'), ('Technology');
 
 create table public.events (
   id uuid primary key default gen_random_uuid(),
@@ -79,6 +88,8 @@ create table public.events (
   group_join_link text,
   venue text,
   event_date date,
+  -- The last day, for events that run over more than one. start_time is on the first day, end_time on the last.
+  end_date date,
   start_time time,
   end_time time,
   deadline timestamptz,
@@ -88,9 +99,13 @@ create table public.events (
   rank_points int[] not null default '{}' constraint events_rank_points_ok
     check (cardinality(rank_points) <= 10 and 0 < all (rank_points) and 10000 >= all (rank_points) and array_position(rank_points, null) is null),
   created_by uuid references public.users(id) on delete set null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint events_end_after_start check (
+    (end_date is null or (event_date is not null and end_date > event_date))
+    and (end_date is not null or start_time is null or end_time is null or end_time > start_time))
 );
 create index on public.events (category_id);
+create unique index events_title_once on public.events (lower(btrim(title)));
 
 create table public.teams (
   id uuid primary key default gen_random_uuid(),
@@ -216,11 +231,16 @@ end $$;
 create trigger events_rank_guard before update of rank_points on public.events for each row execute function public.guard_rank_points();
 
 -- Called by the server once Neon Auth has confirmed the emailed code.
+-- While registration is open, people join the allowed list as they register. So the list always holds everyone who may
+-- log in: taking someone off it locks them out, and switching the list on keeps everyone who is already in.
 create function public.finish_signup(uid uuid, login_email text) returns void language plpgsql as $$
 declare s public.signups; a public.allowed_emails;
 begin
   select * into s from public.signups where email = lower(login_email);
   if not found then return; end if;
+  if not (select allowed_list_only from public.site_settings) then
+    insert into public.allowed_emails (email) values (s.email) on conflict (email) do nothing;
+  end if;
   select * into a from public.allowed_emails where email = s.email;
   if not found then raise exception 'This email is not on the allowed list'; end if;
   insert into public.users (id, full_name, email, phone, pincode, state, city, batch, zone, type_id, role_id)
@@ -249,6 +269,8 @@ alter table public.user_roles enable row level security;
 alter table public.users enable row level security;
 alter table public.allowed_emails enable row level security;
 alter table public.signups enable row level security;
+-- No grant on it: only the server reads and writes it, after checking who is asking.
+alter table public.site_settings enable row level security;
 alter table public.categories enable row level security;
 alter table public.events enable row level security;
 alter table public.teams enable row level security;
@@ -306,3 +328,231 @@ create policy remove on public.registrations for delete to app_user
 
 create policy read_signed_in on public.announcements for select to app_user using (my_id() is not null);
 create policy manage on public.announcements for all to app_user using ((select my_level()) >= 3) with check ((select my_level()) >= 3);
+
+-- ───────── Control room ─────────
+-- The organising team. People are matched to their login by email, so they can be added before they register.
+-- What they may do here has nothing to do with their role on the website:
+--   view    sees everything except judging, changes only their own tasks
+--   edit    runs their own team
+--   manage  runs everything, people and permissions included
+--   judging sees scores and entry codes. A switch of its own, whatever the level
+create table public.crew (
+  id uuid primary key default gen_random_uuid(),
+  full_name text not null,
+  email text constraint crew_iimb_only check (email ~ '^[^@[:space:]]+@iimb\.ac\.in$' and email = lower(email)),
+  batch text,
+  department text not null check (department in ('command', 'prize', 'social', 'events', 'operations', 'comms', 'judgement')),
+  post text not null check (post in ('president', 'vp', 'head', 'assistant', 'member')),
+  access text not null default 'view' check (access in ('view', 'edit', 'manage')),
+  judging boolean not null default false,
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  -- The firewall. Holds even if someone edits the table by hand.
+  constraint crew_prize_never_judges check (department <> 'prize' or (not judging and access <> 'manage'))
+);
+create unique index crew_email_once on public.crew (email) where deleted_at is null;
+
+-- One row for each of the two places. An empty place has no crew_id.
+create table public.event_heads (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  crew_id uuid references public.crew(id) on delete set null,
+  slot int not null check (slot in (1, 2)),
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  unique (event_id, slot),
+  unique (event_id, crew_id)
+);
+create index on public.event_heads (crew_id);
+
+create table public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  details text,
+  department text not null check (department in ('command', 'prize', 'social', 'events', 'operations', 'comms', 'judgement')),
+  event_id uuid references public.events(id) on delete cascade,
+  owner_id uuid references public.crew(id) on delete set null,
+  due date,
+  status text not null default 'todo' check (status in ('todo', 'doing', 'stuck', 'done')),
+  stuck_reason text,
+  -- Which line of the event checklist this came from. Keeps a checklist from being made twice.
+  template_key text,
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  unique (event_id, template_key)
+);
+create index on public.tasks (owner_id);
+
+-- Files stay in Google Drive. This keeps the link, who owns it and whether it is ready.
+create table public.documents (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  url text not null check (url ~ '^https://'),
+  department text not null check (department in ('command', 'prize', 'social', 'events', 'operations', 'comms', 'judgement')),
+  event_id uuid references public.events(id) on delete cascade,
+  owner_id uuid references public.crew(id) on delete set null,
+  status text not null default 'draft' check (status in ('draft', 'ready')),
+  -- Score sheets, entry codes, judge panels: only people with the judging switch see these.
+  judging_only boolean not null default false,
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  constraint judging_only_is_judgement check (not judging_only or department = 'judgement')
+);
+create index on public.documents (event_id);
+
+-- Every change to the four tables above, written by the database itself so nothing can skip it.
+create table public.control_history (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  who text,
+  kind text not null,
+  row_id uuid not null,
+  action text not null check (action in ('added', 'changed', 'deleted', 'restored')),
+  title text not null,
+  -- {"status": ["todo", "done"]}: what it was, what it became
+  changes jsonb not null default '{}',
+  -- Was about judging-only things, before or after the change.
+  judging_only boolean not null default false
+);
+create index on public.control_history (row_id);
+
+-- A save names the version it started from (src/actions/control.ts). If someone saved in between, it finds nothing to change.
+create function public.control_version() returns trigger language plpgsql as $$
+begin
+  new.version := old.version + 1;
+  new.updated_at := now();
+  return new;
+end $$;
+
+create function public.control_log() returns trigger language plpgsql set search_path = public as $$
+declare
+  was jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end;
+  now_is jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
+  row_now jsonb := case when tg_op = 'DELETE' then was else now_is end;
+  diff jsonb;
+  did text;
+begin
+  select coalesce(jsonb_object_agg(key, jsonb_build_array(was -> key, now_is -> key)), '{}') into diff
+    from jsonb_object_keys(row_now) key
+    where (was -> key) is distinct from (now_is -> key) and key not in ('id', 'version', 'updated_by', 'updated_at', 'created_at', 'deleted_at', 'template_key');
+  did := case
+    when tg_op = 'INSERT' then 'added'
+    when tg_op = 'DELETE' then 'deleted'
+    when was ->> 'deleted_at' is null and now_is ->> 'deleted_at' is not null then 'deleted'
+    when was ->> 'deleted_at' is not null and now_is ->> 'deleted_at' is null then 'restored'
+    else 'changed' end;
+  if did = 'changed' and diff = '{}' then return null; end if;
+  insert into control_history (who, kind, row_id, action, title, changes, judging_only) values (
+    row_now ->> 'updated_by', tg_table_name, (row_now ->> 'id')::uuid, did,
+    case when tg_table_name in ('event_heads', 'event_sections')
+      then coalesce((select title from events where id = (row_now ->> 'event_id')::uuid), 'An event') || ', ' || coalesce(row_now ->> 'section', 'head ' || (row_now ->> 'slot'))
+      else coalesce(row_now ->> 'title', row_now ->> 'full_name') end,
+    diff,
+    coalesce((was ->> 'judging_only')::boolean, false) or coalesce((now_is ->> 'judging_only')::boolean, false));
+  return null;
+end $$;
+
+do $$
+declare t text;
+begin
+  foreach t in array array['crew', 'event_heads', 'tasks', 'documents'] loop
+    execute format('create trigger %I before update on public.%I for each row execute function public.control_version()', t || '_version', t);
+    execute format('create trigger %I after insert or update or delete on public.%I for each row execute function public.control_log()', t || '_log', t);
+  end loop;
+end $$;
+
+-- When the first head of an event changes, the open event work moves with the place.
+create function public.move_head_tasks() returns trigger language plpgsql set search_path = public as $$
+declare before_id uuid := case when tg_op = 'UPDATE' then old.crew_id end;
+begin
+  if new.slot = 1 and new.crew_id is distinct from before_id then
+    update tasks set owner_id = new.crew_id, updated_by = new.updated_by
+      where event_id = new.event_id and department = 'events' and status <> 'done' and deleted_at is null
+        and (owner_id is null or owner_id = before_id) and owner_id is distinct from new.crew_id;
+  end if;
+  return null;
+end $$;
+create trigger event_heads_move_tasks after insert or update of crew_id on public.event_heads for each row execute function public.move_head_tasks();
+
+-- Someone who leaves the team lets go of their places, tasks and documents, all at once.
+create function public.release_crew() returns trigger language plpgsql set search_path = public as $$
+begin
+  if old.deleted_at is null and new.deleted_at is not null then
+    update event_heads set crew_id = null, updated_by = new.updated_by where crew_id = new.id;
+    update tasks set owner_id = null, updated_by = new.updated_by where owner_id = new.id;
+    update documents set owner_id = null, updated_by = new.updated_by where owner_id = new.id;
+  end if;
+  return null;
+end $$;
+create trigger crew_release after update of deleted_at on public.crew for each row execute function public.release_crew();
+
+-- Deleting an event would take its tasks and documents with it. Hide it instead.
+create function public.guard_event_delete() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from tasks where event_id = old.id and deleted_at is null) or exists (select 1 from documents where event_id = old.id and deleted_at is null)
+    or exists (select 1 from event_sections where event_id = old.id and body <> '') then
+    raise exception 'This event has tasks or documents in the control room. Hide it instead.';
+  end if;
+  return old;
+end $$;
+create trigger events_keep_work before delete on public.events for each row execute function public.guard_event_delete();
+
+-- No grant to app_user on any of them: only the server reads and writes, after checking who is asking
+-- (src/lib/control/access.ts).
+alter table public.crew enable row level security;
+alter table public.event_heads enable row level security;
+alter table public.tasks enable row level security;
+alter table public.documents enable row level security;
+alter table public.control_history enable row level security;
+
+-- The documentation of each event: ten sections, each saved on its own.
+create table public.event_sections (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  -- Their titles and order: src/lib/control/document.ts
+  section text not null check (section in ('overview', 'schedule', 'participation', 'structure', 'rules', 'judging', 'points', 'online', 'resources', 'additional')),
+  -- Markdown
+  body text not null default '' check (length(body) <= 30000),
+  status text not null default 'empty' check (status in ('empty', 'draft', 'ready')),
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  unique (event_id, section),
+  constraint empty_means_empty check ((status = 'empty') = (body = ''))
+);
+
+create trigger event_sections_version before update on public.event_sections for each row execute function public.control_version();
+create trigger event_sections_log after insert or update or delete on public.event_sections for each row execute function public.control_log();
+
+-- A section that is ready finishes its task on the checklist, and one that is opened again reopens it.
+-- The judging rubric is not here: Judgement finishes that one itself.
+create function public.section_finishes_task() returns trigger language plpgsql set search_path = public as $$
+declare
+  key text := case new.section when 'schedule' then 'slot' when 'rules' then 'rules' when 'points' then 'points' end;
+  before_status text := case when tg_op = 'UPDATE' then old.status end;
+begin
+  if key is null or new.status is not distinct from before_status then return null; end if;
+  if new.status = 'ready' then
+    update tasks set status = 'done', stuck_reason = null, updated_by = new.updated_by
+      where event_id = new.event_id and template_key = key and department = 'events' and status <> 'done' and deleted_at is null;
+  elsif before_status = 'ready' then
+    update tasks set status = 'doing', updated_by = new.updated_by
+      where event_id = new.event_id and template_key = key and department = 'events' and status = 'done' and deleted_at is null;
+  end if;
+  return null;
+end $$;
+create trigger event_sections_task after insert or update of status on public.event_sections for each row execute function public.section_finishes_task();
+
+-- Like the rest of the control room: only the server reads and writes.
+alter table public.event_sections enable row level security;

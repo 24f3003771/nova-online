@@ -16,6 +16,8 @@ const sample = () => {
   return role && role !== 'logged_out' ? createSampleClient(cookies()) : null
 }
 
+export const isDemo = () => sample() !== null
+
 /** Acts as the visitor: the database decides what they can read and change. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function createClient(): Promise<any> {

@@ -40,9 +40,11 @@ export async function POST(request: Request) {
   const event = JSON.parse(raw)
   const { otp_type: kind, otp_code: code, expires_at: expires } = event.event_data ?? {}
   const to = String(event.user?.email ?? '').toLowerCase()
-  // Neon's login address is public, so anyone can ask it for codes. Mail only goes to people on the allowed list.
+  // Neon's login address is public, so anyone can ask it for codes. Mail only goes to people on the allowed list, and,
+  // while registration is open, to people who have just filled in the form.
   if (event.event_type !== 'send.otp' || !['email-verification', 'forget-password'].includes(kind) || !/^\d{4,8}$/.test(code) || !isIimbEmail(to)) return new Response(null, { status: 204 })
-  const [allowed] = await sql()`select 1 from public.allowed_emails where email = ${to}`
+  const [allowed] = await sql()`select 1 from public.allowed_emails where email = ${to}
+    union all select 1 from public.signups, public.site_settings where email = ${to} and not allowed_list_only`
   if (!allowed) return new Response(null, { status: 204 })
 
   const minutes = Math.max(1, Math.round((new Date(expires).getTime() - Date.now()) / 60_000)) || 5
