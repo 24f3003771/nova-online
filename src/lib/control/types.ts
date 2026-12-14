@@ -40,9 +40,12 @@ export type Doc = Kept & {
   title: string; url: string; department: Department; event_id: string | null; owner_id: string | null
   status: 'draft' | 'ready'; judging_only: boolean
 }
-export type FestEvent = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; deadline: string | null; rank_points: number[]; is_active: boolean }
+export const JUDGE_STATUS = { ask: 'To ask', asked: 'Asked', confirmed: 'Confirmed', declined: 'Said no' } as const
+export type JudgeStatus = keyof typeof JUDGE_STATUS
+export type Judge = Kept & { event_id: string; full_name: string; about: string | null; email: string | null; phone: string | null; status: JudgeStatus }
+export type FestEvent = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; deadline: string | null; rank_points: number[]; judges_needed: number; is_active: boolean }
 export type HistoryRow = {
-  id: number; at: string; who: string | null; kind: 'crew' | 'event_heads' | 'tasks' | 'documents' | 'event_sections'; row_id: string
+  id: number; at: string; who: string | null; kind: 'crew' | 'event_heads' | 'tasks' | 'documents' | 'event_sections' | 'judges'; row_id: string
   action: 'added' | 'changed' | 'deleted' | 'restored'; title: string; changes: Record<string, [unknown, unknown]>; judging_only: boolean
 }
 

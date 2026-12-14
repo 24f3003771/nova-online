@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Control room | Admin' }
 
 const PROBLEMS = {
   'not-on-team': ['You are not on the team list yet', 'Ask the President or your team head to add you with your IIMB email.'],
-  'not-set-up': ['The control room is not set up yet', 'Its tables are missing from the database. Run neon/changes/2026-12-14-control-room.sql and then 2026-12-15-event-sections.sql.'],
+  'not-set-up': ['The control room is not set up yet', 'Its tables are missing from the database. Run neon/changes/2026-12-14-control-room.sql, then 2026-12-15-event-sections.sql and 2026-12-17-judges.sql.'],
   failed: ['The control room did not load', 'Please reload the page in a moment.'],
 }
 

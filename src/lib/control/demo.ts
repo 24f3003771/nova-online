@@ -80,6 +80,7 @@ export function seedDemo() {
     doc('doc-6', 'Master schedule', 'operations', null, 'pranav', 'draft'),
     doc('doc-7', 'Prize list', 'prize', null, 'ojj', 'draft'),
   ]
+  db.judges = []
   db.event_sections = EVENTS.flatMap((event) => Object.entries(proposedSections(planOf(event.title))).map(([section, body]) =>
     ({ id: `${event.id}-${section}`, version: 1, event_id: event.id, section, status: 'draft', body, updated_by: 'Sample', updated_at: new Date().toISOString() })))
   // Hidden from students, like a real event before it is announced.

@@ -3,11 +3,11 @@
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
-import { badPermissions, canEditRubrics, canEditSection, canManageCrew, canManageDoc, canManageTask, canSetHeads, canWorkTask } from '@/lib/control/access'
+import { badPermissions, canEditRubrics, canEditSection, canKeepJudges, canManageCrew, canManageDoc, canManageTask, canSetHeads, canWorkTask } from '@/lib/control/access'
 import { checklistFor } from '@/lib/control/checklist'
 import { DEMO_LEAD_COOKIE, loadControl, type Control } from '@/lib/control/data'
 import { FINISHES, isSection, MAX_BODY, pointsFrom, sectionTitle, withPoints, type SectionKey } from '@/lib/control/document'
-import { DEPARTMENTS, LEVELS, POSTS, STATUSES, type Department, type Status } from '@/lib/control/types'
+import { DEPARTMENTS, JUDGE_STATUS, LEVELS, POSTS, STATUSES, type Department, type Status } from '@/lib/control/types'
 import { createAdminClient, isDemo } from '@/lib/neon/server'
 import { isIimbEmail } from '@/lib/utils/iimb'
 
@@ -17,6 +17,7 @@ type Existing = { id?: string; version?: number }
 export type TaskForm = Existing & { title: string; details: string; department: string; event_id: string; owner_id: string }
 export type DocForm = Existing & { title: string; url: string; department: string; event_id: string; owner_id: string; status: string; judging_only: boolean }
 export type CrewForm = Existing & { full_name: string; email: string; batch: string; department: string; post: string; access: string; judging: boolean }
+export type JudgeForm = Existing & { event_id: string; full_name: string; about: string; email: string; phone: string; status: string }
 
 /** Something the person can fix, in words they can read. */
 class Refused extends Error {}
@@ -47,7 +48,7 @@ async function save(query: PromiseLike<Answer>, taken = 'That is already there')
   return data
 }
 
-type Table = 'crew' | 'event_heads' | 'tasks' | 'documents' | 'event_sections'
+type Table = 'crew' | 'event_heads' | 'tasks' | 'documents' | 'event_sections' | 'judges'
 /**
  * Changes a row only if it is still the version the person was looking at. The database checks and writes in one
  * step, so of two people saving at the same moment exactly one gets through and the other is told.
@@ -350,9 +351,42 @@ export async function removeCrew(id: string, version: number): Promise<Outcome> 
   })
 }
 
+// ───────── Outside judges ─────────
+
+export async function saveJudge(form: JudgeForm): Promise<Outcome> {
+  return act(async (control, db) => {
+    check(canKeepJudges(control.access))
+    const full_name = text(form.full_name, 120)
+    if (!full_name) throw new Refused('Write their name')
+    const email = text(form.email, 200).toLowerCase() || null
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Refused('That email does not look right')
+    const phone = text(form.phone, 30) || null
+    if (phone && !/^\+?[\d\s()-]{7,}$/.test(phone)) throw new Refused('That phone number does not look right')
+    const row = { full_name, email, phone, about: text(form.about, 200) || null, event_id: find(control.events, form.event_id).id, status: oneOf(JUDGE_STATUS, form.status) }
+    if (form.id) await change(control, db, 'judges', find(control.judges, form.id), form.version, row)
+    else await add(control, db, 'judges', [row])
+  })
+}
+
+export async function removeJudge(id: string, version: number): Promise<Outcome> {
+  return act(async (control, db) => {
+    check(canKeepJudges(control.access))
+    await change(control, db, 'judges', find(control.judges, id), version, { deleted_at: new Date().toISOString() })
+  })
+}
+
+export async function setJudgesNeeded(eventId: string, needed: number): Promise<Outcome> {
+  return act(async (control, db) => {
+    check(canKeepJudges(control.access))
+    const { id } = find(control.events, eventId)
+    if (!Number.isInteger(needed) || needed < 0 || needed > 20) throw new Refused('Choose a number from 0 to 20')
+    await save(db.from('events').update({ judges_needed: needed }).eq('id', id))
+  })
+}
+
 // ───────── Trash ─────────
 
-export async function restore(kind: 'task' | 'doc' | 'person', id: string, version: number): Promise<Outcome> {
+export async function restore(kind: 'task' | 'doc' | 'person' | 'judge', id: string, version: number): Promise<Outcome> {
   return act(async (control, db) => {
     const { access, trash } = control
     const back = { deleted_at: null }
@@ -364,6 +398,9 @@ export async function restore(kind: 'task' | 'doc' | 'person', id: string, versi
       const doc = find(trash.docs, id)
       check(canManageDoc(access, doc))
       await change(control, db, 'documents', doc, version, back)
+    } else if (kind === 'judge') {
+      check(canKeepJudges(access))
+      await change(control, db, 'judges', find(trash.judges, id), version, back)
     } else {
       const who = find(trash.crew, id)
       check(canManageCrew(access, who))

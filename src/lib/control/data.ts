@@ -2,11 +2,11 @@ import 'server-only'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { createAdminClient, createClient, isDemo } from '@/lib/neon/server'
-import { canEditSection, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeSection, canSeeTask, canWorkTask, isFull, seesJudging, type Access } from './access'
+import { canEditSection, canKeepJudges, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeSection, canSeeTask, canWorkTask, isFull, seesJudging, type Access } from './access'
 import { CHECKLIST_ORDER } from './checklist'
 import { seedDemo } from './demo'
 import { sectionOfTask, SECTIONS } from './document'
-import { DEPARTMENTS, type Choices, type Crew, type Department, type Doc, type DocView, type EventHead, type FestEvent, type HistoryRow, type Section, type SectionView, type Status, type Task, type TaskView } from './types'
+import { DEPARTMENTS, type Choices, type Crew, type Department, type Doc, type DocView, type EventHead, type FestEvent, type HistoryRow, type Judge, type Section, type SectionView, type Status, type Task, type TaskView } from './types'
 
 export const DEMO_LEAD_COOKIE = 'nova_demo_lead'
 
@@ -14,8 +14,10 @@ export type Control = {
   access: Access; demo: boolean; crew: Crew[]; heads: EventHead[]; tasks: Task[]; docs: Doc[]; events: FestEvent[]
   /** Without their text: use sectionsFor(). */
   sections: Section[]
+  /** Only for people who pass canKeepJudges(). */
+  judges: Judge[]
   /** Deleted, and can be brought back. Not filtered either: use trashFor(). */
-  trash: { crew: Crew[]; tasks: Task[]; docs: Doc[] }
+  trash: { judges: Judge[]; crew: Crew[]; tasks: Task[]; docs: Doc[] }
 }
 export type Loaded = { ok: true; control: Control } | { ok: false; reason: 'signed-out' | 'not-on-team' | 'not-set-up' | 'failed' }
 
@@ -31,16 +33,17 @@ export const loadControl = cache(async (): Promise<Loaded> => {
   if (demo) seedDemo()
 
   const db = await createAdminClient()
-  const [crew, heads, tasks, docs, events, sections] = await Promise.all([
+  const [crew, heads, tasks, docs, events, sections, judges] = await Promise.all([
     db.from('crew').select('*').order('full_name'),
     db.from('event_heads').select('*').order('slot'),
     db.from('tasks').select('*'),
     db.from('documents').select('*').order('title'),
-    db.from('events').select('id, title, event_date, end_date, start_time, end_time, deadline, rank_points, is_active').order('title'),
+    db.from('events').select('id, title, event_date, end_date, start_time, end_time, deadline, rank_points, judges_needed, is_active').order('title'),
     db.from('event_sections').select('id, version, event_id, section, status, updated_by, updated_at'),
+    db.from('judges').select('*').order('full_name'),
   ])
-  const error = [crew, heads, tasks, docs, events, sections].find((answer) => answer.error)?.error
-  if (error) return { ok: false, reason: error.code === '42P01' ? 'not-set-up' : 'failed' }
+  const error = [crew, heads, tasks, docs, events, sections, judges].find((answer) => answer.error)?.error
+  if (error) return { ok: false, reason: error.code === '42P01' || error.code === '42703' ? 'not-set-up' : 'failed' }
 
   const kept = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter((row) => !row.deleted_at)
   const gone = <T extends { deleted_at: string | null }>(rows: T[]) => rows.filter((row) => !!row.deleted_at)
@@ -64,8 +67,8 @@ export const loadControl = cache(async (): Promise<Loaded> => {
   // In the order of the checklist, other tasks first.
   const step = (t: Task) => CHECKLIST_ORDER.indexOf(t.template_key ?? '')
   const sorted = kept(tasks.data as Task[]).sort((a, b) => step(a) - step(b) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-  const trash = { crew: gone(crew.data as Crew[]), tasks: gone(tasks.data as Task[]), docs: gone(docs.data as Doc[]) }
-  return { ok: true, control: { access, demo, crew: people, heads: heads.data, tasks: sorted, docs: kept(docs.data as Doc[]), events: events.data, sections: sections.data, trash } }
+  const trash = { judges: gone(judges.data as Judge[]), crew: gone(crew.data as Crew[]), tasks: gone(tasks.data as Task[]), docs: gone(docs.data as Doc[]) }
+  return { ok: true, control: { access, demo, crew: people, heads: heads.data, tasks: sorted, docs: kept(docs.data as Doc[]), events: events.data, sections: sections.data, judges: kept(judges.data as Judge[]), trash } }
 })
 
 const names = ({ crew, events }: Control) => ({
@@ -128,15 +131,16 @@ export function choicesFor({ access, crew, events }: Control, kind: 'task' | 'do
   }
 }
 
-export type TrashRow = { kind: 'task' | 'doc' | 'person'; id: string; version: number; title: string; by: string | null; at: string }
+export type TrashRow = { kind: 'task' | 'doc' | 'person' | 'judge'; id: string; version: number; title: string; by: string | null; at: string }
 /** Deleted things this person could bring back, newest first. */
 export function trashFor({ access, trash }: Control): TrashRow[] {
-  const row = (kind: TrashRow['kind'], r: Task | Doc | Crew): TrashRow =>
+  const row = (kind: TrashRow['kind'], r: Task | Doc | Crew | Judge): TrashRow =>
     ({ kind, id: r.id, version: r.version, title: 'title' in r ? r.title : r.full_name, by: r.updated_by, at: r.deleted_at! })
   return [
     ...trash.tasks.filter((t) => canManageTask(access, t)).map((t) => row('task', t)),
     ...trash.docs.filter((d) => canManageDoc(access, d)).map((d) => row('doc', d)),
     ...trash.crew.filter((c) => canManageCrew(access, c)).map((c) => row('person', c)),
+    ...(canKeepJudges(access) ? trash.judges : []).map((j) => row('judge', j)),
   ].sort((a, b) => b.at.localeCompare(a.at))
 }
 

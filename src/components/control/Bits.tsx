@@ -65,7 +65,7 @@ export function HeadPicker({ eventId, slot, version, value, people }: { eventId:
   )
 }
 
-export function RestoreButton({ kind, id, version, title }: { kind: 'task' | 'doc' | 'person'; id: string; version: number; title: string }) {
+export function RestoreButton({ kind, id, version, title }: { kind: 'task' | 'doc' | 'person' | 'judge'; id: string; version: number; title: string }) {
   const [error, setError] = useState('')
   const [busy, startTransition] = useTransition()
   return (

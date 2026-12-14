@@ -6,7 +6,7 @@ import type { SectionKey } from './document'
  * games. Everything else (times, team sizes, marks, limits) is a proposal. TBD marks what nobody has decided yet.
  */
 
-type Judged = { by: 'judges'; marks: [string, number][] }
+type Judged = { by: 'judges'; need: number; marks: [string, number][] }
 type Counted = { by: 'score'; rows: [string, string][]; decider: string }
 type Plan = {
   title: string
@@ -54,7 +54,7 @@ export const PROPOSALS: Plan[] = [
     winner: 'The final alone decides the winner, the runner-up and the second runner-up.',
     rules: ['Teams must be in their room 10 minutes before the round. A team that is more than 5 minutes late loses that round', 'Only the two partners may talk to each other during preparation. Coaching from anyone else is not allowed', 'Printed or handwritten notes are fine. AI tools and live internet search are not allowed after the motion is shown', 'A Closing team must add something new and may not simply repeat its Opening team', 'Argue against the idea, never against the person', 'English is the language of the debate', 'Cameras stay on while speaking'],
     out: ['Abusive, discriminatory or personal remarks', 'Outside help after the motion is shown', 'Someone else speaking in place of a registered member'],
-    scoring: { by: 'judges', marks: [['Arguments and analysis', 40], ['Rebuttal and answers to points of information', 25], ['Structure and role in the debate', 20], ['Speaking style', 15]] },
+    scoring: { by: 'judges', need: 4, marks: [['Arguments and analysis', 40], ['Rebuttal and answers to points of information', 25], ['Structure and role in the debate', 20], ['Speaking style', 15]] },
     needs: ['Laptop or phone with a working camera and microphone', 'Stable internet', 'A quiet place'],
     trouble: 'A speaker who drops out gets 3 minutes to come back and continues from where the speech stopped. If that is not possible, the partner may finish the speech.',
     resources: [['External judges', 'At least one for each room and three for the final', 'TBD'], ['Motions', 'Three, kept secret until each round, and one spare', 'TBD'], ['Timekeepers', 'One for each room', 'TBD'], ['MS Teams rooms', 'One main room and four debate rooms', 'TBD']],
@@ -123,7 +123,7 @@ export const PROPOSALS: Plan[] = [
     winner: 'The highest average score from the judges wins.',
     rules: ['The assigned product must be the centre of the video', 'All acting, script and editing must be by the team', 'AI tools may help with images, voice or editing. Say in the last frame what was used', 'Use only music and clips that you are allowed to use', 'Do not attack a real person, religion, community or brand', 'Do not do anything dangerous on camera', 'Late videos are not accepted'],
     out: ['A copied advertisement', 'Offensive or unsafe content', 'Using a person’s face or voice without permission'],
-    scoring: { by: 'judges', marks: [['Absurd and original idea', 40], ['Persuasion: would anyone buy it?', 25], ['Story and humour', 20], ['Video quality and clarity', 15]] },
+    scoring: { by: 'judges', need: 2, marks: [['Absurd and original idea', 40], ['Persuasion: would anyone buy it?', 25], ['Story and humour', 20], ['Video quality and clarity', 15]] },
     needs: ['A phone or camera to record', 'Any video editor', 'A Google Drive link that opens for everyone'],
     trouble: 'The event team keeps a copy of every video and plays it from its own laptop. If a team drops out, its video is still judged and it may pitch at the end.',
     resources: [['List of absurd products', 'One for each team and a few spare', 'TBD'], ['External judges', 'At least two', 'TBD'], ['Submission form', 'Collect the video links', 'TBD']],
@@ -170,7 +170,7 @@ export const PROPOSALS: Plan[] = [
     winner: 'The highest average score from the judges in the final wins.',
     rules: ['Name the source of every number', 'AI tools may help with research and writing. The team must be able to explain every line', 'Do not contact the company directly', 'Do not share the case or the company’s data outside the competition', 'Late decks are not accepted', 'A company’s team may not help a participant'],
     out: ['A copied deck', 'Made-up data', 'Sharing confidential material', 'Writing names in the deck after one reminder'],
-    scoring: { by: 'judges', marks: [['Quality of the solution', 35], ['Understanding and analysis of the problem', 25], ['Can it really be done? Cost, time and risk', 20], ['Presentation', 10], ['Answers to questions', 10]] },
+    scoring: { by: 'judges', need: 3, marks: [['Quality of the solution', 35], ['Understanding and analysis of the problem', 25], ['Can it really be done? Cost, time and risk', 20], ['Presentation', 10], ['Answers to questions', 10]] },
     needs: ['A laptop to present from', 'A working camera and microphone', 'PowerPoint, Google Slides or a similar tool'],
     trouble: 'The event team keeps every deck ready to share. A team that drops out may present last. If it cannot come back, it is scored on its deck.',
     resources: [['Company and problem statement', 'The live case', 'TBD'], ['Backup case', 'A public business case, used if no company confirms in time', 'TBD'], ['External judges', 'At least three, from the company if possible', 'TBD'], ['Submission form', 'Collect the decks', 'TBD']],
@@ -217,7 +217,7 @@ export const PROPOSALS: Plan[] = [
     winner: 'The highest average score from the judges in the final wins.',
     rules: ['Ideas and running startups get the same marking. Revenue alone does not give extra marks', 'At least one founder must be in the team', 'Say clearly which numbers are real and which are estimates', 'AI tools may help with the deck. The team must be able to explain it', 'Do not share anything you need to keep secret. Judges do not sign a confidentiality agreement', 'Late decks are not accepted'],
     out: ['Pitching someone else’s business as your own', 'False numbers', 'An illegal or harmful business'],
-    scoring: { by: 'judges', marks: [['Problem and solution', 30], ['Market and customer', 25], ['Business model and numbers', 20], ['Can this team do it?', 15], ['Pitch and answers', 10]] },
+    scoring: { by: 'judges', need: 3, marks: [['Problem and solution', 30], ['Market and customer', 25], ['Business model and numbers', 20], ['Can this team do it?', 15], ['Pitch and answers', 10]] },
     needs: ['A laptop to present from', 'A working camera and microphone'],
     trouble: 'The event team keeps every deck ready to share. A team that drops out may pitch last.',
     resources: [['External judges', 'At least three: founders, investors or mentors', 'TBD'], ['Submission form', 'Collect the decks', 'TBD'], ['Timer', 'Shown on screen', 'TBD']],
@@ -241,10 +241,10 @@ export const PROPOSALS: Plan[] = [
     winner: 'The highest average score from the judges wins.',
     rules: ['Building starts only after the theme is shown', 'AI must do a real job in the project', 'AI coding tools are allowed. Say which ones were used', 'Open source code and templates are allowed if they are named', 'Do not use anyone’s private data', 'Never put passwords or API keys in the code', 'No changes after 6:00 PM on 27 December'],
     out: ['A project built before the event', 'Copied work shown as your own', 'A demo video that shows something the project cannot do'],
-    scoring: { by: 'judges', marks: [['Does it work, and how well is it built?', 30], ['Use of AI', 25], ['Usefulness for a real problem', 20], ['New idea', 15], ['Demo and explanation', 10]] },
+    scoring: { by: 'judges', need: 3, marks: [['Does it work, and how well is it built?', 30], ['Use of AI', 25], ['Usefulness for a real problem', 20], ['New idea', 15], ['Demo and explanation', 10]] },
     needs: ['A laptop', 'Stable internet', 'A GitHub account or a no-code tool account'],
     trouble: 'Upload early. If the submission form fails for everyone, the deadline moves for everyone.',
-    resources: [['External judges', 'At least two with a technical background', 'TBD'], ['Theme', 'Kept secret until the start', 'TBD'], ['Help desk', 'People who can answer questions over the 24 hours', 'TBD'], ['Submission form', 'Collect links and videos', 'TBD']],
+    resources: [['External judges', 'At least three with a technical background', 'TBD'], ['Theme', 'Kept secret until the start', 'TBD'], ['Help desk', 'People who can answer questions over the 24 hours', 'TBD'], ['Submission form', 'Collect links and videos', 'TBD']],
     open: ['Theme: TBD', 'Names of the external judges: TBD', 'Who sits at the help desk at night: TBD'],
     notes: ['Nobody has to stay awake for 24 hours. Teams should plan their sleep.', 'It overlaps with Reverse Feud and Ad War on 27 December, so hackathon teams may have to choose.'],
   },
@@ -284,5 +284,5 @@ export function proposedSections(p: Plan): Record<SectionKey, string> {
 /** The same plan as columns of the events table. The category is looked up by its name. */
 export const proposedEvent = (p: Plan) => ({
   description: p.about, participation_type: p.team ? 'team' : 'individual', team_size_min: p.team?.[0] ?? null, team_size_max: p.team?.[1] ?? null,
-  event_date: p.date, end_date: p.endDate ?? null, start_time: p.start, end_time: p.end, deadline: PROPOSED_DEADLINE, venue: p.venue, rank_points: [...p.points],
+  event_date: p.date, end_date: p.endDate ?? null, start_time: p.start, end_time: p.end, deadline: PROPOSED_DEADLINE, venue: p.venue, rank_points: [...p.points], judges_needed: p.scoring.by === 'judges' ? p.scoring.need : 0,
 })

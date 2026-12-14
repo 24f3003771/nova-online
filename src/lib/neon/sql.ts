@@ -22,6 +22,7 @@ const LINKS: Record<string, Record<string, string>> = {
   documents: { event_id: 'events', owner_id: 'crew' },
   control_history: {},
   event_sections: { event_id: 'events' },
+  judges: { event_id: 'events' },
 }
 const OPS = { eq: '=', neq: '<>', gt: '>', gte: '>=', lt: '<', lte: '<=' } as const
 

@@ -2,7 +2,7 @@ import { RestoreButton } from '@/components/control/Bits'
 import { loadControl, trashFor } from '@/lib/control/data'
 import { formatIST } from '@/lib/utils/dateUtils'
 
-const KIND = { task: 'Task', doc: 'Document', person: 'Person' }
+const KIND = { task: 'Task', doc: 'Document', person: 'Person', judge: 'Judge' }
 
 export default async function TrashPage() {
   const loaded = await loadControl()

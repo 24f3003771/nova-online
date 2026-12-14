@@ -50,6 +50,9 @@ const RUBRICS: SectionKey[] = ['judging', 'points']
 export const canEditRubrics = (a: Access) => a.department === 'judgement' && a.post === 'head'
 export const canSeeRubrics = (a: Access) => canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin
 
+/** The outside judges with their phone numbers. Whoever sees the rubrics keeps this list, but never the Prize Wing. */
+export const canKeepJudges = (a: Access) => a.department !== 'prize' && canSeeRubrics(a)
+
 /** Everyone on the team reads the other sections. The event's heads and the Events team write them. */
 export const canSeeSection = (a: Access, section: SectionKey) => !RUBRICS.includes(section) || canSeeRubrics(a)
 export const canEditSection = (a: Access, event_id: string, section: SectionKey) =>

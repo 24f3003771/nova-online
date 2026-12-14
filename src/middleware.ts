@@ -14,6 +14,8 @@ export async function middleware(request: NextRequest) {
   const go = (path: string) => NextResponse.redirect(new URL(path, request.url))
 
   let level = process.env.NODE_ENV === 'development' ? SAMPLE_LEVELS[request.cookies.get('nova_mock_role')?.value ?? ''] : undefined
+  // The control room checks who is asking on every page itself (loadControl), so this would only ask twice.
+  if (!level && token && /^\/admin\/control(\/|$)/.test(pathname)) return NextResponse.next()
   if (!level) {
     // Public pages look the same for everyone, so only login and register need to know who is asking.
     if (isPublic && (!token || (pathname !== '/login' && pathname !== '/register'))) return NextResponse.next()
