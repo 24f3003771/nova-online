@@ -16,8 +16,12 @@ const BADGE: Record<SectionStatus, string> = { empty: 'badge-rejected', draft: '
 type Draft = { key: SectionKey; version: number; body: string; from: string; /** Changes when the editor must start again. */ round: number; recovered: boolean; ready: boolean }
 type Versions = Awaited<ReturnType<typeof sectionVersions>>['versions']
 
-/** The ten sections of one event. One is open at a time, and each is saved on its own, so two people can write at once. */
-export function EventDocument({ eventId, title, heads, sections, wanted }: { eventId: string; title: string; heads: string[]; sections: SectionView[]; wanted: SectionKey | null }) {
+/** The sections of one event. One is open at a time, and each is saved on its own, so two people can write at once. */
+export function EventDocument({ eventId, title, heads = [], sections, wanted = null, single }: {
+  eventId: string; title: string; heads?: string[]; sections: SectionView[]; wanted?: SectionKey | null
+  /** One section of one event, as a row that carries the name of the event. */
+  single?: boolean
+}) {
   const [openKey, setOpenKey] = useState<SectionKey | null>(wanted)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [versions, setVersions] = useState<Versions | null>(null)
@@ -85,13 +89,13 @@ export function EventDocument({ eventId, title, heads, sections, wanted }: { eve
   const ready = sections.filter((s) => s.status === 'ready').length
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p><strong>{ready} of 10</strong> sections ready. <Link href={`/admin/control/events/${eventId}/document`} className="font-semibold text-nova-primary underline underline-offset-4">Read or print it all</Link></p>
+      {!single && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p><strong>{ready} of {sections.length}</strong> sections ready. <Link href={`/admin/control/events/${eventId}/document`} className="font-semibold text-nova-primary underline underline-offset-4">Read or print it all</Link></p>
         {canEdit && <Button size="sm" className="min-h-[44px]" icon={<Sparkles size={16} />} onClick={() => { if (leave()) setPasting(true) }}>Fill it with AI</Button>}
-      </div>
+      </div>}
       <p role="status" className={cn('text-sm', note && 'mt-2')}>{note}</p>
 
-      <ol className="mt-3 divide-y divide-nova-ink/10 border-t border-nova-ink/10">
+      <ol className={cn('divide-y divide-nova-ink/10 border-t border-nova-ink/10', !single && 'mt-3')}>
         {sections.map((section, i) => {
           const open = openKey === section.key
           const writing = draft?.key === section.key ? draft : null
@@ -99,7 +103,7 @@ export function EventDocument({ eventId, title, heads, sections, wanted }: { eve
           return (
             <li key={section.key}>
               <button type="button" aria-expanded={open} onClick={() => toggle(section.key)} className="flex min-h-[52px] w-full flex-wrap items-center gap-x-3 gap-y-1 py-2 text-left">
-                <span className="min-w-[180px] flex-1 font-semibold">{i + 1}. {name}</span>
+                <span className="min-w-[180px] flex-1 font-semibold">{single ? title : `${i + 1}. ${name}`}</span>
                 <span className={BADGE[section.status]}>{SECTION_STATUS[section.status]}</span>
                 <ChevronDown size={18} aria-hidden="true" className={cn('transition-transform', open && 'rotate-180')} />
               </button>

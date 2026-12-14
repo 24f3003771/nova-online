@@ -29,7 +29,7 @@ export const sectionTitle = (key: SectionKey) => SECTIONS.find((s) => s.key === 
 const TASK_SECTION: Record<string, SectionKey> = { slot: 'schedule', rules: 'rules', points: 'points', rubric: 'judging', screening: 'structure' }
 export const sectionOfTask = (templateKey: string | null): SectionKey | null => (templateKey && TASK_SECTION[templateKey]) || null
 /** Ready finishes these tasks by itself. The database does it (section_finishes_task). The rubric is finished by Judgement. */
-export const FINISHES: Partial<Record<SectionKey, string>> = { schedule: 'slot', rules: 'rules', points: 'points' }
+export const FINISHES: Partial<Record<SectionKey, string>> = { schedule: 'slot', rules: 'rules' }
 
 /** How many answers are still open. */
 export const openAnswers = (body: string) => (body.match(/\bTBD\b/g) ?? []).length
@@ -70,6 +70,22 @@ const tableText = (rows: string[][]) => {
 }
 export const toBody = (blocks: Block[]) =>
   blocks.map((block) => (block.type === 'text' ? block.text.trim() : tableText(block.rows))).filter(Boolean).join('\n\n')
+
+export const PLACES = ['Winner', 'Runner-up', 'Second runner-up'] as const
+const isPlaces = (block: Block): block is Extract<Block, { type: 'table' }> => block.type === 'table' && PLACES.every((place, i) => block.rows[i + 1]?.[0] === place)
+/** The points written in the table of the Points section, or null while one is missing. */
+export function pointsFrom(body: string): number[] | null {
+  const points = toBlocks(body).find(isPlaces)?.rows.slice(1, 4).map((row) => Number(row[1])) ?? []
+  return points.length === 3 && points.every((p) => Number.isInteger(p) && p > 0 && p <= 10000) ? points : null
+}
+/** The same text with these points in its table. */
+export function withPoints(body: string, points: number[]) {
+  const blocks = toBlocks(body)
+  const rows = [['Position', 'Points'], ...PLACES.map((place, i) => [place, String(points[i])])]
+  const at = blocks.findIndex(isPlaces)
+  if (at < 0) return toBody([...blocks, { type: 'table', rows }])
+  return toBody(blocks.map((block, i) => (i === at && block.type === 'table' ? { ...block, rows: block.rows.map((row, r) => (r >= 1 && r <= 3 ? [row[0], String(points[r - 1]), ...row.slice(2)] : row)) } : block)))
+}
 
 /** Tables copied from a web page or a Google Doc arrive with tabs between their cells. */
 function tabsToTables(text: string) {

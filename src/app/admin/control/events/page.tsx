@@ -1,14 +1,15 @@
 import Link from 'next/link'
 import { DocumentGrid } from '@/components/control/Grids'
 import { ProgressBar } from '@/components/control/ProgressBar'
-import { loadControl, progress, todayIST } from '@/lib/control/data'
+import { loadControl, progress } from '@/lib/control/data'
+import { canSeeSection } from '@/lib/control/access'
+import { SECTIONS } from '@/lib/control/document'
 import { eventSpan } from '@/lib/utils/dateUtils'
 
 export default async function ControlEventsPage() {
   const loaded = await loadControl()
   if ('reason' in loaded) return null
   const { access, crew, heads, tasks, events, sections } = loaded.control
-  const today = todayIST()
   const name = new Map(crew.map((c) => [c.id, c.full_name]))
   // Your own events first.
   const sorted = [...events].sort((a, b) => Number(access.heads.includes(b.id)) - Number(access.heads.includes(a.id)))
@@ -24,16 +25,16 @@ export default async function ControlEventsPage() {
               <h2 className="text-lg font-bold leading-snug"><Link href={`/admin/control/events/${event.id}`} className="text-nova-primary hover:underline">{event.title}</Link></h2>
               <p className="mt-0.5 text-sm text-nova-text-dim">{eventSpan(event) || 'No date yet'}</p>
               <p className="mb-4 mt-2 text-sm">{people.length ? people.join(' and ') : 'No event heads yet'}{people.length === 1 && <span className="text-nova-warning">, one place open</span>}</p>
-              <div className="mt-auto"><ProgressBar progress={progress(tasks.filter((t) => t.event_id === event.id), today)} label={event.title} /></div>
+              <div className="mt-auto"><ProgressBar progress={progress(tasks.filter((t) => t.event_id === event.id))} label={event.title} /></div>
             </li>
           )
         })}
       </ul>
-      <section className="slab p-5 sm:p-6">
-        <h2 className="font-display text-2xl">Event documents</h2>
-        <p className="mb-3 text-sm text-nova-text-dim">Press a box to open that section.</p>
-        <DocumentGrid events={sorted} sections={sections} />
-      </section>
+      <details className="slab p-5 sm:p-6">
+        <summary className="cursor-pointer font-display text-2xl">All event documents</summary>
+        <p className="mb-3 mt-1 text-sm text-nova-text-dim">Press a box to open that section.</p>
+        <DocumentGrid events={sorted} sections={sections} shown={SECTIONS.map((s) => s.key).filter((key) => canSeeSection(access, key))} />
+      </details>
     </div>
   )
 }

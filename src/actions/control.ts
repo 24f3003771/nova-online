@@ -3,10 +3,10 @@
 import { randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { cookies } from 'next/headers'
-import { badPermissions, canEditSection, canManageCrew, canManageDoc, canManageTask, canSetHeads, canWorkTask } from '@/lib/control/access'
+import { badPermissions, canEditRubrics, canEditSection, canManageCrew, canManageDoc, canManageTask, canSetHeads, canWorkTask } from '@/lib/control/access'
 import { checklistFor } from '@/lib/control/checklist'
-import { DEMO_LEAD_COOKIE, loadControl, todayIST, type Control } from '@/lib/control/data'
-import { FINISHES, isSection, MAX_BODY, sectionTitle, type SectionKey } from '@/lib/control/document'
+import { DEMO_LEAD_COOKIE, loadControl, type Control } from '@/lib/control/data'
+import { FINISHES, isSection, MAX_BODY, pointsFrom, sectionTitle, withPoints, type SectionKey } from '@/lib/control/document'
 import { DEPARTMENTS, LEVELS, POSTS, STATUSES, type Department, type Status } from '@/lib/control/types'
 import { createAdminClient, isDemo } from '@/lib/neon/server'
 import { isIimbEmail } from '@/lib/utils/iimb'
@@ -14,7 +14,7 @@ import { isIimbEmail } from '@/lib/utils/iimb'
 export type Outcome = { error?: string }
 /** Forms that change something carry the `id` and the `version` that was on the screen. New things have neither. */
 type Existing = { id?: string; version?: number }
-export type TaskForm = Existing & { title: string; details: string; department: string; event_id: string; owner_id: string; due: string }
+export type TaskForm = Existing & { title: string; details: string; department: string; event_id: string; owner_id: string }
 export type DocForm = Existing & { title: string; url: string; department: string; event_id: string; owner_id: string; status: string; judging_only: boolean }
 export type CrewForm = Existing & { full_name: string; email: string; batch: string; department: string; post: string; access: string; judging: boolean }
 
@@ -67,12 +67,6 @@ const oneOf = <T extends string>(list: Record<T, string>, value: unknown): T => 
   if (typeof value !== 'string' || !Object.prototype.hasOwnProperty.call(list, value)) throw new Refused('Choose one from the list')
   return value as T
 }
-const day = (value: unknown) => {
-  const date = text(value, 10)
-  if (!date) return null
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Refused('That date does not work')
-  return date
-}
 const isLink = (value: string) => {
   try { return new URL(value).protocol === 'https:' && value.startsWith('https://') && !/\s/.test(value) } catch { return false }
 }
@@ -97,14 +91,11 @@ const check = (allowed: boolean) => { if (!allowed) throw new Refused(NOT_ALLOWE
 
 // ───────── Tasks ─────────
 
-export async function setTaskStatus(id: string, version: number, status: Status, reason = ''): Promise<Outcome> {
+export async function setTaskStatus(id: string, version: number, status: Status): Promise<Outcome> {
   return act(async (control, db) => {
     const task = find(control.tasks, id)
     check(canWorkTask(control.access, task))
-    const next = oneOf(STATUSES, status)
-    const why = text(reason, 300)
-    if (next === 'stuck' && !why) throw new Refused('Say what it is waiting for')
-    await change(control, db, 'tasks', task, version, { status: next, stuck_reason: next === 'stuck' ? why : null })
+    await change(control, db, 'tasks', task, version, { status: oneOf(STATUSES, status) })
   })
 }
 
@@ -115,8 +106,8 @@ export async function saveTask(form: TaskForm): Promise<Outcome> {
     const department = oneOf(DEPARTMENTS, form.department)
     const event_id = knownEvent(control, form.event_id)
     check(canManageTask(control.access, { department, event_id }))
-    const row = { title, details: text(form.details, 2000) || null, department, event_id, owner_id: knownOwner(control, form.owner_id, department), due: day(form.due) }
-    if (!form.id) return void await add(control, db, 'tasks', [{ status: 'todo', stuck_reason: null, template_key: null, ...row }])
+    const row = { title, details: text(form.details, 2000) || null, department, event_id, owner_id: knownOwner(control, form.owner_id, department) }
+    if (!form.id) return void await add(control, db, 'tasks', [{ status: 'todo', template_key: null, ...row }])
     const old = find(control.tasks, form.id)
     check(canManageTask(control.access, old))
     await change(control, db, 'tasks', old, form.version, row, 'That event already has this checklist task')
@@ -145,8 +136,8 @@ export async function createChecklist(eventId: string, judged: boolean): Promise
     const leader = (department: Department) =>
       (crew.find((c) => c.department === department && c.post === 'head') ?? crew.find((c) => c.department === department && c.post === 'vp'))?.id ?? null
     const written = new Set(sections.filter((s) => s.event_id === eventId && s.status === 'ready').map((s) => FINISHES[s.section]))
-    await add(control, db, 'tasks', checklistFor(judged === true, todayIST()).map((line) => ({
-      ...line, event_id: eventId, owner_id: line.department === 'events' ? firstHead : leader(line.department), details: null, status: line.department === 'events' && written.has(line.template_key) ? 'done' : 'todo', stuck_reason: null,
+    await add(control, db, 'tasks', checklistFor(judged === true).map((line) => ({
+      ...line, event_id: eventId, owner_id: line.department === 'events' ? firstHead : leader(line.department), details: null, status: line.department === 'events' && written.has(line.template_key) ? 'done' : 'todo',
     })), 'This event already has its checklist')
   })
 }
@@ -187,13 +178,21 @@ async function writeSection(control: Control, db: any, eventId: string, key: Sec
   const status = !body ? 'empty' : ready ? 'ready' : 'draft'
   const old = control.sections.find((s) => s.event_id === eventId && s.section === key)
   if ((old?.version ?? 0) !== version) throw new Refused(CHANGED)
+
+  // The leaderboard counts with the points of the event, so they follow the table in this section.
+  const points = key === 'points' ? pointsFrom(body) : null
+  if (points && points.join() !== find(control.events, eventId).rank_points.slice(0, 3).join()) {
+    const { error } = await db.from('events').update({ rank_points: points }).eq('id', eventId)
+    if (error?.message?.includes('already has a winner')) throw new Refused('A winner is already saved for this event. Remove the winner first')
+    if (error) throw new Error(error.message)
+  }
   if (old) await change(control, db, 'event_sections', old, version, { body, status, ...(control.demo && { updated_at: new Date().toISOString() }) })
   else if (body) await add(control, db, 'event_sections', [{ event_id: eventId, section: key, body, status, ...(control.demo && { updated_at: new Date().toISOString() }) }], CHANGED)
 
   // The database moves the checklist task along by itself (section_finishes_task). The demo has to do it here.
   if (!control.demo || !FINISHES[key] || (old?.status === 'ready') === ready) return
   const task = control.tasks.find((t) => t.event_id === eventId && t.template_key === FINISHES[key] && t.department === 'events')
-  if (task && (task.status === 'done') !== ready) await save(db.from('tasks').update({ status: ready ? 'done' : 'doing', stuck_reason: null, version: task.version + 1 }).eq('id', task.id))
+  if (task && (task.status === 'done') !== ready) await save(db.from('tasks').update({ status: ready ? 'done' : 'doing', version: task.version + 1 }).eq('id', task.id))
 }
 
 /** `version` is 0 while nobody has touched the section. */
@@ -229,6 +228,36 @@ export async function importSections(eventId: string, items: { key: string; vers
     throw new Refused(`${saved.length} of ${items.length} saved. ${problems.join(' ')}`)
   })
   return { ...outcome, saved }
+}
+
+export type PointRow = { eventId: string; version: number; points: string[] }
+/** The point matrix: writes the changed rows into the Points section of each event, which carries them to the leaderboard. */
+export async function savePoints(rows: PointRow[]): Promise<Outcome> {
+  return act(async (control, db) => {
+    check(canEditRubrics(control.access))
+    if (!Array.isArray(rows) || !rows.length || rows.length > 100) throw new Refused('There is nothing to save')
+    const wanted = rows.map((row) => {
+      const event = find(control.events, row?.eventId)
+      const points = (Array.isArray(row.points) ? row.points : []).map(Number)
+      if (points.length !== 3 || points.some((p) => !Number.isInteger(p) || p < 1 || p > 10000)) throw new Refused(`${event.title}: points are whole numbers from 1 to 10,000`)
+      if (points[0] < points[1] || points[1] < points[2]) throw new Refused(`${event.title}: a higher place cannot get fewer points`)
+      return { event, points, version: row.version }
+    })
+    const texts: { event_id: string; body: string; status: string }[] = await save(db.from('event_sections').select('event_id, body, status').eq('section', 'points').in('event_id', wanted.map((w) => w.event.id)))
+    const problems: string[] = []
+    for (const { event, points, version } of wanted) {
+      const old = texts.find((t) => t.event_id === event.id)
+      try {
+        await writeSection(control, db, event.id, 'points', version, withPoints(old?.body ?? '', points), old?.status === 'ready')
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error
+        problems.push(`${event.title}: ${error.message}`)
+      }
+    }
+    if (!problems.length) return
+    revalidatePath('/admin/control', 'layout')
+    throw new Refused(problems.join('. '))
+  })
 }
 
 /** Every text this section ever had, newest first, for people who may edit it. */

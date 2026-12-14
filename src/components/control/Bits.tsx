@@ -7,17 +7,18 @@ import { createChecklist, restore, setEventHead, viewAs } from '@/actions/contro
 import { Button, cn } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Input'
 
-export function ControlTabs({ history }: { history: boolean }) {
+export function ControlTabs({ history, rubrics }: { history: boolean; rubrics: boolean }) {
   const pathname = usePathname()
   const tabs = [
-    { href: '/admin/control/work', label: 'My work' },
     { href: '/admin/control', label: 'Overview' },
+    { href: '/admin/control/work', label: 'My work' },
     { href: '/admin/control/events', label: 'Events' },
+    { href: '/admin/control/timeline', label: 'Timeline' },
+    ...(rubrics ? [{ href: '/admin/control/rubrics', label: 'Rubrics' }] : []),
     { href: '/admin/control/documents', label: 'Documents' },
     { href: '/admin/control/team', label: 'Team' },
-    ...(history ? [{ href: '/admin/control/history', label: 'History' }] : []),
-    { href: '/admin/control/trash', label: 'Trash' },
   ]
+  const rare = [...(history ? [{ href: '/admin/control/history', label: 'History' }] : []), { href: '/admin/control/trash', label: 'Trash' }]
   return (
     <nav aria-label="Control room" className="mb-8 flex flex-wrap gap-x-1 border-b-2 border-nova-ink/10">
       {tabs.map(({ href, label }) => {
@@ -29,6 +30,12 @@ export function ControlTabs({ history }: { history: boolean }) {
           </Link>
         )
       })}
+      <span className="flex sm:ml-auto">
+        {rare.map(({ href, label }) => (
+          <Link key={href} href={href} aria-current={pathname.startsWith(href) ? 'page' : undefined}
+            className={cn('flex min-h-[44px] items-center px-4 text-sm', pathname.startsWith(href) ? 'font-semibold text-nova-primary' : 'text-nova-text-dim hover:text-nova-text')}>{label}</Link>
+        ))}
+      </span>
     </nav>
   )
 }
@@ -77,7 +84,7 @@ export function MakeChecklist({ eventId }: { eventId: string }) {
   return (
     <div className="mb-4 rounded-md bg-nova-bg p-5">
       <p className="font-semibold">This event has no checklist yet. How is it judged?</p>
-      <p className="mb-4 mt-1 text-sm text-nova-text-dim">The tasks, dates and owners are filled in for you. You can change them after.</p>
+      <p className="mb-4 mt-1 text-sm text-nova-text-dim">The tasks and owners are filled in for you. You can change them after.</p>
       <div className="flex flex-wrap gap-3">
         <Button disabled={busy} onClick={() => make(true)}>External judges</Button>
         <Button variant="outline" disabled={busy} onClick={() => make(false)}>Points or score</Button>

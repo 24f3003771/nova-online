@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ControlTabs, ViewAs } from '@/components/control/Bits'
-import { isFull, seesJudging } from '@/lib/control/access'
+import { canSeeRubrics, isFull, seesJudging } from '@/lib/control/access'
 import { loadControl } from '@/lib/control/data'
 import { DEPARTMENTS, LEVELS, POSTS } from '@/lib/control/types'
 
@@ -38,7 +38,7 @@ export default async function ControlLayout({ children }: { children: React.Reac
         <h1 className="font-display text-4xl">Control room</h1>
         <p className="text-sm text-nova-text-dim">{access.name}, {role}. {isFull(access) ? 'You can manage everything' : `You can ${LEVELS[access.level].toLowerCase()}${access.heads.length ? ', and edit the events you head' : ''}`}{seesJudging(access) ? ' and see judging' : ''}.</p>
       </header>
-      <ControlTabs history={isFull(access)} />
+      <ControlTabs history={isFull(access)} rubrics={canSeeRubrics(access)} />
       </div>
       {children}
     </div>

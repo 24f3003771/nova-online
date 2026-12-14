@@ -45,29 +45,26 @@ const planOf = (title: string) => PROPOSALS.find((plan) => plan.title === title)
 
 const HEAD_OF: Partial<Record<Department, string>> = { judgement: 'satwik', operations: 'pranav', social: 'arshabh', comms: 'hasini', prize: 'ojj' }
 
-export function seedDemo(today: string) {
+export function seedDemo() {
   const db = (globalThis as any).__NOVA_SAMPLE_DB__
   if (!db || db.crew) return
 
   const tasks: Task[] = []
   const add = (task: Partial<Task> & Pick<Task, 'title' | 'department'>) =>
-    tasks.push({ id: `task-${tasks.length + 1}`, details: null, event_id: null, owner_id: null, due: null, status: 'todo', stuck_reason: null, template_key: null, ...fresh, ...task })
+    tasks.push({ id: `task-${tasks.length + 1}`, details: null, event_id: null, owner_id: null, status: 'todo', template_key: null, ...fresh, ...task })
 
-  EVENTS.forEach((event, i) => checklistFor(event.judged, today).forEach((line, j) => {
+  EVENTS.forEach((event, i) => checklistFor(event.judged).forEach((line, j) => {
     const status: Status = !event.heads.length ? 'todo' : j < i % 4 ? 'done' : j === i % 4 ? 'doing' : 'todo'
     add({ ...line, event_id: event.id, owner_id: line.department === 'events' ? event.heads[0] ?? null : HEAD_OF[line.department] ?? null, status })
   }))
-  const judges = tasks.find((t) => t.event_id === 'case' && t.template_key === 'judges')
-  if (judges) Object.assign(judges, { status: 'stuck', stuck_reason: 'Waiting for a company to say yes' })
-
-  add({ title: 'Submit the fest plan to Outreach', department: 'command', owner_id: 'harsh', due: '2026-12-13', status: 'doing' })
-  add({ title: 'Get the Case Competition prize approved by Outreach', department: 'command', event_id: 'case', owner_id: 'harsh', due: '2026-12-16' })
-  add({ title: 'Choose the Prize Head', department: 'prize', owner_id: 'ojj', due: '2026-12-15' })
-  add({ title: 'Choose the Design Co-Head', department: 'social', owner_id: 'atharv', due: '2026-12-15' })
-  add({ title: 'Decide how a shared win splits the prize', department: 'prize', owner_id: 'ojj', due: '2026-12-17' })
-  add({ title: 'Make the posting calendar', department: 'social', owner_id: 'arshabh', due: '2026-12-16', status: 'doing' })
-  add({ title: 'Choose which Google account owns the master score sheet', department: 'judgement', owner_id: 'satwik', due: '2026-12-16' })
-  add({ title: 'List the main contact of every zone', department: 'comms', owner_id: 'hasini', due: '2026-12-15' })
+  add({ title: 'Submit the fest plan to Outreach', department: 'command', owner_id: 'harsh', status: 'doing' })
+  add({ title: 'Get the Case Competition prize approved by Outreach', department: 'command', event_id: 'case', owner_id: 'harsh' })
+  add({ title: 'Choose the Prize Head', department: 'prize', owner_id: 'ojj' })
+  add({ title: 'Choose the Design Co-Head', department: 'social', owner_id: 'atharv' })
+  add({ title: 'Decide how a shared win splits the prize', department: 'prize', owner_id: 'ojj' })
+  add({ title: 'Make the posting calendar', department: 'social', owner_id: 'arshabh', status: 'doing' })
+  add({ title: 'Choose which Google account owns the master score sheet', department: 'judgement', owner_id: 'satwik' })
+  add({ title: 'List the main contact of every zone', department: 'comms', owner_id: 'hasini' })
 
   const doc = (id: string, title: string, department: Department, event_id: string | null, owner_id: string, status: Doc['status'], judging_only = false): Doc =>
     ({ id, title, url: 'https://drive.google.com/', department, event_id, owner_id, status, judging_only, ...fresh })

@@ -24,7 +24,8 @@ export const LEVEL_HELP: Record<Level, string> = {
 /** What a new person starts with. */
 export const usualLevel = (post: Post): Level => (post === 'president' ? 'manage' : post === 'member' ? 'view' : 'edit')
 
-export const STATUSES = { todo: 'To do', doing: 'Doing', stuck: 'Stuck', done: 'Done' } as const
+/** Three, and no dates: the team asked for work that is not tied to a day. */
+export const STATUSES = { todo: 'Pending', doing: 'Ongoing', done: 'Completed' } as const
 export type Status = keyof typeof STATUSES
 
 /** Every save names the `version` it started from, so nobody writes over somebody else without knowing. */
@@ -33,13 +34,13 @@ export type Crew = Kept & { full_name: string; email: string | null; batch: stri
 export type EventHead = { id: string; version: number; event_id: string; crew_id: string | null; slot: 1 | 2 }
 export type Task = Kept & {
   title: string; details: string | null; department: Department; event_id: string | null; owner_id: string | null
-  due: string | null; status: Status; stuck_reason: string | null; template_key: string | null
+  status: Status; template_key: string | null
 }
 export type Doc = Kept & {
   title: string; url: string; department: Department; event_id: string | null; owner_id: string | null
   status: 'draft' | 'ready'; judging_only: boolean
 }
-export type FestEvent = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; is_active: boolean }
+export type FestEvent = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; deadline: string | null; rank_points: number[]; is_active: boolean }
 export type HistoryRow = {
   id: number; at: string; who: string | null; kind: 'crew' | 'event_heads' | 'tasks' | 'documents' | 'event_sections'; row_id: string
   action: 'added' | 'changed' | 'deleted' | 'restored'; title: string; changes: Record<string, [unknown, unknown]>; judging_only: boolean
@@ -51,7 +52,7 @@ export type Section = { id: string; version: number; event_id: string; section: 
 export type SectionView = { key: SectionKey; version: number; body: string; status: SectionStatus; by: string | null; at: string | null; canEdit: boolean }
 
 /** What a page gets: the row, the names to show, and what this person may do with it. */
-export type TaskView = Task & { owner: string | null; event: string | null; canWork: boolean; canManage: boolean }
+export type TaskView = Task & { owner: string | null; event: string | null; canWork: boolean; canManage: boolean; canOpenSection: boolean }
 export type DocView = Doc & { owner: string | null; event: string | null; canManage: boolean }
 export type Choices = {
   crew: { id: string; name: string; department: Department }[]

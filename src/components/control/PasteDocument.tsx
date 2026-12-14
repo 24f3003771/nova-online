@@ -21,12 +21,15 @@ export function PasteDocument({ eventId, title, heads, sections, onClose }: { ev
   const [error, setError] = useState('')
   const [busy, startTransition] = useTransition()
   const now = (key: SectionKey) => sections.find((s) => s.key === key)!
+  const [skipped, setSkipped] = useState<SectionKey[]>([])
 
   const sort = () => {
     const split = splitDocument(text)
     setError('')
     setExtras(split.loose.map((part) => ({ ...part, to: part.intro ? 'leave' : '' })))
-    setPieces(split.sections.map(({ key, body }) => {
+    const mine = split.sections.filter(({ key }) => now(key))
+    setSkipped(split.sections.filter(({ key }) => !now(key)).map(({ key }) => key))
+    setPieces(mine.map(({ key, body }) => {
       const { body: old, canEdit, version } = now(key)
       return { key, body, version, choice: !canEdit || old === body ? 'keep' : old ? '' : 'replace' }
     }))
@@ -60,7 +63,7 @@ export function PasteDocument({ eventId, title, heads, sections, onClose }: { ev
     })
   }
   const close = () => { if (!text.trim() || window.confirm('Close without saving what you pasted?')) onClose() }
-  const missing = pieces ? SECTIONS.filter((s) => !pieces.some((p) => p.key === s.key)) : []
+  const missing = pieces ? SECTIONS.filter((s) => now(s.key) && !pieces.some((p) => p.key === s.key)) : []
 
   return (
     <Modal open onClose={close} size="xl" title={pieces ? 'Check before you save' : 'Fill it with AI'}>
@@ -124,6 +127,7 @@ export function PasteDocument({ eventId, title, heads, sections, onClose }: { ev
             </section>
           ))}
 
+          {skipped.length > 0 && <p className="text-sm text-nova-text-dim">Left out, because the Judgement head writes them: {skipped.map(sectionTitle).join(', ')}.</p>}
           {missing.length > 0 && <p className="text-sm text-nova-text-dim">Not in your text, so they stay as they are: {missing.map((s) => s.title).join(', ')}.</p>}
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" disabled={busy} onClick={() => { setPieces(null); setError('') }}>Back</Button>

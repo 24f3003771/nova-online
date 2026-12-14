@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { TaskList } from '@/components/control/TaskList'
 import { isLead } from '@/lib/control/access'
-import { choicesFor, loadControl, tasksFor, todayIST } from '@/lib/control/data'
+import { choicesFor, loadControl, tasksFor } from '@/lib/control/data'
 import { DEPARTMENTS } from '@/lib/control/types'
 
 export default async function WorkPage() {
@@ -10,7 +10,6 @@ export default async function WorkPage() {
   const { control } = loaded
   const { access, events } = control
 
-  const today = todayIST()
   const tasks = tasksFor(control)
   const choices = choicesFor(control, 'task')
   const readOnly = { ...choices, departments: [] }
@@ -27,18 +26,18 @@ export default async function WorkPage() {
       )}
       <section className="slab p-5 sm:p-6">
         <h2 className="font-display text-2xl">{open.length === 0 ? 'Yours to do' : `Yours to do (${open.length})`}</h2>
-        <TaskList tasks={open} today={today} choices={choices} hideOwner empty="You have nothing open." />
+        <TaskList tasks={open} choices={choices} hideOwner empty="You have nothing pending." />
       </section>
       {isLead(access) && access.department && (
         <section className="slab p-5 sm:p-6">
           <h2 className="font-display text-2xl">The rest of {DEPARTMENTS[access.department]}{team.length > 0 && ` (${team.length})`}</h2>
-          <TaskList tasks={team} today={today} choices={readOnly} empty="Nobody else on your team has open work." />
+          <TaskList tasks={team} choices={readOnly} empty="Nobody else on your team has pending work." />
         </section>
       )}
       {done.length > 0 && (
         <details className="slab p-5 sm:p-6">
-          <summary className="cursor-pointer font-display text-2xl">Done ({done.length})</summary>
-          <TaskList tasks={done} today={today} choices={readOnly} hideOwner empty="" />
+          <summary className="cursor-pointer font-display text-2xl">Completed ({done.length})</summary>
+          <TaskList tasks={done} choices={readOnly} hideOwner empty="" />
         </details>
       )}
     </div>

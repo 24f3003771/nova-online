@@ -43,13 +43,17 @@ export const canManageDoc = (a: Access, d: Place & Pick<Doc, 'judging_only' | 'o
   canSeeDoc(a, d) && (isFull(a) || runsTeam(a, d.department) || headsEvent(a, d) || isMine(a, d))
 
 /**
- * Everyone on the team reads every section. The event's heads and the Events team write them, and Judgement writes
- * the judging criteria too. Scores never belong here: those are judging-only documents.
+ * The judging criteria and the points of every event. Only the head of Judgement writes them,
+ * and only the President, the Vice Presidents and the super admins read them. Scores never belong here.
  */
-export const canEditSection = (a: Access, event_id: string, section: SectionKey) => {
-  if (section === 'judging' && isWalledOff(a, 'judgement')) return false
-  return isFull(a) || runsTeam(a, 'events') || headsEvent(a, { department: 'events', event_id }) || (section === 'judging' && runsTeam(a, 'judgement'))
-}
+const RUBRICS: SectionKey[] = ['judging', 'points']
+export const canEditRubrics = (a: Access) => a.department === 'judgement' && a.post === 'head'
+export const canSeeRubrics = (a: Access) => canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin
+
+/** Everyone on the team reads the other sections. The event's heads and the Events team write them. */
+export const canSeeSection = (a: Access, section: SectionKey) => !RUBRICS.includes(section) || canSeeRubrics(a)
+export const canEditSection = (a: Access, event_id: string, section: SectionKey) =>
+  RUBRICS.includes(section) ? canEditRubrics(a) : isFull(a) || runsTeam(a, 'events') || headsEvent(a, { department: 'events', event_id })
 
 export const canSetHeads = (a: Access) => isFull(a) || runsTeam(a, 'events')
 

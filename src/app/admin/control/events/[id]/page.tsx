@@ -6,7 +6,7 @@ import { DocList } from '@/components/control/DocList'
 import { ProgressBar } from '@/components/control/ProgressBar'
 import { TaskList } from '@/components/control/TaskList'
 import { canSetHeads, seesJudging } from '@/lib/control/access'
-import { choicesFor, docsFor, lineUpProblems, loadControl, progress, sectionsFor, tasksFor, todayIST } from '@/lib/control/data'
+import { choicesFor, docsFor, lineUpProblems, loadControl, progress, sectionsFor, tasksFor } from '@/lib/control/data'
 import { isSection } from '@/lib/control/document'
 import { DEPARTMENTS } from '@/lib/control/types'
 import { eventSpan } from '@/lib/utils/dateUtils'
@@ -20,7 +20,6 @@ export default async function ControlEventPage({ params, searchParams }: { param
   if (!event) notFound()
 
   const tab = searchParams.tab === 'tasks' || searchParams.tab === 'files' ? searchParams.tab : 'document'
-  const today = todayIST()
   const sections = tab === 'document' ? await sectionsFor(control, event.id) : []
   const all = control.tasks.filter((t) => t.event_id === event.id)
   const tasks = tasksFor(control).filter((t) => t.event_id === event.id)
@@ -46,7 +45,7 @@ export default async function ControlEventPage({ params, searchParams }: { param
           {([1, 2] as const).map((slot) => mayPick
             ? <HeadPicker key={`${slot}-${headOf(slot)}`} eventId={event.id} slot={slot} version={place(slot)?.version ?? 0} value={headOf(slot)} people={crew.map((c) => ({ value: c.id, label: `${c.full_name}, ${DEPARTMENTS[c.department]}` }))} />
             : <div key={slot}><p className="text-sm font-semibold">Event head {slot}</p><p>{name.get(headOf(slot)) ?? 'Nobody yet'}</p></div>)}
-          <div className="self-end"><ProgressBar progress={progress(all, today)} label={event.title} /></div>
+          <div className="self-end"><ProgressBar progress={progress(all)} label={event.title} /></div>
         </div>
         {problems.map((p) => <p key={p.text} className="mt-3 text-sm font-medium text-nova-warning">{p.text}</p>)}
       </section>
@@ -66,7 +65,7 @@ export default async function ControlEventPage({ params, searchParams }: { param
           {tab === 'tasks' && (
             <>
               {mayPick && !all.some((t) => t.template_key) && <MakeChecklist eventId={event.id} />}
-              <TaskList tasks={tasks} today={today} choices={choicesFor(control, 'task', event.id)} eventId={event.id} hideEvent empty={hidden ? 'None of these tasks are yours.' : 'No tasks yet.'} />
+              <TaskList tasks={tasks} choices={choicesFor(control, 'task', event.id)} eventId={event.id} hideEvent empty={hidden ? 'None of these tasks are yours.' : 'No tasks yet.'} />
               {hidden > 0 && <p className="mt-3 text-sm text-nova-text-dim">{hidden} more {hidden === 1 ? 'task belongs' : 'tasks belong'} to other teams.</p>}
             </>
           )}

@@ -7,7 +7,7 @@ import { formatIST } from '@/lib/utils/dateUtils'
 const KIND = { crew: 'Person', event_heads: 'Event head', tasks: 'Task', documents: 'Document', event_sections: 'Event documentation' }
 const FIELD: Record<string, string> = {
   full_name: 'name', department: 'team', post: 'role', access: 'permission', judging: 'sees judging', event_id: 'event', crew_id: 'head',
-  owner_id: 'owner', stuck_reason: 'waiting for', details: 'notes', url: 'link', judging_only: 'judging only',
+  owner_id: 'owner', details: 'notes', url: 'link', judging_only: 'judging only',
 }
 const WORDS: Record<string, string> = { ...DEPARTMENTS, ...LEVELS, ...POSTS, ...STATUSES, empty: 'Empty', draft: 'Draft', ready: 'Ready' }
 

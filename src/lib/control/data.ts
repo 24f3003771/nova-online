@@ -2,15 +2,13 @@ import 'server-only'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { createAdminClient, createClient, isDemo } from '@/lib/neon/server'
-import { formatIST } from '@/lib/utils/dateUtils'
-import { canEditSection, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeTask, canWorkTask, isFull, seesJudging, type Access } from './access'
-import { daysFrom } from './checklist'
+import { canEditSection, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeSection, canSeeTask, canWorkTask, isFull, seesJudging, type Access } from './access'
+import { CHECKLIST_ORDER } from './checklist'
 import { seedDemo } from './demo'
-import { SECTIONS } from './document'
-import { DEPARTMENTS, type Choices, type Crew, type Department, type Doc, type DocView, type EventHead, type FestEvent, type HistoryRow, type Section, type SectionView, type Task, type TaskView } from './types'
+import { sectionOfTask, SECTIONS } from './document'
+import { DEPARTMENTS, type Choices, type Crew, type Department, type Doc, type DocView, type EventHead, type FestEvent, type HistoryRow, type Section, type SectionView, type Status, type Task, type TaskView } from './types'
 
 export const DEMO_LEAD_COOKIE = 'nova_demo_lead'
-export const todayIST = () => formatIST(new Date(), 'yyyy-MM-dd')
 
 export type Control = {
   access: Access; demo: boolean; crew: Crew[]; heads: EventHead[]; tasks: Task[]; docs: Doc[]; events: FestEvent[]
@@ -30,7 +28,7 @@ export const loadControl = cache(async (): Promise<Loaded> => {
   const demo = isDemo()
   const level: number = demo ? (user?.role_id === 'role-super' ? 5 : 1) : user?.roleLevel ?? 0
   if (!user || level < 3) return { ok: false, reason: 'signed-out' }
-  if (demo) seedDemo(todayIST())
+  if (demo) seedDemo()
 
   const db = await createAdminClient()
   const [crew, heads, tasks, docs, events, sections] = await Promise.all([
@@ -38,7 +36,7 @@ export const loadControl = cache(async (): Promise<Loaded> => {
     db.from('event_heads').select('*').order('slot'),
     db.from('tasks').select('*'),
     db.from('documents').select('*').order('title'),
-    db.from('events').select('id, title, event_date, end_date, start_time, end_time, is_active').order('title'),
+    db.from('events').select('id, title, event_date, end_date, start_time, end_time, deadline, rank_points, is_active').order('title'),
     db.from('event_sections').select('id, version, event_id, section, status, updated_by, updated_at'),
   ])
   const error = [crew, heads, tasks, docs, events, sections].find((answer) => answer.error)?.error
@@ -63,8 +61,9 @@ export const loadControl = cache(async (): Promise<Loaded> => {
     superAdmin,
     heads: me ? (heads.data as EventHead[]).filter((h) => h.crew_id === me.id).map((h) => h.event_id) : [],
   }
-  // Soonest first, tasks without a date last.
-  const sorted = kept(tasks.data as Task[]).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
+  // In the order of the checklist, other tasks first.
+  const step = (t: Task) => CHECKLIST_ORDER.indexOf(t.template_key ?? '')
+  const sorted = kept(tasks.data as Task[]).sort((a, b) => step(a) - step(b) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
   const trash = { crew: gone(crew.data as Crew[]), tasks: gone(tasks.data as Task[]), docs: gone(docs.data as Doc[]) }
   return { ok: true, control: { access, demo, crew: people, heads: heads.data, tasks: sorted, docs: kept(docs.data as Doc[]), events: events.data, sections: sections.data, trash } }
 })
@@ -83,6 +82,7 @@ export function tasksFor(control: Control): TaskView[] {
     event: name.event.get(t.event_id ?? '') ?? null,
     canWork: canWorkTask(access, t),
     canManage: canManageTask(access, t),
+    canOpenSection: canSeeSection(access, sectionOfTask(t.template_key) ?? 'overview'),
   }))
 }
 
@@ -97,30 +97,24 @@ export function docsFor(control: Control): DocView[] {
   }))
 }
 
-/** The ten sections of an event with their text, untouched ones included. */
+/** The sections of an event this person may read, with their text, untouched ones included. */
 export async function sectionsFor({ access }: Control, eventId: string): Promise<SectionView[]> {
   const { data, error } = await (await createAdminClient()).from('event_sections').select('*').eq('event_id', eventId)
   if (error) throw new Error(error.message)
   const rows = new Map((data as (Section & { body: string })[]).map((row) => [row.section, row]))
-  return SECTIONS.map(({ key }) => {
+  return SECTIONS.filter(({ key }) => canSeeSection(access, key)).map(({ key }) => {
     const row = rows.get(key)
     return { key, version: row?.version ?? 0, body: row?.body ?? '', status: row?.status ?? 'empty', by: row?.updated_by ?? null, at: row?.updated_at ?? null, canEdit: canEditSection(access, eventId, key) }
   })
 }
 
-export type Load = { id: string; name: string; department: Department; late: number; stuck: number; today: number; tomorrow: number; later: number; done: number }
-/** Who has how much to do, busiest first. Counts only the tasks this person may see. An open task counts once, in the first column that fits. */
-export function workload(control: Control, today: string): Load[] {
-  const tomorrow = daysFrom(today, 1)
+export type Load = Progress & { id: string; name: string; department: Department }
+/** Who has how much to do, most open work first. Counts only the tasks this person may see. */
+export function workload(control: Control): Load[] {
   const tasks = tasksFor(control)
-  return control.crew.map((c) => {
-    const load: Load = { id: c.id, name: c.full_name, department: c.department, late: 0, stuck: 0, today: 0, tomorrow: 0, later: 0, done: 0 }
-    for (const t of tasks) {
-      if (t.owner_id !== c.id) continue
-      load[t.status === 'done' ? 'done' : t.status === 'stuck' ? 'stuck' : t.due && t.due < today ? 'late' : t.due === today ? 'today' : t.due === tomorrow ? 'tomorrow' : 'later']++
-    }
-    return load
-  }).sort((a, b) => b.late - a.late || b.stuck - a.stuck || b.today - a.today || b.tomorrow - a.tomorrow || b.later - a.later || a.name.localeCompare(b.name))
+  return control.crew
+    .map((c) => ({ id: c.id, name: c.full_name, department: c.department, ...progress(tasks.filter((t) => t.owner_id === c.id)) }))
+    .sort((a, b) => b.todo + b.doing - (a.todo + a.doing) || a.name.localeCompare(b.name))
 }
 
 /** What the task and document forms may offer. With an event, that event's heads may add event work too. */
@@ -157,13 +151,13 @@ export async function historyFor({ access, demo }: Control, limit = 200): Promis
   return data
 }
 
-export type Progress = { done: number; total: number; late: number; stuck: number }
+export type Progress = Record<Status, number> & { total: number }
 /** Counts only. Everyone on the team may see how far an event is, without seeing the tasks behind it. */
-export const progress = (tasks: Task[], today: string): Progress => ({
+export const progress = (tasks: Pick<Task, 'status'>[]): Progress => ({
   total: tasks.length,
   done: tasks.filter((t) => t.status === 'done').length,
-  late: tasks.filter((t) => t.status !== 'done' && !!t.due && t.due < today).length,
-  stuck: tasks.filter((t) => t.status === 'stuck').length,
+  doing: tasks.filter((t) => t.status === 'doing').length,
+  todo: tasks.filter((t) => t.status === 'todo').length,
 })
 
 /** Minutes on one long clock, so that events over more than one day compare too. */

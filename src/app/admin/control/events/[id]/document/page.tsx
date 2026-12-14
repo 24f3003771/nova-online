@@ -27,7 +27,7 @@ export default async function WholeDocumentPage({ params }: { params: { id: stri
       <p className="font-semibold">NOVA &apos;26, event documentation</p>
       <h2 className="font-display text-4xl">{event.title}</h2>
       <p className="mt-2">Event heads: {heads.join(' and ') || 'to be decided'}</p>
-      <p className="text-sm text-nova-text-dim">{ready === 10 ? 'All 10 sections are ready' : `Draft, ${ready} of 10 sections ready`}, {formatIST(new Date(), 'd MMM yyyy, h:mm a')}</p>
+      <p className="text-sm text-nova-text-dim">{ready === sections.length ? 'All sections are ready' : `Draft, ${ready} of ${sections.length} sections ready`}, {formatIST(new Date(), 'd MMM yyyy, h:mm a')}</p>
       {sections.map((section, i) => (
         <section key={section.key} className="mt-8 border-t border-nova-ink/15 pt-6">
           <h3 className="mb-3 break-after-avoid text-xl font-bold">{i + 1}. {sectionTitle(section.key)}{section.status === 'draft' && <span className="ml-2 text-sm font-medium text-nova-text-dim">{SECTION_STATUS.draft}</span>}</h3>
