@@ -29,7 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         userName={userData?.full_name || 'Admin'}
         userEmail={userData?.email || ''}
       />
-      <main className="flex-1 md:ml-60 pt-14 md:pt-0 overflow-y-auto print:ml-0 print:overflow-visible print:pt-0">
+      <main className="flex-1 md:ml-60 pt-14 md:pt-0 overflow-y-auto has-[.ProseMirror]:min-w-0 has-[.ProseMirror]:overflow-visible print:ml-0 print:overflow-visible print:pt-0">
         {children}
       </main>
     </div>

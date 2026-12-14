@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useEffect, useState, useTransition } from 'react'
 import { ChevronDown, Pencil, Sparkles } from 'lucide-react'
@@ -8,10 +9,11 @@ import { Button, cn } from '@/components/ui/Button'
 import { SECTION_STATUS, SECTIONS, sectionTitle, type SectionKey, type SectionStatus } from '@/lib/control/document'
 import type { SectionView } from '@/lib/control/types'
 import { formatIST } from '@/lib/utils/dateUtils'
-import { BodyEditor } from './BodyEditor'
 import { Markdown } from './Markdown'
 import { PasteDocument } from './PasteDocument'
 
+// Only loaded when someone starts writing
+const BodyEditor = dynamic(() => import('./BodyEditor'), { ssr: false, loading: () => <div className="nova-input min-h-[280px]">Opening…</div> })
 const BADGE: Record<SectionStatus, string> = { empty: 'badge-rejected', draft: 'badge-pending', ready: 'badge-approved' }
 type Draft = { key: SectionKey; version: number; body: string; from: string; /** Changes when the editor must start again. */ round: number; recovered: boolean; ready: boolean }
 type Versions = Awaited<ReturnType<typeof sectionVersions>>['versions']

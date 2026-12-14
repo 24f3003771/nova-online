@@ -66,18 +66,22 @@ export function toBlocks(body: string): Block[] {
   return blocks
 }
 
-const tableText = (rows: string[][]) => {
+export const tableText = (rows: string[][]) => {
   const line = (row: string[]) => `| ${row.map((cell) => cell.replace(/\s*\n\s*/g, ' ').trim().replace(/\|/g, '\\|')).join(' | ')} |`
   return [line(rows[0]), `|${' --- |'.repeat(rows[0].length)}`, ...rows.slice(1).map(line)].join('\n')
 }
 export const toBody = (blocks: Block[]) =>
   blocks.map((block) => (block.type === 'text' ? block.text.trim() : tableText(block.rows))).filter(Boolean).join('\n\n')
 
+/** What a cell says, without bold, links and the like. */
+export const plainCell = (cell: string) =>
+  cell.replace(/<\/?(?:u|s|mark|strong|em)>/g, '').replace(/(?<!\\)\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(?<!\\)(?:\*+|__)/g, '').replace(/\\([!-/:-@[-`{-~])/g, '$1').trim()
+
 export const PLACES = ['Winner', 'Runner-up', 'Second runner-up'] as const
-const isPlaces = (block: Block): block is Extract<Block, { type: 'table' }> => block.type === 'table' && PLACES.every((place, i) => block.rows[i + 1]?.[0] === place)
+const isPlaces = (block: Block): block is Extract<Block, { type: 'table' }> => block.type === 'table' && PLACES.every((place, i) => plainCell(block.rows[i + 1]?.[0] ?? '') === place)
 /** The points written in the table of the Points section, or null while one is missing. */
 export function pointsFrom(body: string): number[] | null {
-  const points = toBlocks(body).find(isPlaces)?.rows.slice(1, 4).map((row) => Number(row[1])) ?? []
+  const points = toBlocks(body).find(isPlaces)?.rows.slice(1, 4).map((row) => Number(plainCell(row[1] ?? ''))) ?? []
   return points.length === 3 && points.every((p) => Number.isInteger(p) && p > 0 && p <= 10000) ? points : null
 }
 /** The same text with these points in its table. */

@@ -1,4 +1,4 @@
-import { toBlocks } from './document'
+import { plainCell, toBlocks } from './document'
 
 /** How marks become a result. No database here, so the same rules count on the server and on the screen. */
 export type Criterion = [name: string, marks: number]
@@ -13,7 +13,7 @@ export const entryCode = (number: number) => `E${String(number).padStart(2, '0')
 export function criteriaFrom(body: string): Criterion[] | null {
   const table = toBlocks(body).find((block) => block.type === 'table')
   if (table?.type !== 'table') return null
-  const rows = table.rows.slice(1).filter((row) => row[0]).map((row): Criterion => [row[0].replace(/\*\*/g, ''), Number(row[1]?.replace(/\*\*/g, ''))])
+  const rows = table.rows.slice(1).filter((row) => row[0]).map((row): Criterion => [plainCell(row[0]), Number(plainCell(row[1] ?? ''))])
   const total = rows.find(([name]) => /^total$/i.test(name))
   const criteria = rows.filter((row) => row !== total)
   if (!criteria.length || criteria.length > 12 || criteria.some(([, marks]) => !Number.isInteger(marks) || marks < 1 || marks > 100)) return null
