@@ -13,14 +13,11 @@ export default async function EventsPage() {
   if (!user) redirect('/login')
 
   const [
-    { data: categories },
     { data: events },
     { data: registrations },
     { data: joinRequests },
     board,
   ] = await Promise.all([
-    // Only active categories
-    db.from('categories').select('*').eq('status', 'active').order('title'),
     // Events where the category is active (or has no category)
     db
       .from('events')
@@ -89,7 +86,6 @@ export default async function EventsPage() {
     <PageWrapper title="Events" subtitle="Pick one, read the rules, sign up. Alone or with a team.">
       <EventsClient
         events={visibleEvents}
-        categories={categories || []}
         registeredEventIds={registeredEventIds}
         registeredTeamIds={registeredTeamIds}
         requestStatusByTeam={requestStatusByTeam}

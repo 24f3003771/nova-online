@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useTransition, useEffect, useRef } from 'react'
+import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { eventSpan, eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime } from 'date-fns-tz'
 import {
-  MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ArrowLeft, ChevronUp, ChevronDown,
+  MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ChevronUp, ChevronDown,
   Crown, Copy, UserMinus, Lock, Unlock, Trophy, type LucideIcon,
 } from 'lucide-react'
 
@@ -19,14 +19,13 @@ import { createClient } from '@/lib/neon/client'
 import { 
   createJoinRequest, withdrawFromEvent, checkWithdrawalWouldDissolve, respondToJoinRequest, cancelTeamJoinRequest
 } from '@/actions/teamRequests'
-import type { EventRow, CategoryRow } from '@/lib/neon/types'
+import type { EventRow } from '@/lib/neon/types'
 import type { Win } from '@/lib/leaderboard'
 import { rankName, sum } from '@/lib/ranks'
 import { zoneName } from '@/lib/zones'
 
 interface EventsClientProps {
   events: (EventRow & { categories?: { id: string; title: string; status: string } | null })[]
-  categories: CategoryRow[]
   registeredEventIds: string[]
   registeredTeamIds: Record<string, string>
   requestStatusByTeam: Record<string, string>
@@ -49,13 +48,11 @@ function isDeadlinePassed(deadline: string | null): boolean {
 
 // ── Main EventsClient ─────────────────────────────────────────────────────────
 export function EventsClient({
-  events, categories, registeredEventIds,
+  events, registeredEventIds,
   requestStatusByTeam, requestStatusByEvent, registrations, wins, myRanks, userId
 }: EventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const params = useSearchParams()
-  const top = useRef<HTMLDivElement>(null)
   const [selectedEvent, setSelectedEvent] = useState<(typeof events)[0] | null>(null)
   const [teamModal, setTeamModal] = useState<'create' | 'browse' | null>(null)
   const [teamName, setTeamName] = useState('')
@@ -294,18 +291,9 @@ export function EventsClient({
   }
   const closeEvent = () => { setSelectedEvent(null); setTeamModal(null); setSubmissionLink(''); setActionError(null); setConsentChecked(false) }
 
-  const used = categories.filter(c => events.some(e => e.category_id === c.id))
-  const category = used.find(c => c.id === params.get('category'))
-  const shown = category ? events.filter(e => e.category_id === category.id) : events
-  // In the address, so the phone's back button returns to all events
-  const openCategory = (id: string | null) => {
-    window.history.pushState({}, '', `/dashboard/events${id ? `?category=${id}` : ''}`)
-    top.current?.scrollIntoView({ block: 'start' })
-  }
-
   return (
     <>
-      <div ref={top} className="mb-10 flex scroll-mt-24 justify-center">
+      <div className="mb-10 flex justify-center">
         <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 sm:w-auto" role="group" aria-label="Show">
           <button aria-pressed={activeTab === 'all'} onClick={() => openTab('all')} className={tabStyle(activeTab === 'all')}>All events</button>
           <button aria-pressed={activeTab === 'my'} onClick={() => openTab('my')} className={tabStyle(activeTab === 'my')}>
@@ -320,53 +308,28 @@ export function EventsClient({
             We are still hanging the lights and tuning the speakers. Events will appear here the day they open.
           </EmptyLawn>
         ) : (
-          <>
-            {category ? (
-              <div className="mb-8">
-                <button onClick={() => openCategory(null)} className="nova-btn-quiet"><ArrowLeft size={18} aria-hidden="true" /> All events</button>
-                <h2 className="mt-5 font-display text-4xl leading-tight text-nova-primary sm:text-5xl">{category.title}</h2>
-              </div>
-            ) : used.length > 1 && (
-              <section className="mb-14 sm:mb-20" aria-label="Categories">
-                <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
-                  {used.map(c => {
-                    const count = events.filter(e => e.category_id === c.id).length
-                    return (
-                      <li key={c.id}>
-                        <button onClick={() => openCategory(c.id)} className="poster-card">
-                          <EventPoster title={c.title} category={c.title} />
-                          <span className="block px-1 pb-1 pt-3 font-bold">{count} {count === 1 ? 'event' : 'events'}</span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </section>
-            )}
-            {!category && <h2 className="mb-8 font-display text-4xl leading-tight text-nova-primary sm:text-5xl">Take your pick</h2>}
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
-              {shown.map(event => {
-                const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : isDeadlinePassed(event.deadline) ? 'closed' : null
-                return (
-                  <li key={event.id}>
-                    <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="poster-card poster-pinned" data-closed={status === 'closed' || undefined}>
-                      <EventPoster title={event.title} category={event.categories?.title} banner={event.banner_url}>
-                        {status === 'in' && <span className="badge-approved">You are in</span>}
-                        {status === 'waiting' && <span className="badge-pending">Request sent</span>}
-                        {status === 'closed' && <span className="badge-rejected">Closed</span>}
-                      </EventPoster>
-                      <span className="grid gap-1.5 px-1 pb-1 pt-3 text-[.82rem] font-semibold leading-snug sm:text-[.95rem]">
-                        {event.banner_url && <span className="font-display text-xl font-normal leading-tight sm:text-2xl">{event.title}</span>}
-                        {event.event_date && <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time).replace(/ ([ap]m)$/, '\u00a0$1')}</Fact>}
-                        <Fact icon={Users}>{entry(event)}</Fact>
-                        {event.rank_points?.length > 0 && <Fact icon={Trophy}>{sum(event.rank_points)} points</Fact>}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+            {events.map(event => {
+              const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : isDeadlinePassed(event.deadline) ? 'closed' : null
+              return (
+                <li key={event.id}>
+                  <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="poster-card poster-pinned" data-closed={status === 'closed' || undefined}>
+                    <EventPoster title={event.title} category={event.categories?.title} banner={event.banner_url}>
+                      {status === 'in' && <span className="badge-approved">You are in</span>}
+                      {status === 'waiting' && <span className="badge-pending">Request sent</span>}
+                      {status === 'closed' && <span className="badge-rejected">Closed</span>}
+                    </EventPoster>
+                    <span className="grid gap-1.5 px-1 pb-1 pt-3 text-[.82rem] font-semibold leading-snug sm:text-[.95rem]">
+                      {event.banner_url && <span className="font-display text-xl font-normal leading-tight sm:text-2xl">{event.title}</span>}
+                      {event.event_date && <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time).replace(/ ([ap]m)$/, '\u00a0$1')}</Fact>}
+                      <Fact icon={Users}>{entry(event)}</Fact>
+                      {event.rank_points?.length > 0 && <Fact icon={Trophy}>{sum(event.rank_points)} points</Fact>}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
         )
       )}
 
