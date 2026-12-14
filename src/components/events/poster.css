@@ -1,0 +1,25 @@
+/* Posters scale as one piece: everything lettered on them is sized from the poster's own width. */
+.poster { position: relative; display: block; overflow: hidden; border-radius: 4px; aspect-ratio: 4 / 5; container-type: inline-size; }
+.poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.poster-title {
+  position: absolute; inset: 0 0 auto; height: 40cqw; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  padding-top: 4cqw; text-align: center; white-space: nowrap; color: var(--ink); font-size: calc(var(--size) * 1cqw);
+  text-shadow: 0 .035em 0 var(--edge), 0 .07em 0 var(--edge);
+}
+.poster-title > span { display: block; }
+.poster-round { font-family: var(--font-yatra), cursive; font-weight: 400; line-height: 1.06; }
+.poster-block { font-family: var(--font-teko), sans-serif; font-weight: 700; line-height: .86; text-transform: uppercase; letter-spacing: .01em; }
+.poster-badge { position: absolute; left: 4cqw; bottom: 4cqw; display: flex; }
+
+/* Printed on white paper. Events are pegged up, like the photos on the landing page. */
+.poster-card { position: relative; display: block; width: 100%; padding: 10px; text-align: left; background: #fff; border-radius: 6px; box-shadow: 0 2px 0 rgba(59, 10, 42, .14); transition: transform .2s ease-out; }
+.poster-card:hover { transform: translateY(-6px); }
+.poster-pinned { transform-origin: 50% 0; }
+.poster-pinned:hover { transform: rotate(-1.2deg); }
+.poster-pinned::before {
+  content: ''; position: absolute; z-index: 1; left: 50%; top: -13px; width: 10px; height: 24px; margin-left: -5px; border-radius: 3px;
+  background: linear-gradient(90deg, #C98A4B 42%, #8F5B2E 42% 52%, #D69A5B 52%);
+}
+.poster-card[data-closed] .poster img, .poster-card[data-closed] .poster-title { filter: saturate(.25); opacity: .6; }
+@media (min-width: 640px) { .poster-card { padding: 14px; } .poster-pinned::before { top: -14px; width: 13px; height: 30px; margin-left: -6px; } }
+@media (prefers-reduced-motion: reduce) { .poster-card { transition: none; } .poster-card:hover { transform: none; } }

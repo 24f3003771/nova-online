@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { eventSpan, formatIST } from '@/lib/utils/dateUtils'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { eventSpan, eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import { toZonedTime } from 'date-fns-tz'
 import {
-  MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ChevronRight, ChevronUp, ChevronDown,
+  MapPin, Clock, Users, ExternalLink, BookOpen, Check, Plus, LogIn, LogOut, ArrowLeft, ChevronUp, ChevronDown,
   Crown, Copy, UserMinus, Lock, Unlock, Trophy, type LucideIcon,
 } from 'lucide-react'
 
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
+import { EventPoster } from '@/components/events/EventPoster'
 import { createClient } from '@/lib/neon/client'
 import { 
   createJoinRequest, withdrawFromEvent, checkWithdrawalWouldDissolve, respondToJoinRequest, cancelTeamJoinRequest
@@ -53,7 +54,8 @@ export function EventsClient({
 }: EventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const params = useSearchParams()
+  const top = useRef<HTMLDivElement>(null)
   const [selectedEvent, setSelectedEvent] = useState<(typeof events)[0] | null>(null)
   const [teamModal, setTeamModal] = useState<'create' | 'browse' | null>(null)
   const [teamName, setTeamName] = useState('')
@@ -293,26 +295,23 @@ export function EventsClient({
   const closeEvent = () => { setSelectedEvent(null); setTeamModal(null); setSubmissionLink(''); setActionError(null); setConsentChecked(false) }
 
   const used = categories.filter(c => events.some(e => e.category_id === c.id))
-  const shown = categoryId ? events.filter(e => e.category_id === categoryId) : events
+  const category = used.find(c => c.id === params.get('category'))
+  const shown = category ? events.filter(e => e.category_id === category.id) : events
+  // In the address, so the phone's back button returns to all events
+  const openCategory = (id: string | null) => {
+    window.history.pushState({}, '', `/dashboard/events${id ? `?category=${id}` : ''}`)
+    top.current?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div ref={top} className="mb-10 flex scroll-mt-24 justify-center">
         <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 sm:w-auto" role="group" aria-label="Show">
           <button aria-pressed={activeTab === 'all'} onClick={() => openTab('all')} className={tabStyle(activeTab === 'all')}>All events</button>
           <button aria-pressed={activeTab === 'my'} onClick={() => openTab('my')} className={tabStyle(activeTab === 'my')}>
             My events{registrations.length > 0 && ` (${registrations.length})`}
           </button>
         </div>
-        {activeTab === 'all' && used.length > 1 && (
-          <label className="flex items-center gap-3 font-semibold">
-            Category
-            <select value={categoryId ?? ''} onChange={e => setCategoryId(e.target.value || null)} className="nova-input w-auto min-w-[160px] py-2">
-              <option value="">All</option>
-              {used.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
-            </select>
-          </label>
-        )}
       </div>
 
       {activeTab === 'all' && (
@@ -321,31 +320,53 @@ export function EventsClient({
             We are still hanging the lights and tuning the speakers. Events will appear here the day they open.
           </EmptyLawn>
         ) : (
-          <ul className="slab divide-y divide-nova-ink/10">
-            {shown.map(event => {
-              const closed = isDeadlinePassed(event.deadline)
-              const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : closed ? 'closed' : null
-              return (
-                <li key={event.id}>
-                  <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="group flex w-full items-center gap-4 px-5 py-5 text-left transition-all hover:bg-nova-bg sm:gap-6 sm:px-7">
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-display text-2xl leading-tight group-hover:text-nova-primary sm:text-[1.75rem]">{event.title}</span>
-                      <span className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-nova-text-dim">
-                        <When event={event} />
-                        {event.venue && <Fact icon={MapPin}>{event.venue}</Fact>}
+          <>
+            {category ? (
+              <div className="mb-8">
+                <button onClick={() => openCategory(null)} className="nova-btn-quiet"><ArrowLeft size={18} aria-hidden="true" /> All events</button>
+                <h2 className="mt-5 font-display text-4xl leading-tight text-nova-primary sm:text-5xl">{category.title}</h2>
+              </div>
+            ) : used.length > 1 && (
+              <section className="mb-14 sm:mb-20" aria-label="Categories">
+                <ul className="grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
+                  {used.map(c => {
+                    const count = events.filter(e => e.category_id === c.id).length
+                    return (
+                      <li key={c.id}>
+                        <button onClick={() => openCategory(c.id)} className="poster-card">
+                          <EventPoster title={c.title} category={c.title} />
+                          <span className="block px-1 pb-1 pt-3 font-bold">{count} {count === 1 ? 'event' : 'events'}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )}
+            {!category && <h2 className="mb-8 font-display text-4xl leading-tight text-nova-primary sm:text-5xl">Take your pick</h2>}
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
+              {shown.map(event => {
+                const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : isDeadlinePassed(event.deadline) ? 'closed' : null
+                return (
+                  <li key={event.id}>
+                    <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="poster-card poster-pinned" data-closed={status === 'closed' || undefined}>
+                      <EventPoster title={event.title} category={event.categories?.title} banner={event.banner_url}>
+                        {status === 'in' && <span className="badge-approved">You are in</span>}
+                        {status === 'waiting' && <span className="badge-pending">Request sent</span>}
+                        {status === 'closed' && <span className="badge-rejected">Closed</span>}
+                      </EventPoster>
+                      <span className="grid gap-1.5 px-1 pb-1 pt-3 text-[.82rem] font-semibold leading-snug sm:text-[.95rem]">
+                        {event.banner_url && <span className="font-display text-xl font-normal leading-tight sm:text-2xl">{event.title}</span>}
+                        {event.event_date && <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time).replace(/ ([ap]m)$/, '\u00a0$1')}</Fact>}
                         <Fact icon={Users}>{entry(event)}</Fact>
                         {event.rank_points?.length > 0 && <Fact icon={Trophy}>{sum(event.rank_points)} points</Fact>}
                       </span>
-                    </span>
-                    {status === 'in' && <span className="badge-approved shrink-0">You are in</span>}
-                    {status === 'waiting' && <span className="badge-pending shrink-0">Request sent</span>}
-                    {status === 'closed' && <span className="shrink-0 text-sm font-semibold text-nova-muted">Closed</span>}
-                    <ChevronRight size={22} className="shrink-0 text-nova-primary transition-transform group-hover:translate-x-1" aria-hidden="true" />
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
         )
       )}
 
@@ -536,7 +557,9 @@ export function EventsClient({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/files/event-banners/${event.banner_url}`} alt="" className="max-h-72 w-full rounded-md object-cover" />
         )}
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <div className={event.banner_url ? '' : 'grid gap-6 sm:grid-cols-[190px_minmax(0,1fr)]'}>
+        {!event.banner_url && <div className="hidden sm:block"><EventPoster title={event.title} category={event.categories?.title} decorative /></div>}
+        <dl className="grid content-start gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {event.event_date && <Detail label="When">{eventSpan(event)}</Detail>}
           {event.venue && <Detail label="Where">{event.venue}</Detail>}
           <Detail label="Entry">{entry(event)}</Detail>
@@ -544,6 +567,7 @@ export function EventsClient({
           {event.organizer_name && <Detail label="Organiser">{event.organizer_name}</Detail>}
           {event.organizer_contact && <Detail label="Contact">{event.organizer_contact}</Detail>}
         </dl>
+        </div>
 
         {event.description && <p className="whitespace-pre-line leading-relaxed">{event.description}</p>}
 
@@ -674,7 +698,7 @@ function entry(event: Pick<EventRow, 'participation_type' | 'team_size_min' | 't
 }
 
 function Fact({ icon: Icon, children }: { icon: LucideIcon; children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1.5"><Icon size={15} className="shrink-0 text-nova-primary" aria-hidden="true" />{children}</span>
+  return <span className="inline-flex items-start gap-1.5"><Icon size={15} className="mt-[.18em] shrink-0 text-nova-primary" aria-hidden="true" />{children}</span>
 }
 
 function When({ event }: { event: { event_date?: string | null; end_date?: string | null; start_time?: string | null; end_time?: string | null } }) {
