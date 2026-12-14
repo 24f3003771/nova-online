@@ -37,13 +37,37 @@ const MESSAGES: Record<string, string> = {
 type Account = { email: string; authUrl: string }
 let account: Account | null = null
 
-/** Passwords and emailed codes go straight to Neon Auth, so each person has their own limit on tries. */
+let direct: Promise<boolean> | null = null
+/**
+ * Some mobile networks, VPNs and ad blockers do not let a phone reach Neon's address. This asks once, with a request
+ * that changes nothing, so a sign-up is never sent twice.
+ */
+function canReach(authUrl: string): Promise<boolean> {
+  direct ??= (async () => {
+    const stop = new AbortController()
+    const timer = setTimeout(() => stop.abort(), 5000)
+    try {
+      await fetch(`${authUrl}/ok`, { mode: 'no-cors', credentials: 'omit', cache: 'no-store', signal: stop.signal })
+      return true
+    } catch {
+      direct = null
+      return false
+    } finally { clearTimeout(timer) }
+  })()
+  return direct
+}
+
+/**
+ * Passwords and emailed codes go straight to Neon Auth, so each person has their own limit on tries. Only a phone that
+ * cannot reach it goes through our server.
+ */
 async function neonAuth(path: string, body: Record<string, unknown>): Promise<Answer> {
   if (!account?.email || !account.authUrl) return { data: null, error: { message: OLD_PAGE } }
   try {
-    const answer = await fetch(`${account.authUrl}/${path}`, {
+    const reachable = await canReach(account.authUrl)
+    const answer = await fetch(reachable ? `${account.authUrl}/${path}` : `/api/auth/relay?to=${path}`, {
       method: 'POST',
-      credentials: 'omit',
+      credentials: reachable ? 'omit' : 'same-origin',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: account.email, ...body }),
     })

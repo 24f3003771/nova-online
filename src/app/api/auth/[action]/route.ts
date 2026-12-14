@@ -13,8 +13,8 @@ export const dynamic = 'force-dynamic'
  * the allowed list: an admin switches that under Admin, Allowed emails. Logging in always needs the list, which everyone
  * who registers joins by itself (finish_signup in neon/schema.sql).
  *
- * Passwords and emailed codes go straight from the browser to Neon Auth (lib/neon/client.ts). They must not be
- * sent through this server: Neon allows a few tries per network address, and everyone would share ours.
+ * Passwords and emailed codes go straight from the browser to Neon Auth (lib/neon/client.ts), because Neon allows a few
+ * tries per network address. Only a phone whose network blocks Neon sends them through relay() below.
  */
 class Refused extends Error {}
 const TICKET_COOKIE = 'nova_ticket'
@@ -95,6 +95,26 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
   },
 }
 
+const RELAYED = ['sign-up/email', 'sign-in/email', 'email-otp/verify-email', 'email-otp/send-verification-otp', 'email-otp/check-verification-otp', 'email-otp/reset-password']
+/** Hands one request to Neon Auth and its answer back, as they are. Nothing of it is kept or logged. */
+async function relay(request: Request) {
+  const to = new URL(request.url).searchParams.get('to') ?? ''
+  if (!RELAYED.includes(to)) return new NextResponse('Not found', { status: 404 })
+  const body = await request.text()
+  if (body.length > 5000) return new NextResponse('Too long', { status: 413 })
+  try {
+    for (let tries = 1; ; tries++) {
+      const answer = await fetch(`${process.env.NEON_AUTH_URL}/${to}`, { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json', Origin: request.headers.get('origin') ?? '' }, body })
+      // Everyone who comes this way shares our address, so a full limit is worth a short wait.
+      if (answer.status === 429 && tries < 3) { await new Promise((done) => setTimeout(done, 2000 + Math.random() * 1000)); continue }
+      return new NextResponse(await answer.text(), { status: answer.status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } })
+    }
+  } catch (error: any) {
+    console.error('[auth] relay', to, error?.message)
+    return NextResponse.json({ code: 'UNREACHABLE' }, { status: 502 })
+  }
+}
+
 export async function GET(_: Request, { params }: { params: { action: string } }) {
   if (params.action !== 'me') return new NextResponse('Not found', { status: 404 })
   return NextResponse.json({ data: { user: await getMe().catch(() => null) } })
@@ -103,7 +123,9 @@ export async function GET(_: Request, { params }: { params: { action: string } }
 export async function POST(request: Request, { params }: { params: { action: string } }) {
   const action = Object.prototype.hasOwnProperty.call(actions, params.action) ? actions[params.action] : null
   // Other sites cannot send this content type without being asked first, so they cannot log anyone in or out.
-  if (!action || !request.headers.get('content-type')?.startsWith('application/json')) return new NextResponse('Not found', { status: 404 })
+  const json = request.headers.get('content-type')?.startsWith('application/json')
+  if (json && params.action === 'relay') return relay(request)
+  if (!action || !json) return new NextResponse('Not found', { status: 404 })
   try {
     const body = await request.json().catch(() => ({}))
     return NextResponse.json({ data: await action(body ?? {}), error: null })
