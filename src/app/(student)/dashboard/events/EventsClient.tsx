@@ -138,7 +138,8 @@ export function EventsClient({
   const handleRespondRequest = (requestId: string, action: 'accepted' | 'rejected') => {
     startTransition(async () => {
       try {
-        await respondToJoinRequest(requestId, action)
+        const { error } = await respondToJoinRequest(requestId, action)
+        if (error) { alert(error); return }
         setLeaderRequests(prev => prev.filter(r => r.id !== requestId))
         setRequestConfirm(null)
         router.refresh()
@@ -199,7 +200,8 @@ export function EventsClient({
       const { data: team, error: teamErr } = await db
         .from('teams').insert({ event_id: eventId, name: teamName.trim(), leader_id: userId }).select().single()
       if (teamErr || !team) { setActionError(teamErr?.message || 'Team creation failed'); return }
-      await db.from('team_members').insert({ team_id: team.id, user_id: userId })
+      const { error: memberErr } = await db.from('team_members').insert({ team_id: team.id, user_id: userId })
+      if (memberErr) { await db.from('teams').delete().eq('id', team.id); setActionError(memberErr.message); return }
       const { error: regErr } = await db.from('registrations').insert({ 
         user_id: userId, 
         event_id: eventId, 
@@ -229,7 +231,7 @@ export function EventsClient({
       }
 
       const { error: memberErr } = await db.from('team_members').insert({ team_id: team.id, user_id: userId })
-      if (memberErr && !memberErr.message.includes('duplicate')) { setActionError(memberErr.code === 'P0001' ? memberErr.message : 'Failed to join team'); return }
+      if (memberErr) { setActionError(memberErr.code === 'P0001' ? memberErr.message : 'Failed to join team'); return }
       
       const { error: regErr } = await db.from('registrations').insert({ user_id: userId, event_id: eventId, team_id: team.id })
       if (regErr && !regErr.message.includes('duplicate')) { setActionError(regErr.message); return }
@@ -243,7 +245,8 @@ export function EventsClient({
     setActionError(null)
     startTransition(async () => {
       try {
-        await createJoinRequest(teamId)
+        const { error } = await createJoinRequest(teamId)
+        if (error) { setActionError(error); return }
         router.refresh()
       } catch (err: any) { setActionError(err.message) }
     })

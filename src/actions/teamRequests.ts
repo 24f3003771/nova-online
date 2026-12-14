@@ -14,10 +14,17 @@ async function getAdminClient() {
   return createAdminClient()
 }
 
+/** The live site hides the message of a thrown error, so what went wrong is returned. */
+const told = (work: Promise<void>): Promise<{ error: string | null }> => work.then(() => ({ error: null }), (err) => ({ error: err?.message || 'Something went wrong. Try again.' }))
+
 /**
  * Student sends a request to join a team (requires leader approval)
  */
 export async function createJoinRequest(teamId: string) {
+  return told(request(teamId))
+}
+
+async function request(teamId: string) {
   const { userId } = await getAuthUser()
   const admin = await getAdminClient()
 
@@ -50,8 +57,7 @@ export async function createJoinRequest(teamId: string) {
   const { data: existingReq } = await admin.from('team_join_requests').select('id, status').eq('team_id', teamId).eq('user_id', userId).maybeSingle()
   if (existingReq) {
     if (existingReq.status === 'pending') throw new Error('You already have a pending request for this team')
-    if (existingReq.status === 'accepted') throw new Error('Your request was already accepted')
-    // If rejected, allow re-request by updating
+    // Rejected, or accepted and removed from the team later: ask again
     await admin.from('team_join_requests').update({ status: 'pending' }).eq('id', existingReq.id)
   } else {
     const { error } = await admin.from('team_join_requests').insert({ team_id: teamId, user_id: userId })
@@ -66,6 +72,10 @@ export async function createJoinRequest(teamId: string) {
  * On accept: adds user to team_members + creates registration
  */
 export async function respondToJoinRequest(requestId: string, action: 'accepted' | 'rejected') {
+  return told(respond(requestId, action))
+}
+
+async function respond(requestId: string, action: 'accepted' | 'rejected') {
   const { db, userId } = await getAuthUser()
   const admin = await getAdminClient()
 
@@ -97,7 +107,7 @@ export async function respondToJoinRequest(requestId: string, action: 'accepted'
 
     // Add to team_members
     const { error: memberErr } = await admin.from('team_members').insert({ team_id: req.team_id, user_id: req.user_id })
-    if (memberErr && !memberErr.message.includes('duplicate')) throw new Error(memberErr.code === 'P0001' ? memberErr.message : 'Failed to add member to team')
+    if (memberErr) throw new Error(memberErr.code === 'P0001' ? memberErr.message : 'Failed to add member to team')
 
     // Create registration
     const { error: regErr } = await admin.from('registrations').insert({ user_id: req.user_id, event_id, team_id: req.team_id })

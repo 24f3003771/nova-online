@@ -27,6 +27,8 @@ type Plan = {
   entry: string[]
   limit: string
   rounds: { name: string; lines: string[] }[]
+  /** What is the same in every round. */
+  format?: { name: string; lines: string[] }[]
   winner: string
   rules: string[]
   out: string[]
@@ -42,41 +44,45 @@ const LAST_DAY = 23
 
 export const PROPOSALS: Plan[] = [
   {
-    title: 'British Parliamentary Debate', category: 'Creative and Speaking', team: [2, 2], date: '2026-12-26', start: '10:00', end: '16:30', venue: 'MS Teams', points: [150, 100, 50],
-    about: 'Four teams of two debate one motion, two for it and two against it. You get the motion 15 minutes before you speak. Outside judges decide who argued best.',
+    title: 'British Parliamentary Debate', category: 'Creative and Speaking', team: [2, 2], zoneTeams: 1, date: '2026-12-26', start: '10:00', end: '14:00', venue: 'MS Teams', points: [150, 100, 50],
+    about: 'One team of two from each zone. Four teams debate one motion, two for it and two against it. You get the motion 15 minutes before the debate. Four teams go to the final. Outside judges decide who argued best.',
     tagline: 'Eight speakers, one motion. Disagree politely.',
     objective: 'Give students a fair, structured place to build an argument quickly and answer the other side.',
-    skills: 'Reasoning, public speaking, listening and teamwork',
-    when: ['10:00 AM: Briefing and room allotment', '10:30 AM to 12:00 PM: Round 1', '12:15 PM to 1:45 PM: Round 2', '1:45 PM to 2:45 PM: Break, and the final four are announced', '2:45 PM to 4:15 PM: Final', '4:15 PM to 4:30 PM: Closing'],
-    entry: ['One member makes the team on the website and the partner joins it', 'A student can be in one debate team only'],
-    limit: '16 teams (32 speakers), so that four rooms run together. The number depends on how many judges confirm.',
+    skills: 'Critical thinking, public speaking, listening, quick answers and teamwork',
+    when: ['10:00 AM: Briefing, positions and a sound check', '10:30 AM to 12:00 PM: Round 1, both preliminary debates at the same time', '12:00 PM to 12:30 PM: Break, and the four finalists are announced', '12:30 PM to 2:00 PM: Final'],
+    entry: ['One member makes the team on the website and the partner joins it', 'Both members must be from the same zone', 'The first complete team of each zone plays. Later teams are on the waiting list and move up if a team leaves', 'A student can be in one debate team only'],
+    limit: '8 teams (16 speakers): one from each of the eight zones',
     rounds: [
-      { name: 'Rounds 1 and 2', lines: ['Each room has four teams: Opening Government, Opening Opposition, Closing Government and Closing Opposition', 'Positions are drawn by lot and change in Round 2', 'The motion is shown 15 minutes before the first speech', 'Each speaker gets 5 minutes. Points of information are allowed from the 2nd to the 4th minute', 'In every room the teams are placed 1st to 4th and get 3, 2, 1 and 0 round points'] },
-      { name: 'Final', lines: ['The four teams with the most round points after two rounds debate a new motion', 'At least three judges score the final'] },
+      { name: 'Round 1: two preliminary debates', lines: ['Four zones are in each debate', 'The motion is shown 15 minutes before the first speech', 'One debate takes about 75 to 90 minutes', 'The judges place the teams 1st to 4th. The top two of each debate go to the final'] },
+      { name: 'Round 2: final', lines: ['The four finalists debate a new motion, with 15 minutes to prepare', 'The judges place the teams 1st to 4th'] },
     ],
-    winner: 'The final alone decides the winner, the runner-up and the second runner-up.',
-    rules: ['Teams must be in their room 10 minutes before the round. A team that is more than 5 minutes late loses that round', 'Only the two partners may talk to each other during preparation. Coaching from anyone else is not allowed', 'Printed or handwritten notes are fine. AI tools and live internet search are not allowed after the motion is shown', 'A Closing team must add something new and may not simply repeat its Opening team', 'Argue against the idea, never against the person', 'English is the language of the debate', 'Cameras stay on while speaking'],
-    out: ['Abusive, discriminatory or personal remarks', 'Outside help after the motion is shown', 'Someone else speaking in place of a registered member'],
-    scoring: { by: 'judges', need: 4, marks: [['Arguments and analysis', 40], ['Rebuttal and answers to points of information', 25], ['Structure and role in the debate', 20], ['Speaking style', 15]] },
-    needs: ['Laptop or phone with a working camera and microphone', 'Stable internet', 'A quiet place'],
+    format: [
+      { name: 'Format of every debate', lines: ['Each of the eight speakers gets 7 minutes', 'Positions are given before the debate by a fixed allocation', 'Speaking order: Prime Minister, Leader of Opposition, Deputy Prime Minister, Deputy Leader of Opposition, Member of Government, Member of Opposition, Government Whip, Opposition Whip', 'Opening Government explains the motion and makes the first case for it', 'Opening Opposition answers that case and makes the case against the motion', 'Closing Government and Closing Opposition each support their side with something new', 'The two whips sum up the debate and bring no new arguments'] },
+      { name: 'Points of information', lines: ['Allowed between the 1st and the 6th minute of a speech. The first and the last minute are protected', 'At most 15 seconds each, and only from the other side', 'The speaker may accept or decline', 'The whips may not offer them'] },
+    ],
+    winner: 'The final alone decides the winner, the runner-up and the second runner-up. A zone can win only one position, because it has one team.',
+    rules: ['Join the meeting 10 minutes before the debate', 'Only the two partners may talk to each other during preparation. Help from anyone else is not allowed', 'Printed or handwritten notes are fine. AI tools and live internet search are not allowed after the motion is shown', 'Stay within your speaking time', 'Argue against the idea, never against the person', 'English is the language of the debate', 'Use a name on MS Teams that shows who you are and your zone', 'Keep your microphone off when you are not speaking', 'Make sure your internet and sound work before the debate'],
+    out: ['Abusive, discriminatory or personal remarks', 'Breaking the rules on purpose', 'Outside help after the motion is shown', 'Someone else speaking in place of a registered member', 'Not coming without telling the event heads', 'Any other serious violation'],
+    scoring: { by: 'judges', need: 4, marks: [['Matter: quality, relevance and strength of the arguments', 40], ['Manner: communication, confidence and delivery', 30], ['Method: structure, strategy and team coordination', 30]] },
+    needs: ['Laptop or desktop with a working camera and microphone', 'MS Teams', 'Stable internet', 'A quiet place'],
     trouble: 'A speaker who drops out gets 3 minutes to come back and continues from where the speech stopped. If that is not possible, the partner may finish the speech.',
-    resources: [['External judges', 'At least one for each room and three for the final', 'TBD'], ['Motions', 'Three, kept secret until each round, and one spare', 'TBD'], ['Timekeepers', 'One for each room', 'TBD'], ['MS Teams rooms', 'One main room and four debate rooms', 'TBD']],
-    open: ['Names of the external judges: TBD', 'Who writes the motions and who checks that they are suitable: TBD'],
-    notes: ['If fewer than eight teams register, run one round and then the final.'],
+    resources: [['External judges', 'Two for each preliminary debate and all four for the final', 'TBD'], ['Motions', 'One for each debate and one spare, kept secret until the preparation starts', 'TBD'], ['Timekeepers', 'One for each debate', 'TBD'], ['Coordinators', 'One for each debate, to run the meeting', 'TBD'], ['MS Teams links', 'One main meeting and two debate rooms', 'TBD'], ['Registration sheet', 'Teams and members of each zone', 'From the website'], ['Position sheet', 'Shows the position of every team', 'TBD'], ['Result sheet', 'Places and marks of every debate', 'TBD']],
+    open: ['The date, between 26 and 29 December: 26 December is a proposal', 'Both preliminary debates at the same time or one after the other: the same time is a proposal. One after the other adds about 90 minutes', 'Names of the external judges: TBD', 'Who writes the motions and who checks that they are suitable: TBD'],
+    notes: ['If a zone has no team, the event heads decide how the two preliminary debates are filled.'],
   },
   {
     title: 'Big Bull', category: 'Business', team: [2, 3], zoneTeams: 2, closes: 25, date: '2026-12-28', endDate: '2026-12-29', start: '09:15', end: '15:30', venue: 'Virtual Trading App 2.0', points: [100, 60, 40],
     about: 'Make a team of 2 or 3 from your zone and trade with pretend money on real market prices for two days. The better portfolio of each zone counts, and the best three of those win. No real money is used.',
     tagline: 'Pretend money, real market, sweaty palms.',
-    objective: 'Let students practise investing decisions on live prices without any risk.',
+    objective: 'Let students practise investing decisions on real market prices without any risk.',
     skills: 'Market sense, risk control, teamwork and decision making',
-    when: ['25 December, 11:59 PM: Registration closes', '27 December, evening: Short briefing on the app', '28 December, 9:15 AM: Trading starts', '28 December, 3:30 PM: Market closes for the day', '28 December, 5:30 PM: Day 1 screenshots are due', '29 December, 9:15 AM to 3:30 PM: Second trading day', '29 December, 5:30 PM: Day 2 screenshots are due', '29 December, after 5:30 PM: Portfolios are checked'],
+    when: ['25 December, 11:59 PM: Registration closes', '27 December, evening: Short briefing on the app', '28 December, 9:15 AM: Trading starts', '28 December, 3:30 PM: Market closes for the day', '29 December, 9:15 AM to 3:30 PM: Second trading day', '29 December, 3:30 PM to 5:30 PM: Each team fills the Microsoft Form once', '29 December, after 5:30 PM: Portfolios are checked'],
     entry: ['One member makes the team on the website and the others join it', 'Everyone in the team must be from the same zone', 'The first two complete teams of each zone play. Later teams are on the waiting list and move up if a team leaves', 'Choose one phone for the team and install the app on it before the briefing'],
     limit: '16 teams: two from each of the eight zones',
     rounds: [
-      { name: 'Trading', lines: ['Each team trades from one phone and one account', 'Every team uses the free version and starts with the same virtual amount', 'Only shares listed on the NSE. No futures, options, MCX or intraday leverage', 'Make at least 5 trades over the two days', 'No more than 30% of the starting amount in one share at the time of buying'] },
-      { name: 'Screenshots', lines: ['Send screenshots through the Microsoft Form by 5:30 PM on both days', 'The date and time of every purchase must be visible', 'Show the full portfolio and the virtual cash that is left'] },
-      { name: 'Checking', lines: ['Two people match the screenshots with the rules', 'The better portfolio of the two teams of a zone counts for that zone', 'The eight zone portfolios are ranked'] },
+      { name: 'Trading', lines: ['Each team trades from one phone and one account', 'Every team uses the free version and starts with ₹10,00,000 of virtual money', 'Only shares listed on the NSE. No futures, options, MCX or intraday leverage', 'Make at least 5 trades over the two days', 'No more than ₹3,00,000 (30% of the starting amount) in one share at the time of buying'] },
+      { name: 'Submission', lines: ['Fill the Microsoft Form once, on 29 December between 3:30 PM and 5:30 PM', 'Write the final portfolio value and the virtual cash that is left', 'Add screenshots of the full portfolio and of every purchase. The date and time of every purchase must be visible'] },
+      { name: 'Checking', lines: ['Two people match the form and the screenshots with the rules', 'The better portfolio of the two teams of a zone counts for that zone', 'The eight zone portfolios are ranked'] },
     ],
     winner: 'The total value is shares held plus virtual cash at 3:30 PM on 29 December. Open holdings count at the closing price. The better team of each zone counts, and the three highest of these eight win, so a zone can win only one position.',
     rules: ['This is practice with virtual money. Nobody may be asked to pay, deposit or invest real money', 'Only the free version of the app. Pro is not allowed, because it adds virtual money and a higher trading limit', 'One team, one phone, one account', 'Trades placed before 9:15 AM on 28 December or after 3:30 PM on 29 December do not count', 'Do not uninstall, update or reset the app during the event. The free version has no backup', 'A purchase without a visible date and time does not count', 'You may read any public news. Do not give others paid tips or buy or sell recommendations'],
@@ -84,9 +90,9 @@ export const PROPOSALS: Plan[] = [
     scoring: { by: 'score', rows: [['Total portfolio value at the close on 29 December', 'Decides the rank'], ['Better team of each zone', 'Only this one is ranked'], ['At least 5 trades', 'Must be met to be ranked'], ['30% limit in one share', 'Must be met to be ranked'], ['Screenshots with purchase date and time', 'Must be sent to be ranked']], decider: 'portfolio value' },
     needs: ['One phone for the team with the free version of Virtual Trading App 2.0 by KavKrish Apps', 'Internet during market hours'],
     trouble: 'If the app stops working for everyone for more than 30 minutes, the organisers decide one common step for all. A problem on one team’s phone does not change the result.',
-    resources: [['Virtual Trading App 2.0', 'Free version, with live prices and a trade history', 'Free on the Play Store'], ['Microsoft Form', 'Collect the screenshots of each team', 'Link: TBD'], ['Two people for checking', 'Match the screenshots with the rules', 'TBD']],
-    open: ['Starting amount: check what the free version gives: TBD', 'Check that the app shows the date and time of each purchase: TBD', 'Check that the app works the same on iPhone: TBD', 'Microsoft Form link: TBD', 'Confirm on the NSE holiday list that both days are trading days: TBD'],
-    notes: ['26 and 27 December are a Saturday and a Sunday, when the market is closed.', 'The market closes at 3:30 PM, so trading ends before the Batch 2 classes on both days.'],
+    resources: [['Virtual Trading App 2.0', 'Free version, to trade with virtual money', 'Free on the Play Store'], ['Microsoft Form', 'Collect the final value and the screenshots of each team', 'Link: TBD'], ['Two people for checking', 'Match the screenshots with the rules', 'TBD']],
+    open: ['Check in the app that the free version starts with ₹10,00,000: TBD', 'Check that the app shows the date and time of each purchase: TBD', 'Check that the app works the same on iPhone: TBD', 'Microsoft Form link: TBD', 'Confirm on the NSE holiday list that both days are trading days: TBD'],
+    notes: ['Prices in the free version may be about 15 minutes late, which is the same for every team.', '26 and 27 December are a Saturday and a Sunday, when the market is closed.', 'The market closes at 3:30 PM, so trading ends before the Batch 2 classes on both days.'],
   },
   {
     title: 'IPL Auction', category: 'Games', team: [3, 4], date: '2026-12-27', start: '18:30', end: '21:30', venue: 'MS Teams', points: [100, 60, 40],
@@ -273,7 +279,7 @@ export function proposedSections(p: Plan): Record<SectionKey, string> {
     overview: `**Tagline:** ${p.tagline}\n\n**Description:** ${p.about}\n\n**Objective:** ${p.objective}\n\n**Event type:** ${size(p.team)}\n\n**Skills tested:** ${p.skills}`,
     schedule: `- **Date:** ${day(p.date)}${p.endDate ? ` to ${day(p.endDate)}` : ''}\n- **Time:** ${clock(p.start)} to ${clock(p.end)} IST\n- **Duration:** ${duration(p)}\n- **Mode:** Online\n- **Platform:** ${p.venue}\n\n### Plan\n\n${bullets(p.when)}`,
     participation: `**Eligibility:** BBA DBE students of IIM Bangalore who are registered on the Nova website with their IIMB email\n\n**Team composition:** ${size(p.team)}. ${p.zoneTeams ? 'Everyone in a team is from the same zone. Any batch.' : p.team ? 'Members can be from any batch and any zone.' : 'Any batch and any zone.'}\n\n**Maximum participants:** ${p.limit}\n\n**Registration closes:** ${p.closes ?? LAST_DAY} December 2026, 11:59 PM\n\n**Registration process:**\n\n${bullets(p.entry)}`,
-    structure: `**Number of rounds:** ${p.rounds.length}\n\n${p.rounds.map((r) => `### ${r.name}\n\n${bullets(r.lines)}`).join('\n\n')}\n\n### Winner selection\n\n${p.winner}`,
+    structure: `**Number of rounds:** ${p.rounds.length}\n\n${[...p.rounds, ...(p.format ?? [])].map((r) => `### ${r.name}\n\n${bullets(r.lines)}`).join('\n\n')}\n\n### Winner selection\n\n${p.winner}`,
     rules: `${p.rules.map((rule, i) => `${i + 1}. ${rule}`).join('\n')}\n\n**Disqualification criteria:**\n\n${bullets(p.out)}\n\n**Additional instructions:** Be respectful. Report a problem to the event heads on the same day. The decision of the ${judged ? 'judges' : 'organisers'} is final.`,
     judging: p.scoring.by === 'judges'
       ? `${table([['Evaluation criteria', 'Marks'], ...p.scoring.marks, ['Total', p.scoring.marks.reduce((sum, [, marks]) => sum + marks, 0)]])}\n\n**Judging method:** Only external judges give marks. No student scores another student. Judges see the name of the team and an entry number (E01, E02 and so on). A judge who knows a team says so, and does not mark it. Every judge fills a separate sheet, and the average is the final score. Sheets are locked before the results are added up.\n\n**Tie-breaking criteria:** The higher mark in “${p.scoring.marks[0][0]}”, the heaviest criterion, wins. If that is also equal, the win is shared and both get the position.`
