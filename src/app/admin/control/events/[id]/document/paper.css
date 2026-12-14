@@ -1,0 +1,31 @@
+/* The printed sheet: A4, with the letterhead and the watermark on every page.
+   The side margins are padding, so the text stays off the edge even when the print window is set to no margins. */
+.paper { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.paper > * > tr > td { padding: 0; text-align: left; vertical-align: top; }
+.letterhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 3px solid var(--pink); }
+.letterhead img { width: 220px; height: auto; max-width: 55%; }
+.letterhead p { text-align: right; font-size: .8rem; font-weight: 600; line-height: 1.45; }
+.paper-foot, .watermark { display: none; }
+
+@media print {
+  @page { size: A4; margin: 0 0 11mm; @bottom-center { content: 'Page ' counter(page) ' of ' counter(pages); font: 500 8pt Arial, sans-serif; color: #6B4A5D; vertical-align: top; } }
+  html, body { background: #fff; overflow: visible; max-width: none; }
+  .document { font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .paper > thead > tr > td { padding: 9mm 16mm 0; }
+  .paper > tbody > tr > td { padding: 0 16mm; }
+  /* Keeps the text clear of the line at the foot of the page */
+  .paper > tfoot > tr > td { height: 13mm; }
+  .letterhead { margin-bottom: 6mm; padding-bottom: 3mm; border-bottom-width: 2pt; }
+  .letterhead img { width: 52mm; }
+  .letterhead p { font-size: 8pt; }
+  .paper-foot { display: flex; justify-content: space-between; position: fixed; left: 16mm; right: 16mm; bottom: 0; padding-top: 2mm; border-top: .5pt solid rgba(59, 10, 42, .3); font-size: 8pt; }
+  .watermark { display: grid; place-items: center; position: fixed; inset: 0; pointer-events: none; }
+  .watermark span { transform: rotate(-32deg); font-family: var(--font-teko), sans-serif; font-size: 92pt; line-height: 1; white-space: nowrap; color: rgba(214, 17, 94, .075); }
+  .document section { margin-top: 6mm; padding-top: 4mm; }
+  .document p, .document li { orphans: 2; widows: 2; }
+  .document section table, .document li { break-inside: avoid; }
+  .document section table { font-size: 9.5pt; }
+  .document section td, .document section th { padding-top: 1.4mm; padding-bottom: 1.4mm; }
+  .document h3, .document h4 { font-size: 12pt; break-after: avoid; }
+  .document section > h3 { font-size: 14pt; }
+}

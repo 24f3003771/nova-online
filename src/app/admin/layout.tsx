@@ -23,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!error && !allowedUsers?.length) redirect('/login?error=not_allowed')
 
   return (
-    <div className="min-h-screen flex bg-transparent">
+    <div className="min-h-screen flex bg-transparent print:block">
       <AdminSidebar
         roleLevel={roleLevel}
         userName={userData?.full_name || 'Admin'}

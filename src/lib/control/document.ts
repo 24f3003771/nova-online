@@ -17,6 +17,8 @@ export const SECTIONS = [
   { key: 'additional', title: 'Additional Information', also: ['additional', 'other information', 'miscellaneous', 'additional notes'], start: '**Pending decisions:** TBD\n\n**Other information:** TBD' },
 ] as const
 export type SectionKey = (typeof SECTIONS)[number]['key']
+/** Our own planning: what we still need and have not decided. Never part of the final document. */
+export const INTERNAL_SECTIONS: SectionKey[] = ['resources', 'additional']
 export const MAX_BODY = 30000
 
 export const SECTION_STATUS = { empty: 'Empty', draft: 'Draft', ready: 'Ready' } as const

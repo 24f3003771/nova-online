@@ -90,7 +90,7 @@ export function EventDocument({ eventId, title, heads = [], sections, wanted = n
   return (
     <div>
       {!single && <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p><strong>{ready} of {sections.length}</strong> sections ready. <Link href={`/admin/control/events/${eventId}/document`} className="font-semibold text-nova-primary underline underline-offset-4">Read or print it all</Link></p>
+        <p><strong>{ready} of {sections.length}</strong> sections ready. <Link href={`/admin/control/events/${eventId}/document`} className="font-semibold text-nova-primary underline underline-offset-4">Final document (PDF)</Link></p>
         {canEdit && <Button size="sm" className="min-h-[44px]" icon={<Sparkles size={16} />} onClick={() => { if (leave()) setPasting(true) }}>Fill it with AI</Button>}
       </div>}
       <p role="status" className={cn('text-sm', note && 'mt-2')}>{note}</p>
