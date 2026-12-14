@@ -12,7 +12,7 @@ export default async function AdminEventsPage() {
 
   const { data: userData } = await db.from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
   const roleLevel = (userData?.user_roles as any)?.permissions_level ?? 1
-  if (roleLevel < 3) redirect('/admin')
+  if (roleLevel < 4) redirect('/admin/control')
 
   const admin = await createAdminClient()
 

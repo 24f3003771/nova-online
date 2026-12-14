@@ -19,15 +19,15 @@ interface SidebarItem {
 }
 
 const navItems: SidebarItem[] = [
-  { href: '/admin',               label: 'Dashboard',     icon: LayoutDashboard, minLevel: 3 },
-  { href: '/admin/control',       label: 'Control room',  icon: ClipboardCheck,  minLevel: 3 },
+  { href: '/admin',               label: 'Dashboard',     icon: LayoutDashboard, minLevel: 4 },
+  { href: '/admin/control',       label: 'Control room',  icon: ClipboardCheck,  minLevel: 2 },
   { href: '/admin/users',         label: 'Users',         icon: Users,           minLevel: 4 },
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
-  { href: '/admin/events',        label: 'Events',        icon: Calendar,        minLevel: 3 },
-  { href: '/admin/registrations', label: 'Registrations', icon: List,            minLevel: 3 },
-  { href: '/leaderboard',         label: 'Leaderboard',   icon: Trophy,          minLevel: 3 },
-  { href: '/admin/announcements', label: 'Announcements', icon: Bell,            minLevel: 3 },
+  { href: '/admin/events',        label: 'Events',        icon: Calendar,        minLevel: 4 },
+  { href: '/admin/registrations', label: 'Registrations', icon: List,            minLevel: 4 },
+  { href: '/leaderboard',         label: 'Leaderboard',   icon: Trophy,          minLevel: 4 },
+  { href: '/admin/announcements', label: 'Announcements', icon: Bell,            minLevel: 4 },
   { href: '/admin/export',        label: 'Export',        icon: Download,        minLevel: 4 },
 ]
 
@@ -41,6 +41,7 @@ export function AdminSidebar({ roleLevel, userName, userEmail }: AdminSidebarPro
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
+  const home = roleLevel >= 4 ? '/admin' : '/admin/control'
   const visibleItems = navItems.filter(item => roleLevel >= item.minLevel)
 
   const handleSignOut = async () => {
@@ -54,7 +55,7 @@ export function AdminSidebar({ roleLevel, userName, userEmail }: AdminSidebarPro
   const content = (
     <div className="flex h-full flex-col">
       <div className="p-5">
-        <Link href="/admin" className="inline-block" aria-label="Admin home"><NovaLogo size="md" /></Link>
+        <Link href={home} className="inline-block" aria-label="Admin home"><NovaLogo size="md" /></Link>
         <p className="mt-3 text-sm font-semibold text-festiveGold">{roleLabel}</p>
       </div>
 
@@ -97,7 +98,7 @@ export function AdminSidebar({ roleLevel, userName, userEmail }: AdminSidebarPro
       <aside className="fixed left-0 top-0 z-30 hidden h-full w-60 flex-col bg-royalNavy text-white md:flex print:hidden">{content}</aside>
 
       <div className="fixed left-0 right-0 top-0 z-40 flex h-14 items-center justify-between bg-royalNavy px-4 text-white md:hidden print:hidden">
-        <Link href="/admin" aria-label="Admin home"><NovaLogo size="sm" /></Link>
+        <Link href={home} aria-label="Admin home"><NovaLogo size="sm" /></Link>
         <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'Close menu' : 'Open menu'} className="grid h-11 w-11 place-items-center rounded">
           {open ? <X size={22} /> : <Menu size={22} />}
         </button>

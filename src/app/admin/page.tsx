@@ -2,11 +2,13 @@ import { createAdminClient, createClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
 import { Users, List, Calendar } from 'lucide-react'
 import { formatIST } from '@/lib/utils/dateUtils'
+import { adminOnly } from '@/lib/adminOnly'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: 'Admin | Nova Online' }
 
 export default async function AdminDashboard() {
+  await adminOnly()
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')

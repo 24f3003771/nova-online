@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { findSession, SESSION_COOKIE, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
 const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/ishaan-jha', '/register', '/login']
-const ADMIN_SENIOR_ROUTES = ['/admin/users', '/admin/export']
+/** Levels 2 and 3 get this part of /admin and nothing else. The pages and actions check it themselves as well. */
+const CONTROL_ROOM = '/admin/control'
 
 // "Demo logins" on localhost (see lib/neon/sampleData). Never applies to a production build.
 const SAMPLE_LEVELS: Record<string, number> = { student: 1, volunteer: 2, oc_team: 3, admin: 4, super_admin: 5 }
@@ -12,6 +13,9 @@ export async function middleware(request: NextRequest) {
   const isPublic = PUBLIC_ROUTES.includes(pathname)
   const token = request.cookies.get(SESSION_COOKIE)?.value
   const go = (path: string) => NextResponse.redirect(new URL(path, request.url))
+
+  // Judges have no login. Their link is checked on the page itself.
+  if (pathname.startsWith('/judge/')) return NextResponse.next()
 
   let level = process.env.NODE_ENV === 'development' ? SAMPLE_LEVELS[request.cookies.get('nova_mock_role')?.value ?? ''] : undefined
   // The control room checks who is asking on every page itself (loadControl), so this would only ask twice.
@@ -35,10 +39,12 @@ export async function middleware(request: NextRequest) {
 
   if (pathname === '/login' || pathname === '/register') {
     if (request.nextUrl.searchParams.has('error')) return NextResponse.next()
-    return go(level >= 4 ? '/admin' : '/dashboard')
+    return go(level >= 4 ? '/admin' : level >= 2 ? CONTROL_ROOM : '/dashboard')
   }
-  if (level === 3 && ADMIN_SENIOR_ROUTES.some((route) => pathname.startsWith(route))) return go('/admin')
-  if (level < 3 && pathname.startsWith('/admin')) return go('/dashboard')
+  if (/^\/admin(\/|$)/.test(pathname)) {
+    if (level < 2) return go('/dashboard')
+    if (level < 4 && !/^\/admin\/control(\/|$)/.test(pathname)) return go(CONTROL_ROOM)
+  }
   return NextResponse.next()
 }
 

@@ -30,7 +30,7 @@ export async function createClient(): Promise<any> {
     storage: {
       from: (bucket: string) => ({
         async upload(path: string, file: File) {
-          if ((me?.roleLevel ?? 0) < 3) return { error: { message: 'You are not allowed to do that' } }
+          if ((me?.roleLevel ?? 0) < 4) return { error: { message: 'You are not allowed to do that' } }
           const message = await saveFile(bucket, path, file)
           return { error: message ? { message } : null }
         },

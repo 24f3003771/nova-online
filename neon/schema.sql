@@ -291,12 +291,12 @@ create policy edit on public.users for update to app_user
   using (id = my_id() or (select my_level()) >= 4) with check (id = my_id() or (select my_level()) >= 4);
 
 create policy manage on public.allowed_emails for all to app_user
-  using ((select my_level()) >= 3) with check ((select my_level()) >= 3);
+  using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
 
 create policy read_all on public.categories for select to app_user using (true);
 create policy manage on public.categories for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
 
-create policy read_active on public.events for select to app_user using (is_active or (select my_level()) >= 3);
+create policy read_active on public.events for select to app_user using (is_active or (select my_level()) >= 4);
 create policy manage on public.events for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
 
 create policy read_signed_in on public.teams for select to app_user using (my_id() is not null);
@@ -327,7 +327,7 @@ create policy remove on public.registrations for delete to app_user
   using (user_id = my_id() or (team_id is not null and leads_team(team_id)) or (select my_level()) >= 4);
 
 create policy read_signed_in on public.announcements for select to app_user using (my_id() is not null);
-create policy manage on public.announcements for all to app_user using ((select my_level()) >= 3) with check ((select my_level()) >= 3);
+create policy manage on public.announcements for all to app_user using ((select my_level()) >= 4) with check ((select my_level()) >= 4);
 
 -- ───────── Control room ─────────
 -- The organising team. People are matched to their login by email, so they can be added before they register.
@@ -454,8 +454,9 @@ begin
   if did = 'changed' and diff = '{}' then return null; end if;
   insert into control_history (who, kind, row_id, action, title, changes, judging_only) values (
     row_now ->> 'updated_by', tg_table_name, (row_now ->> 'id')::uuid, did,
-    case when tg_table_name in ('event_heads', 'event_sections')
-      then coalesce((select title from events where id = (row_now ->> 'event_id')::uuid), 'An event') || ', ' || coalesce(row_now ->> 'section', 'head ' || (row_now ->> 'slot'))
+    case when tg_table_name in ('event_heads', 'event_sections', 'judging_rounds')
+      then coalesce((select title from events where id = (row_now ->> 'event_id')::uuid), 'An event') || ', '
+        || case when tg_table_name = 'judging_rounds' then 'marking' else coalesce(row_now ->> 'section', 'head ' || (row_now ->> 'slot')) end
       else coalesce(row_now ->> 'title', row_now ->> 'full_name') end,
     diff,
     coalesce((was ->> 'judging_only')::boolean, false) or coalesce((now_is ->> 'judging_only')::boolean, false));
@@ -580,3 +581,59 @@ create trigger judges_log after insert or update or delete on public.judges for 
 
 -- Like the rest of the control room: no grant to app_user, only the server reads and writes.
 alter table public.judges enable row level security;
+
+-- One for each event whose marking has started. The criteria are copied here, so the marks always fit them.
+create table public.judging_rounds (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null unique references public.events(id) on delete cascade,
+  status text not null default 'open' check (status in ('open', 'locked', 'approved')),
+  -- [["Use of AI", 25], ...]
+  criteria jsonb not null,
+  version int not null default 1,
+  updated_by text,
+  updated_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+-- Who is being judged. Copied when marking starts, so a team that changes later does not change the result.
+create table public.judging_entries (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.judging_rounds(event_id) on delete cascade,
+  number int not null check (number > 0),
+  name text not null,
+  members text[] not null default '{}',
+  batch text,
+  zone text not null,
+  team_id uuid references public.teams(id) on delete set null,
+  user_id uuid references public.users(id) on delete set null,
+  unique (event_id, number)
+);
+
+-- Whoever has the token can fill in this judge's marks. Kept apart from judges, so it never shows up in the history.
+create table public.judge_links (
+  judge_id uuid primary key references public.judges(id) on delete cascade,
+  token uuid not null unique default gen_random_uuid(),
+  submitted_at timestamptz
+);
+
+create table public.judge_marks (
+  judge_id uuid not null references public.judges(id) on delete cascade,
+  entry_id uuid not null references public.judging_entries(id) on delete cascade,
+  -- One for each criterion, null while it is empty
+  marks jsonb not null,
+  -- The judge knows this team, so their marks do not count for it
+  knows boolean not null default false,
+  complete boolean not null,
+  updated_at timestamptz not null default now(),
+  primary key (judge_id, entry_id)
+);
+create index on public.judge_marks (entry_id);
+
+create trigger judging_rounds_version before update on public.judging_rounds for each row execute function public.control_version();
+create trigger judging_rounds_log after insert or update or delete on public.judging_rounds for each row execute function public.control_log();
+
+-- Only the server reads and writes. Judges come in through their link (src/app/judge).
+alter table public.judging_rounds enable row level security;
+alter table public.judging_entries enable row level security;
+alter table public.judge_links enable row level security;
+alter table public.judge_marks enable row level security;

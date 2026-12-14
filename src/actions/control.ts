@@ -9,6 +9,7 @@ import { DEMO_LEAD_COOKIE, loadControl, type Control } from '@/lib/control/data'
 import { FINISHES, isSection, MAX_BODY, pointsFrom, sectionTitle, withPoints, type SectionKey } from '@/lib/control/document'
 import { DEPARTMENTS, JUDGE_STATUS, LEVELS, POSTS, STATUSES, type Department, type Status } from '@/lib/control/types'
 import { createAdminClient, isDemo } from '@/lib/neon/server'
+import { sql } from '@/lib/neon/sql'
 import { isIimbEmail } from '@/lib/utils/iimb'
 
 export type Outcome = { error?: string }
@@ -180,6 +181,7 @@ async function writeSection(control: Control, db: any, eventId: string, key: Sec
   const old = control.sections.find((s) => s.event_id === eventId && s.section === key)
   if ((old?.version ?? 0) !== version) throw new Refused(CHANGED)
 
+  if (key === 'judging' && (await marking(control, eventId))) throw new Refused('Judges are already marking with this rubric, so it cannot change')
   // The leaderboard counts with the points of the event, so they follow the table in this section.
   const points = key === 'points' ? pointsFrom(body) : null
   if (points && points.join() !== find(control.events, eventId).rank_points.slice(0, 3).join()) {
@@ -353,6 +355,15 @@ export async function removeCrew(id: string, version: number): Promise<Outcome> 
 
 // ───────── Outside judges ─────────
 
+/** The database knows about marking, the demo does not. */
+const marking = async (control: Control, eventId: string): Promise<string | null> =>
+  control.demo ? null : (await sql()`select status from public.judging_rounds where event_id = ${eventId}`)[0]?.status ?? null
+/** Once a result is locked, the judges behind it stay as they are. */
+async function judgesMayChange(control: Control, eventId: string) {
+  const status = await marking(control, eventId)
+  if (status && status !== 'open') throw new Refused('The result of this event is locked, so its judges cannot change. Open the marking again first')
+}
+
 export async function saveJudge(form: JudgeForm): Promise<Outcome> {
   return act(async (control, db) => {
     check(canKeepJudges(control.access))
@@ -363,7 +374,13 @@ export async function saveJudge(form: JudgeForm): Promise<Outcome> {
     const phone = text(form.phone, 30) || null
     if (phone && !/^\+?[\d\s()-]{7,}$/.test(phone)) throw new Refused('That phone number does not look right')
     const row = { full_name, email, phone, about: text(form.about, 200) || null, event_id: find(control.events, form.event_id).id, status: oneOf(JUDGE_STATUS, form.status) }
-    if (form.id) await change(control, db, 'judges', find(control.judges, form.id), form.version, row)
+    const old = form.id ? find(control.judges, form.id) : null
+    if (!old || old.status !== row.status || old.event_id !== row.event_id) await judgesMayChange(control, row.event_id)
+    if (old && old.event_id !== row.event_id) {
+      await judgesMayChange(control, old.event_id)
+      if (!control.demo && (await sql()`select 1 from public.judge_links where judge_id = ${old.id}`).length) throw new Refused('This judge already has a link for their event. Add them once more for the other one')
+    }
+    if (old) await change(control, db, 'judges', old, form.version, row)
     else await add(control, db, 'judges', [row])
   })
 }
@@ -371,7 +388,9 @@ export async function saveJudge(form: JudgeForm): Promise<Outcome> {
 export async function removeJudge(id: string, version: number): Promise<Outcome> {
   return act(async (control, db) => {
     check(canKeepJudges(control.access))
-    await change(control, db, 'judges', find(control.judges, id), version, { deleted_at: new Date().toISOString() })
+    const judge = find(control.judges, id)
+    await judgesMayChange(control, judge.event_id)
+    await change(control, db, 'judges', judge, version, { deleted_at: new Date().toISOString() })
   })
 }
 
@@ -400,7 +419,9 @@ export async function restore(kind: 'task' | 'doc' | 'person' | 'judge', id: str
       await change(control, db, 'documents', doc, version, back)
     } else if (kind === 'judge') {
       check(canKeepJudges(access))
-      await change(control, db, 'judges', find(trash.judges, id), version, back)
+      const judge = find(trash.judges, id)
+      await judgesMayChange(control, judge.event_id)
+      await change(control, db, 'judges', judge, version, back)
     } else {
       const who = find(trash.crew, id)
       check(canManageCrew(access, who))

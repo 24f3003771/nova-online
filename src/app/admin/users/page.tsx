@@ -16,7 +16,7 @@ export default async function AdminUsersPage() {
     .eq('id', user.id)
     .single()
   const myLevel = (currentUser?.user_roles as any)?.permissions_level ?? 1
-  if (myLevel < 4) redirect('/admin')
+  if (myLevel < 4) redirect('/admin/control')
 
   const [{ data: users }, { data: roles }, { data: types }] = await Promise.all([
     db.from('users')

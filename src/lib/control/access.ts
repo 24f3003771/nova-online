@@ -6,7 +6,18 @@
 import type { SectionKey } from './document'
 import type { Crew, Department, Doc, Level, Post, Task } from './types'
 
+/**
+ * The role on the website (Users page) comes first, the team list second:
+ * 5 runs the website. 4 is the President, the Vice Presidents and the head of Judgement, with the rest of the admin pages.
+ * 3 heads an event. 2 is everyone else on the team: they read, do their own work and, with "Edit", their team's.
+ * 2 and 3 get nothing in /admin outside the control room.
+ */
+export const neededLevel = (who: Pick<Crew, 'department' | 'post'>, headsAnEvent: boolean) =>
+  who.post === 'president' || who.post === 'vp' || (who.department === 'judgement' && who.post === 'head') ? 4 : headsAnEvent ? 3 : 2
+
 export type Access = {
+  /** The role on the website, 2 to 5. */
+  site: number
   crewId: string | null
   name: string
   department: Department | null
@@ -18,6 +29,11 @@ export type Access = {
   /** Events this person heads. */
   heads: string[]
 }
+
+/** What the team list says, cut down to what the role on the website allows. */
+export const within = (a: Access): Access => ({
+  ...a, level: a.level === 'manage' && a.site < 4 ? 'edit' : a.level, judging: a.judging && a.site >= 4, heads: a.site >= 3 ? a.heads : [],
+})
 
 /** The firewall: the Prize Wing never reaches anything that belongs to Judgement, whatever else the person is. */
 const isWalledOff = (a: Access, department: Department) => a.department === 'prize' && department === 'judgement'
@@ -47,28 +63,31 @@ export const canManageDoc = (a: Access, d: Place & Pick<Doc, 'judging_only' | 'o
  * and only the President, the Vice Presidents and the super admins read them. Scores never belong here.
  */
 const RUBRICS: SectionKey[] = ['judging', 'points']
-export const canEditRubrics = (a: Access) => a.department === 'judgement' && a.post === 'head'
-export const canSeeRubrics = (a: Access) => canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin
+export const canEditRubrics = (a: Access) => a.site >= 4 && a.department === 'judgement' && a.post === 'head'
+export const canSeeRubrics = (a: Access) => a.site >= 4 && (canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin)
 
-/** The outside judges with their phone numbers. Whoever sees the rubrics keeps this list, but never the Prize Wing. */
+/** The outside judges with their phone numbers, and their marks. Whoever sees the rubrics keeps this list, but never the Prize Wing. */
 export const canKeepJudges = (a: Access) => a.department !== 'prize' && canSeeRubrics(a)
+/** Judgement locks a result, and one of these approves it. So no result goes out on the word of one person. */
+export const canApproveResult = (a: Access) => a.site >= 4 && a.department !== 'prize' && (a.post === 'president' || a.post === 'vp')
 
 /** Everyone on the team reads the other sections. The event's heads and the Events team write them. */
 export const canSeeSection = (a: Access, section: SectionKey) => !RUBRICS.includes(section) || canSeeRubrics(a)
 export const canEditSection = (a: Access, event_id: string, section: SectionKey) =>
-  RUBRICS.includes(section) ? canEditRubrics(a) : isFull(a) || runsTeam(a, 'events') || headsEvent(a, { department: 'events', event_id })
+  RUBRICS.includes(section) ? canEditRubrics(a) : isFull(a) || (a.site >= 3 && runsTeam(a, 'events')) || headsEvent(a, { department: 'events', event_id })
 
-export const canSetHeads = (a: Access) => isFull(a) || runsTeam(a, 'events')
+export const canSetHeads = (a: Access) => isFull(a) || (a.site >= 3 && runsTeam(a, 'events'))
 
 type Person = Pick<Crew, 'department' | 'post' | 'access' | 'judging'>
 /**
  * Heads look after their own assistants and members. Everyone else is up to people with "manage".
  * Someone with the judging switch can only be changed by someone who has it too: otherwise a manager could put
  * their own email on that person and walk in. The first one is set by a manager, while nobody has it (`first`).
+ * A super admin may too: somebody has to write down the first emails, and that person hands out the roles anyway.
  */
 export const canManageCrew = (a: Access, who: Person, first = false) => {
-  if (who.judging && !seesJudging(a) && !(first && isFull(a))) return false
-  return isFull(a) || (runsTeam(a, who.department) && (a.post === 'head' || a.post === 'vp') && who.access !== 'manage' && (who.post === 'assistant' || who.post === 'member'))
+  if (who.judging && !seesJudging(a) && !(isFull(a) && (first || a.superAdmin))) return false
+  return isFull(a) || (a.site >= 3 && runsTeam(a, who.department) && (a.post === 'head' || a.post === 'vp') && who.access !== 'manage' && (who.post === 'assistant' || who.post === 'member'))
 }
 
 /** The database refuses these too. */

@@ -10,14 +10,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')
 
-  // The second one: people taken off the allowed list get kicked out.
+  // The second one: people taken off the allowed list get kicked out. Only admins may read that list, so the server looks.
+  const admin = await createAdminClient()
   const [{ data: userData }, { data: allowedUsers, error }] = await Promise.all([
     db.from('users').select('full_name, email, user_roles(permissions_level)').eq('id', user.id).single(),
-    db.from('allowed_emails').select('id').eq('email', user.email).limit(1),
+    admin.from('allowed_emails').select('id').eq('email', user.email).limit(1),
   ])
 
   const roleLevel = (userData?.user_roles as any)?.permissions_level ?? 1
-  if (roleLevel < 3) redirect('/')
+  if (roleLevel < 2) redirect('/')
 
   if (!error && !allowedUsers?.length) redirect('/login?error=not_allowed')
 

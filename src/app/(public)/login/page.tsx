@@ -39,9 +39,10 @@ export default function LoginPage() {
     })
   }
 
+  // Back to this page: the middleware sends everyone on to the part of the site that is theirs.
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault()
-    attempt(() => createClient().auth.signIn(email, password), () => { window.location.href = '/dashboard' })
+    attempt(() => createClient().auth.signIn(email, password), () => { window.location.href = '/login' })
   }
 
   // Localhost only: walks around on sample data, never in the real database.

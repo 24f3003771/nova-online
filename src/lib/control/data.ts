@@ -2,7 +2,7 @@ import 'server-only'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { createAdminClient, createClient, isDemo } from '@/lib/neon/server'
-import { canEditSection, canKeepJudges, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeSection, canSeeTask, canWorkTask, isFull, seesJudging, type Access } from './access'
+import { canEditSection, canKeepJudges, canManageCrew, canManageDoc, canManageTask, canSeeDoc, canSeeSection, canSeeTask, canWorkTask, isFull, neededLevel, seesJudging, within, type Access } from './access'
 import { CHECKLIST_ORDER } from './checklist'
 import { seedDemo } from './demo'
 import { sectionOfTask, SECTIONS } from './document'
@@ -28,8 +28,8 @@ export type Loaded = { ok: true; control: Control } | { ok: false; reason: 'sign
 export const loadControl = cache(async (): Promise<Loaded> => {
   const { data: { user } } = await (await createClient()).auth.getUser()
   const demo = isDemo()
-  const level: number = demo ? (user?.role_id === 'role-super' ? 5 : 1) : user?.roleLevel ?? 0
-  if (!user || level < 3) return { ok: false, reason: 'signed-out' }
+  const level: number = demo ? (user?.role_id === 'role-super' ? 4 : 1) : user?.roleLevel ?? 0
+  if (!user || level < 2) return { ok: false, reason: 'signed-out' }
   if (demo) seedDemo()
 
   const db = await createAdminClient()
@@ -54,7 +54,10 @@ export const loadControl = cache(async (): Promise<Loaded> => {
   const superAdmin = !demo && level >= 5
   if (!me && !superAdmin) return { ok: false, reason: 'not-on-team' }
 
-  const access: Access = {
+  const heading = me ? (heads.data as EventHead[]).filter((h) => h.crew_id === me.id).map((h) => h.event_id) : []
+  const access = within({
+    // The demo looks at each person with the role they should have
+    site: demo && me ? neededLevel(me, heading.length > 0) : level,
     crewId: me?.id ?? null,
     name: me?.full_name ?? user.full_name,
     department: me?.department ?? null,
@@ -62,8 +65,8 @@ export const loadControl = cache(async (): Promise<Loaded> => {
     level: me?.access ?? 'view',
     judging: me?.judging ?? false,
     superAdmin,
-    heads: me ? (heads.data as EventHead[]).filter((h) => h.crew_id === me.id).map((h) => h.event_id) : [],
-  }
+    heads: heading,
+  })
   // In the order of the checklist, other tasks first.
   const step = (t: Task) => CHECKLIST_ORDER.indexOf(t.template_key ?? '')
   const sorted = kept(tasks.data as Task[]).sort((a, b) => step(a) - step(b) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id))

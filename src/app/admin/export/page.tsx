@@ -13,7 +13,7 @@ export default async function ExportPage() {
   const { data: userData } = await db
     .from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
   const level = (userData?.user_roles as any)?.permissions_level ?? 1
-  if (level < 4) redirect('/admin')
+  if (level < 4) redirect('/admin/control')
 
   return <ExportClient />
 }

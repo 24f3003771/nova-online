@@ -164,12 +164,12 @@ export const PROPOSALS: Plan[] = [
     entry: ['One member makes the team on the website and the others join it', 'A student can be in one team only'],
     limit: 'No limit for Round 1. Six teams in the final.',
     rounds: [
-      { name: 'Round 1: Deck', lines: ['Read the case and send a PDF deck of at most 8 slides', 'Teams are known only by an entry number (E01, E02 and so on). Do not write names in the deck', 'The event team checks only the format. The judges choose the final six'] },
+      { name: 'Round 1: Deck', lines: ['Read the case and send a PDF deck of at most 8 slides', 'Write the name of the team on the first slide', 'The event team checks only the format. The judges choose the final six'] },
       { name: 'Final: Presentation', lines: ['10 minutes to present and 8 minutes for questions', 'No new slides after the deadline', 'Every member must speak or answer at least once'] },
     ],
     winner: 'The highest average score from the judges in the final wins.',
     rules: ['Name the source of every number', 'AI tools may help with research and writing. The team must be able to explain every line', 'Do not contact the company directly', 'Do not share the case or the company’s data outside the competition', 'Late decks are not accepted', 'A company’s team may not help a participant'],
-    out: ['A copied deck', 'Made-up data', 'Sharing confidential material', 'Writing names in the deck after one reminder'],
+    out: ['A copied deck', 'Made-up data', 'Sharing confidential material'],
     scoring: { by: 'judges', need: 3, marks: [['Quality of the solution', 35], ['Understanding and analysis of the problem', 25], ['Can it really be done? Cost, time and risk', 20], ['Presentation', 10], ['Answers to questions', 10]] },
     needs: ['A laptop to present from', 'A working camera and microphone', 'PowerPoint, Google Slides or a similar tool'],
     trouble: 'The event team keeps every deck ready to share. A team that drops out may present last. If it cannot come back, it is scored on its deck.',
@@ -272,7 +272,7 @@ export function proposedSections(p: Plan): Record<SectionKey, string> {
     structure: `**Number of rounds:** ${p.rounds.length}\n\n${p.rounds.map((r) => `### ${r.name}\n\n${bullets(r.lines)}`).join('\n\n')}\n\n### Winner selection\n\n${p.winner}`,
     rules: `${p.rules.map((rule, i) => `${i + 1}. ${rule}`).join('\n')}\n\n**Disqualification criteria:**\n\n${bullets(p.out)}\n\n**Additional instructions:** Be respectful. Report a problem to the event heads on the same day. The decision of the ${judged ? 'judges' : 'organisers'} is final.`,
     judging: p.scoring.by === 'judges'
-      ? `${table([['Evaluation criteria', 'Marks'], ...p.scoring.marks, ['Total', p.scoring.marks.reduce((sum, [, marks]) => sum + marks, 0)]])}\n\n**Judging method:** Only external judges give marks. No student scores another student. Entries carry a number (E01, E02 and so on)${p.title === 'British Parliamentary Debate' ? ' on the score sheet' : ''}. Every judge fills a separate sheet, and the average is the final score. Sheets are locked before the results are added up.\n\n**Tie-breaking criteria:** The higher mark in “${p.scoring.marks[0][0]}”, the heaviest criterion, wins. If that is also equal, the win is shared and both get the position.`
+      ? `${table([['Evaluation criteria', 'Marks'], ...p.scoring.marks, ['Total', p.scoring.marks.reduce((sum, [, marks]) => sum + marks, 0)]])}\n\n**Judging method:** Only external judges give marks. No student scores another student. Judges see the name of the team and an entry number (E01, E02 and so on). A judge who knows a team says so, and does not mark it. Every judge fills a separate sheet, and the average is the final score. Sheets are locked before the results are added up.\n\n**Tie-breaking criteria:** The higher mark in “${p.scoring.marks[0][0]}”, the heaviest criterion, wins. If that is also equal, the win is shared and both get the position.`
       : `${table([['What counts', 'How'], ...p.scoring.rows])}\n\n**Judging method:** The score decides. There are no judges’ marks. Two people check the final score sheet before it is locked.\n\n**Tie-breaking criteria:** The higher ${p.scoring.decider} wins. If that is also equal, the win is shared and both get the position.`,
     points: `**Winner selection:** ${p.winner}\n\n${table([['Position', 'Points'], ['Winner', p.points[0]], ['Runner-up', p.points[1]], ['Second runner-up', p.points[2]]])}\n\nResults are announced only after the final approval.`,
     online: `**Platform:** ${p.venue}\n\n**Technical requirements:**\n\n${bullets(p.needs)}\n\n**Communication channel:** TBD (an event group or a Teams channel)\n\n**Technical difficulties:** ${p.trouble}`,

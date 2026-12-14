@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: Params) {
   const me = await getMe().catch(() => null)
   if (!me) return refuse('Please log in again', 401)
   if (!BUCKETS.includes(params.bucket)) return refuse('Not found', 404)
-  if (me.roleLevel < 3) return refuse('You are not allowed to do that', 403)
+  if (me.roleLevel < 4) return refuse('You are not allowed to do that', 403)
   const file = (await request.formData().catch(() => null))?.get('file')
   if (!(file instanceof File)) return refuse('Choose an image first', 400)
   const message = await saveFile(params.bucket, params.path.join('/'), file)

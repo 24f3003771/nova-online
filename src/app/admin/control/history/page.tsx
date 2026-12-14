@@ -4,12 +4,12 @@ import { historyFor, loadControl } from '@/lib/control/data'
 import { DEPARTMENTS, JUDGE_STATUS, LEVELS, POSTS, STATUSES } from '@/lib/control/types'
 import { formatIST } from '@/lib/utils/dateUtils'
 
-const KIND = { crew: 'Person', event_heads: 'Event head', tasks: 'Task', documents: 'Document', event_sections: 'Event documentation', judges: 'Judge' }
+const KIND = { crew: 'Person', event_heads: 'Event head', tasks: 'Task', documents: 'Document', event_sections: 'Event documentation', judges: 'Judge', judging_rounds: 'Marking' }
 const FIELD: Record<string, string> = {
   full_name: 'name', department: 'team', post: 'role', access: 'permission', judging: 'sees judging', event_id: 'event', crew_id: 'head',
   owner_id: 'owner', details: 'notes', url: 'link', judging_only: 'judging only',
 }
-const WORDS: Record<string, string> = { ...DEPARTMENTS, ...LEVELS, ...POSTS, ...STATUSES, ...JUDGE_STATUS, empty: 'Empty', draft: 'Draft', ready: 'Ready' }
+const WORDS: Record<string, string> = { ...DEPARTMENTS, ...LEVELS, ...POSTS, ...STATUSES, ...JUDGE_STATUS, open: 'Open', locked: 'Locked', approved: 'Approved', empty: 'Empty', draft: 'Draft', ready: 'Ready' }
 
 export default async function HistoryPage() {
   const loaded = await loadControl()

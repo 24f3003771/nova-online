@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { removeJudge, saveJudge, setJudgesNeeded, type JudgeForm } from '@/actions/control'
@@ -9,6 +10,9 @@ import { Modal } from '@/components/ui/Modal'
 import { JUDGE_STATUS, type Judge, type JudgeStatus } from '@/lib/control/types'
 
 const BADGE: Record<JudgeStatus, string> = { ask: 'badge-rejected', asked: 'badge-pending', confirmed: 'badge-approved', declined: 'badge-rejected' }
+
+/** Judged in one round, where the average of the judges decides. The others follow once their rounds are settled. */
+const marking = ['Hackathon']
 
 /** Who judges what, how to reach them, and whether they have said yes. */
 export function JudgeSheet({ judges, events }: { judges: Judge[]; events: { id: string; title: string; needed: number }[] }) {
@@ -45,6 +49,7 @@ export function JudgeSheet({ judges, events }: { judges: Judge[]; events: { id: 
               </label>
               <Button size="sm" variant="outline" className="min-h-[44px]" icon={<Plus size={14} />} aria-label={`Add a judge for ${event.title}`}
                 onClick={() => open({ event_id: event.id, full_name: '', about: '', email: '', phone: '', status: 'ask' })}>Add judge</Button>
+              {marking.includes(event.title) && <Link href={`/admin/control/rubrics/${event.id}`} className="inline-flex min-h-[44px] items-center rounded-full bg-nova-primary px-4 text-sm font-bold text-white hover:bg-nova-primary-light">Links and marks</Link>}
             </div>
             {of(event.id).length === 0 ? <p className="mt-1 text-sm text-nova-text-dim">No judges added yet.</p> : (
               <ul className="mt-2 divide-y divide-nova-ink/10">

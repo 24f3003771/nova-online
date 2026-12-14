@@ -52,7 +52,7 @@ export function TeamList({ crew, departments, posts, levels, mayGiveJudging }: {
                         {person.login && <p className="text-sm text-nova-warning">{person.login}</p>}
                       </div>
                       {person.canManage && <Button variant="ghost" size="sm" className="min-h-[44px]" icon={<Pencil size={14} />} aria-label={`Edit ${person.full_name}`}
-                        onClick={() => open({ id: person.id, version: person.version, full_name: person.full_name, email: person.email ?? '', batch: person.batch ?? '', department: person.department, post: person.post, access: person.access, judging: person.judging })} />}
+                        onClick={() => open({ id: person.id, version: person.version, full_name: person.full_name, email: person.email ?? '', batch: person.batch ?? '', department: person.department, post: person.post, access: person.access, judging: person.judging })}>Edit</Button>}
                     </li>
                   ))}
                 </ul>

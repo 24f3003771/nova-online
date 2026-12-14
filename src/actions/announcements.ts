@@ -10,7 +10,7 @@ export async function createAnnouncement(formData: FormData) {
 
   const { data: userData } = await db.from('users').select('*, user_roles(permissions_level)').eq('id', user.id).single()
   const roleLevel = (userData?.user_roles as any)?.permissions_level || 0
-  if (roleLevel < 3) throw new Error('Forbidden')
+  if (roleLevel < 4) throw new Error('Forbidden')
 
   const title = formData.get('title') as string
   const body = formData.get('body') as string
@@ -48,7 +48,7 @@ export async function updateAnnouncement(id: string, formData: FormData) {
 
   const { data: userData } = await db.from('users').select('*, user_roles(permissions_level)').eq('id', user.id).single()
   const roleLevel = (userData?.user_roles as any)?.permissions_level || 0
-  if (roleLevel < 3) throw new Error('Forbidden')
+  if (roleLevel < 4) throw new Error('Forbidden')
 
   const title = formData.get('title') as string
   const body = formData.get('body') as string
@@ -87,7 +87,7 @@ export async function deleteAnnouncement(id: string) {
 
   const { data: userData } = await db.from('users').select('*, user_roles(permissions_level)').eq('id', user.id).single()
   const roleLevel = (userData?.user_roles as any)?.permissions_level || 0
-  if (roleLevel < 3) throw new Error('Forbidden')
+  if (roleLevel < 4) throw new Error('Forbidden')
 
   const { error } = await db.from('announcements').delete().eq('id', id)
   if (error) throw new Error(error.message)

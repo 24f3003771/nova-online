@@ -1,5 +1,6 @@
 import { createAdminClient, createClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
+import { adminOnly } from '@/lib/adminOnly'
 import type { Metadata } from 'next'
 import AllowedEmailsClient from './AllowedEmailsClient'
 import { AllowedListSwitch } from './AllowedListSwitch'
@@ -7,6 +8,7 @@ import { AllowedListSwitch } from './AllowedListSwitch'
 export const metadata: Metadata = { title: 'Allowed emails | Admin Dashboard' }
 
 export default async function AllowedEmailsPage() {
+  await adminOnly()
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')
