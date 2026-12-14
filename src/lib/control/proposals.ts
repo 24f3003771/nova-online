@@ -229,28 +229,28 @@ export const PROPOSALS: Plan[] = [
     notes: ['One event head also leads Judgement. Someone else should handle the score sheet of this event, so that nobody can question it.', 'Nobody may promise investment on behalf of the fest.'],
   },
   {
-    title: 'Hackathon', category: 'Technology', team: [2, 4], date: '2026-12-26', endDate: '2026-12-27', start: '18:00', end: '18:00', venue: 'MS Teams', points: [150, 100, 50],
-    about: '24 hours to build something useful with AI. The theme is shown at the start. Beginners are welcome, and no-code tools are allowed.',
+    title: 'Hackathon', category: 'Technology', team: [2, 4], zoneTeams: 1, closes: 25, date: '2026-12-26', endDate: '2026-12-28', start: '18:00', end: '12:30', venue: 'MS Teams', points: [150, 100, 50],
+    about: 'One team from each zone, five problem statements and 24 hours. Choose one problem, build something useful with AI, then show it live to the judges. Beginners are welcome, and no-code tools are allowed.',
     tagline: '24 hours, one AI idea and a lot of chai.',
     objective: 'Let students build a working AI solution to a real problem in one day.',
     skills: 'Problem solving, building with AI, teamwork and clear thinking',
-    when: ['26 December, 6:00 PM: Opening and theme', '26 December, 9:00 PM: Teams send their idea in two lines', '27 December, 11:00 AM: Help desk', '27 December, 6:00 PM: Submissions close', '28 December: Judges score the projects'],
-    entry: ['One member makes the team on the website and the others join it', 'A student can be in one team only'],
-    limit: '30 teams',
+    when: ['25 December, 11:59 PM: Registration closes', '26 December, 6:00 PM: Opening. All five problem statements are released together', '26 December, 9:00 PM: Each team says which problem it has chosen', '27 December, 11:00 AM: Help desk', '27 December, 6:00 PM: Submissions close', '27 December, night: Links are checked and sent to the judges', '28 December, 11:00 AM to 12:30 PM: Live final'],
+    entry: ['One member makes the team on the website and the others join it', 'Everyone in the team must be from the same zone', 'The first complete team of each zone plays. Later teams are on the waiting list and move up if it leaves, so a zone should agree on its team before registering'],
+    limit: '8 teams: one from each zone',
     rounds: [
-      { name: 'Build', lines: ['Build a working project on the theme in 24 hours', 'Any language, AI model or no-code tool is fine', 'Use free tools. Nobody needs to pay for anything'] },
-      { name: 'Submit', lines: ['Send the project link, the code or the no-code project, and a demo video of at most 3 minutes', 'Add a short note: the problem, how AI is used, and what was built before the event'] },
-      { name: 'Judging', lines: ['The event team checks that the links open', 'The judges score from the project, the code and the video. There is no live final'] },
+      { name: 'Build', lines: ['Choose one of the five problem statements by 9:00 PM on 26 December. The choice cannot be changed after that', 'More than one zone may choose the same problem', 'Build a working project in 24 hours', 'Any language, AI model or no-code tool is fine', 'Use free tools. Nobody needs to pay for anything'] },
+      { name: 'Submit', lines: ['One submission from each zone, by 6:00 PM on 27 December', 'Send the project link, the code or the no-code project, and a demo video of at most 3 minutes', 'Add a short note: the problem chosen, how AI is used, and which tools were used'] },
+      { name: 'Live final', lines: ['The order is drawn by lot', 'Each team gets 5 minutes to show the project and 3 minutes for questions from the judges', 'Show the version that was submitted. If the live demo fails, the submitted video is played'] },
     ],
-    winner: 'The highest average score from the judges wins.',
-    rules: ['Building starts only after the theme is shown', 'AI must do a real job in the project', 'AI coding tools are allowed. Say which ones were used', 'Open source code and templates are allowed if they are named', 'Do not use anyone’s private data', 'Never put passwords or API keys in the code', 'No changes after 6:00 PM on 27 December'],
+    winner: 'The highest average score from the judges in the live final wins.',
+    rules: ['Building starts only after the problem statements are released', 'AI must do a real job in the project', 'AI coding tools are allowed. Say which ones were used', 'Open source code and templates are allowed if they are named', 'Do not use anyone’s private data', 'Never put passwords or API keys in the code', 'No changes after 6:00 PM on 27 December'],
     out: ['A project built before the event', 'Copied work shown as your own', 'A demo video that shows something the project cannot do'],
-    scoring: { by: 'judges', need: 3, marks: [['Does it work, and how well is it built?', 30], ['Use of AI', 25], ['Usefulness for a real problem', 20], ['New idea', 15], ['Demo and explanation', 10]] },
-    needs: ['A laptop', 'Stable internet', 'A GitHub account or a no-code tool account'],
+    scoring: { by: 'judges', need: 3, marks: [['Does it work, and how well is it built?', 30], ['Use of AI', 25], ['Usefulness for the chosen problem', 20], ['New idea', 15], ['Demo and answers to the judges', 10]] },
+    needs: ['A laptop', 'Stable internet', 'A GitHub account or a no-code tool account', 'A working microphone and screen sharing for the live final'],
     trouble: 'Upload early. If the submission form fails for everyone, the deadline moves for everyone.',
-    resources: [['External judges', 'At least three with a technical background', 'TBD'], ['Theme', 'Kept secret until the start', 'TBD'], ['Help desk', 'People who can answer questions over the 24 hours', 'TBD'], ['Submission form', 'Collect links and videos', 'TBD']],
-    open: ['Theme: TBD', 'Names of the external judges: TBD', 'Who sits at the help desk at night: TBD'],
-    notes: ['Nobody has to stay awake for 24 hours. Teams should plan their sleep.', 'It overlaps with Reverse Feud and Ad War on 27 December, so hackathon teams may have to choose.'],
+    resources: [['External judges', 'Three with a technical background, free on 28 December from 11:00 AM to 12:30 PM', 'TBD'], ['Five problem statements', 'About equally hard, and kept secret until the start', 'TBD'], ['Help desk', 'People who can answer questions over the 24 hours', 'TBD'], ['Submission form', 'Collect links and videos', 'TBD'], ['Timekeeper', 'Keep each team to 5 and 3 minutes in the final', 'TBD']],
+    open: ['The five problem statements: TBD', 'Names of the external judges: TBD', 'Second event head: TBD', 'Who sits at the help desk at night: TBD', 'Check that the final does not clash with the classes of Batch 1 and Batch 3: TBD'],
+    notes: ['Nobody has to stay awake for 24 hours. Teams should plan their sleep.', 'Building overlaps with Reverse Feud and Ad War on 27 December, and the final with Esports and Big Bull trading on 28 December.'],
   },
 ]
 
@@ -260,7 +260,7 @@ const clock = (time: string) => { const [h, m] = time.split(':').map(Number); re
 const day = (date: string) => `${Number(date.slice(8))} December 2026`
 const size = (team?: [number, number]) => (!team ? 'Individual' : team[0] === team[1] ? `Teams of ${team[0]}` : `Teams of ${team[0]} to ${team[1]}`)
 
-const HOURS: Record<string, string> = { 'Big Bull': 'Two market days, 6 hours 15 minutes each', Hackathon: '24 hours' }
+const HOURS: Record<string, string> = { 'Big Bull': 'Two market days, 6 hours 15 minutes each', Hackathon: '24 hours to build, then a live final of 90 minutes' }
 const duration = (p: Plan) => {
   const mins = [p.start, p.end].map((t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)))
   const total = mins[1] - mins[0]

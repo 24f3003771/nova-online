@@ -543,7 +543,7 @@ export function EventsClient({
 
         {event.teams_per_zone && (
           <p className="rounded-md bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-900">
-            Everyone in your team must be from {myZone ? zoneName(myZone) : 'the same zone'}. The first {event.teams_per_zone} complete teams of each zone play, and later teams go on the waiting list.
+            Everyone in your team must be from {myZone ? zoneName(myZone) : 'the same zone'}. {firstTeams(event.teams_per_zone)} of each zone {event.teams_per_zone === 1 ? 'plays' : 'play'}, and later teams go on the waiting list.
             {!myZone && <> <Link href="/profile" className="underline underline-offset-4">Choose your zone on your profile</Link> first.</>}
           </p>
         )}
@@ -666,9 +666,11 @@ export function EventsClient({
 
 const tabStyle = (on: boolean) => `min-h-[44px] whitespace-nowrap rounded-full px-6 font-bold transition-all ${on ? 'bg-nova-primary text-white' : 'hover:text-nova-primary'}`
 
+const firstTeams = (perZone: number) => (perZone === 1 ? 'The first complete team' : `The first ${perZone} complete teams`)
+
 function placeText({ zone, state }: ZonePlace, perZone: number) {
-  if (state === 'short') return `Add more members to complete your team. The first ${perZone} complete teams of ${zoneName(zone)} play.`
-  if (state === 'waiting') return `Your team is on the waiting list, because ${zoneName(zone)} already has ${perZone} complete teams. You move up if one of them leaves.`
+  if (state === 'short') return `Add more members to complete your team. ${firstTeams(perZone)} of ${zoneName(zone)} ${perZone === 1 ? 'plays' : 'play'}.`
+  if (state === 'waiting') return `Your team is on the waiting list, because ${zoneName(zone)} already has ${perZone === 1 ? 'a complete team' : `${perZone} complete teams`}. You move up if ${perZone === 1 ? 'it' : 'one of them'} leaves.`
   return `Your team has a place. You are playing for ${zoneName(zone)}.`
 }
 
