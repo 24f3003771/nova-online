@@ -2,7 +2,7 @@ import type { SectionKey } from './document'
 
 /**
  * A first version of the documentation and the timeline of the nine events, for the event heads to correct.
- * Agreed by the team: the formats, the points, the tie rule, the Big Bull days, the 24 hour AI hackathon and the three
+ * Agreed by the team: the formats, the points, the tie rule, the Big Bull days, app and zone teams, the 24 hour AI hackathon and the three
  * games. Everything else (times, team sizes, marks, limits) is a proposal. TBD marks what nobody has decided yet.
  */
 
@@ -13,6 +13,10 @@ type Plan = {
   category: 'Business' | 'Creative and Speaking' | 'Games' | 'Technology'
   /** No size means people take part alone. */
   team?: [number, number]
+  /** Every team comes from one zone, and this many of them play for it. */
+  zoneTeams?: number
+  /** The last day to register in December, when it is not the usual one. */
+  closes?: number
   date: string; endDate?: string; start: string; end: string
   venue: string
   points: [number, number, number]
@@ -34,8 +38,7 @@ type Plan = {
   notes: string[]
 }
 
-const CLOSES = '23 December 2026, 11:59 PM'
-export const PROPOSED_DEADLINE = '2026-12-23T23:59:00+05:30'
+const LAST_DAY = 23
 
 export const PROPOSALS: Plan[] = [
   {
@@ -62,26 +65,27 @@ export const PROPOSALS: Plan[] = [
     notes: ['If fewer than eight teams register, run one round and then the final.'],
   },
   {
-    title: 'Big Bull', category: 'Business', date: '2026-12-28', endDate: '2026-12-29', start: '09:15', end: '15:30', venue: 'Virtual trading app', points: [100, 60, 40],
-    about: 'Trade with pretend money on real market prices for two days. The highest portfolio value when the market closes on 29 December wins. No real money is used.',
+    title: 'Big Bull', category: 'Business', team: [2, 3], zoneTeams: 2, closes: 25, date: '2026-12-28', endDate: '2026-12-29', start: '09:15', end: '15:30', venue: 'Virtual Trading App 2.0', points: [100, 60, 40],
+    about: 'Make a team of 2 or 3 from your zone and trade with pretend money on real market prices for two days. The better portfolio of each zone counts, and the best three of those win. No real money is used.',
     tagline: 'Pretend money, real market, sweaty palms.',
     objective: 'Let students practise investing decisions on live prices without any risk.',
-    skills: 'Market sense, risk control and decision making',
-    when: ['27 December, evening: Short briefing on the app', '28 December, 9:15 AM: Trading starts', '28 December, 3:30 PM: Market closes for the day', '29 December, 9:15 AM to 3:30 PM: Second trading day', '29 December, after 3:30 PM: Portfolios are checked'],
-    entry: ['Register alone on the website', 'Make an account on the chosen app and share the username before the briefing', 'One account for each person'],
-    limit: 'No limit, unless the chosen app has one',
+    skills: 'Market sense, risk control, teamwork and decision making',
+    when: ['25 December, 11:59 PM: Registration closes', '27 December, evening: Short briefing on the app', '28 December, 9:15 AM: Trading starts', '28 December, 3:30 PM: Market closes for the day', '28 December, 5:30 PM: Day 1 screenshots are due', '29 December, 9:15 AM to 3:30 PM: Second trading day', '29 December, 5:30 PM: Day 2 screenshots are due', '29 December, after 5:30 PM: Portfolios are checked'],
+    entry: ['One member makes the team on the website and the others join it', 'Everyone in the team must be from the same zone', 'The first two complete teams of each zone play. Later teams are on the waiting list and move up if a team leaves', 'Choose one phone for the team and install the app on it before the briefing'],
+    limit: '16 teams: two from each of the eight zones',
     rounds: [
-      { name: 'Trading', lines: ['Everyone starts with the same virtual amount', 'Only shares listed on the NSE. No futures, options or intraday leverage', 'Make at least 5 trades over the two days', 'No more than 30% of the starting amount in one share at the time of buying'] },
-      { name: 'Checking', lines: ['The top 10 portfolios are checked against the trade history in the app', 'Everyone sends a screenshot of the final portfolio by 5:30 PM on 29 December'] },
+      { name: 'Trading', lines: ['Each team trades from one phone and one account', 'Every team uses the free version and starts with the same virtual amount', 'Only shares listed on the NSE. No futures, options, MCX or intraday leverage', 'Make at least 5 trades over the two days', 'No more than 30% of the starting amount in one share at the time of buying'] },
+      { name: 'Screenshots', lines: ['Send screenshots through the Microsoft Form by 5:30 PM on both days', 'The date and time of every purchase must be visible', 'Show the full portfolio and the virtual cash that is left'] },
+      { name: 'Checking', lines: ['Two people match the screenshots with the rules', 'The better portfolio of the two teams of a zone counts for that zone', 'The eight zone portfolios are ranked'] },
     ],
-    winner: 'The highest total value (shares held plus virtual cash) at 3:30 PM on 29 December wins. Open holdings count at the closing price.',
-    rules: ['This is practice with virtual money. Nobody may be asked to pay, deposit or invest real money', 'One person, one account', 'Trades placed before 9:15 AM on 28 December or after 3:30 PM on 29 December do not count', 'Accounts may not be shared, sold or reset', 'You may read any public news. Do not give others paid tips or buy or sell recommendations'],
-    out: ['More than one account', 'Resetting the portfolio after trading starts', 'Edited screenshots', 'Breaking the limits on shares or trades after one warning'],
-    scoring: { by: 'score', rows: [['Total portfolio value at the close on 29 December', 'Decides the rank'], ['At least 5 trades', 'Must be met to be ranked'], ['30% limit in one share', 'Must be met to be ranked']], decider: 'portfolio value' },
-    needs: ['Phone or laptop that runs the chosen app', 'Internet during market hours'],
-    trouble: 'If the app stops working for everyone for more than 30 minutes, the organisers decide one common step for all. A problem on one person’s phone does not change the result.',
-    resources: [['Virtual trading app', 'Same starting amount, live prices and a trade history that can be checked', 'TBD'], ['Username list', 'Match each account with a registered student', 'TBD'], ['Two people for checking', 'Check the top portfolios', 'TBD']],
-    open: ['Which virtual trading app to use: TBD', 'Starting amount: TBD (₹10,00,000 is a common choice)', 'Confirm on the NSE holiday list that both days are trading days: TBD'],
+    winner: 'The total value is shares held plus virtual cash at 3:30 PM on 29 December. Open holdings count at the closing price. The better team of each zone counts, and the three highest of these eight win, so a zone can win only one position.',
+    rules: ['This is practice with virtual money. Nobody may be asked to pay, deposit or invest real money', 'Only the free version of the app. Pro is not allowed, because it adds virtual money and a higher trading limit', 'One team, one phone, one account', 'Trades placed before 9:15 AM on 28 December or after 3:30 PM on 29 December do not count', 'Do not uninstall, update or reset the app during the event. The free version has no backup', 'A purchase without a visible date and time does not count', 'You may read any public news. Do not give others paid tips or buy or sell recommendations'],
+    out: ['Using the Pro version', 'More than one account', 'Resetting the portfolio after trading starts', 'Edited screenshots', 'Breaking the limits on shares or trades after one warning'],
+    scoring: { by: 'score', rows: [['Total portfolio value at the close on 29 December', 'Decides the rank'], ['Better team of each zone', 'Only this one is ranked'], ['At least 5 trades', 'Must be met to be ranked'], ['30% limit in one share', 'Must be met to be ranked'], ['Screenshots with purchase date and time', 'Must be sent to be ranked']], decider: 'portfolio value' },
+    needs: ['One phone for the team with the free version of Virtual Trading App 2.0 by KavKrish Apps', 'Internet during market hours'],
+    trouble: 'If the app stops working for everyone for more than 30 minutes, the organisers decide one common step for all. A problem on one team’s phone does not change the result.',
+    resources: [['Virtual Trading App 2.0', 'Free version, with live prices and a trade history', 'Free on the Play Store'], ['Microsoft Form', 'Collect the screenshots of each team', 'Link: TBD'], ['Two people for checking', 'Match the screenshots with the rules', 'TBD']],
+    open: ['Starting amount: check what the free version gives: TBD', 'Check that the app shows the date and time of each purchase: TBD', 'Check that the app works the same on iPhone: TBD', 'Microsoft Form link: TBD', 'Confirm on the NSE holiday list that both days are trading days: TBD'],
     notes: ['26 and 27 December are a Saturday and a Sunday, when the market is closed.', 'The market closes at 3:30 PM, so trading ends before the Batch 2 classes on both days.'],
   },
   {
@@ -268,7 +272,7 @@ export function proposedSections(p: Plan): Record<SectionKey, string> {
   return {
     overview: `**Tagline:** ${p.tagline}\n\n**Description:** ${p.about}\n\n**Objective:** ${p.objective}\n\n**Event type:** ${size(p.team)}\n\n**Skills tested:** ${p.skills}`,
     schedule: `- **Date:** ${day(p.date)}${p.endDate ? ` to ${day(p.endDate)}` : ''}\n- **Time:** ${clock(p.start)} to ${clock(p.end)} IST\n- **Duration:** ${duration(p)}\n- **Mode:** Online\n- **Platform:** ${p.venue}\n\n### Plan\n\n${bullets(p.when)}`,
-    participation: `**Eligibility:** BBA DBE students of IIM Bangalore who are registered on the Nova website with their IIMB email\n\n**Team composition:** ${size(p.team)}. ${p.team ? 'Members can be from any batch and any zone.' : 'Any batch and any zone.'}\n\n**Maximum participants:** ${p.limit}\n\n**Registration closes:** ${CLOSES}\n\n**Registration process:**\n\n${bullets(p.entry)}`,
+    participation: `**Eligibility:** BBA DBE students of IIM Bangalore who are registered on the Nova website with their IIMB email\n\n**Team composition:** ${size(p.team)}. ${p.zoneTeams ? 'Everyone in a team is from the same zone. Any batch.' : p.team ? 'Members can be from any batch and any zone.' : 'Any batch and any zone.'}\n\n**Maximum participants:** ${p.limit}\n\n**Registration closes:** ${p.closes ?? LAST_DAY} December 2026, 11:59 PM\n\n**Registration process:**\n\n${bullets(p.entry)}`,
     structure: `**Number of rounds:** ${p.rounds.length}\n\n${p.rounds.map((r) => `### ${r.name}\n\n${bullets(r.lines)}`).join('\n\n')}\n\n### Winner selection\n\n${p.winner}`,
     rules: `${p.rules.map((rule, i) => `${i + 1}. ${rule}`).join('\n')}\n\n**Disqualification criteria:**\n\n${bullets(p.out)}\n\n**Additional instructions:** Be respectful. Report a problem to the event heads on the same day. The decision of the ${judged ? 'judges' : 'organisers'} is final.`,
     judging: p.scoring.by === 'judges'
@@ -283,6 +287,6 @@ export function proposedSections(p: Plan): Record<SectionKey, string> {
 
 /** The same plan as columns of the events table. The category is looked up by its name. */
 export const proposedEvent = (p: Plan) => ({
-  description: p.about, participation_type: p.team ? 'team' : 'individual', team_size_min: p.team?.[0] ?? null, team_size_max: p.team?.[1] ?? null,
-  event_date: p.date, end_date: p.endDate ?? null, start_time: p.start, end_time: p.end, deadline: PROPOSED_DEADLINE, venue: p.venue, rank_points: [...p.points], judges_needed: p.scoring.by === 'judges' ? p.scoring.need : 0,
+  description: p.about, participation_type: p.team ? 'team' : 'individual', team_size_min: p.team?.[0] ?? null, team_size_max: p.team?.[1] ?? null, teams_per_zone: p.zoneTeams ?? null,
+  event_date: p.date, end_date: p.endDate ?? null, start_time: p.start, end_time: p.end, deadline: `2026-12-${p.closes ?? LAST_DAY}T23:59:00+05:30`, venue: p.venue, rank_points: [...p.points], judges_needed: p.scoring.by === 'judges' ? p.scoring.need : 0,
 })

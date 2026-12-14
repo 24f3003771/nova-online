@@ -92,6 +92,8 @@ export interface Database {
           participation_type: ParticipationType
           team_size_min: number | null
           team_size_max: number | null
+          /** Set when every team comes from one zone: how many of them play for each zone. */
+          teams_per_zone: number | null
           rulebook_url: string | null
           organizer_name: string | null
           organizer_contact: string | null
@@ -118,6 +120,7 @@ export interface Database {
           participation_type?: ParticipationType
           team_size_min?: number | null
           team_size_max?: number | null
+          teams_per_zone?: number | null
           rulebook_url?: string | null
           organizer_name?: string | null
           organizer_contact?: string | null
@@ -142,6 +145,7 @@ export interface Database {
           participation_type?: ParticipationType
           team_size_min?: number | null
           team_size_max?: number | null
+          teams_per_zone?: number | null
           rulebook_url?: string | null
           organizer_name?: string | null
           organizer_contact?: string | null

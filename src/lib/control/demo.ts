@@ -38,7 +38,7 @@ const EVENTS: { id: string; title: string; judged: boolean; heads: string[] }[] 
   { id: 'case', title: 'Case Competition', judged: true, heads: ['anmol', 'udit'] },
   { id: 'esports', title: 'Esports', judged: false, heads: [] },
   { id: 'venture-vault', title: 'Venture Vault', judged: true, heads: ['satwik', 'pranav'] },
-  { id: 'hackathon', title: 'Hackathon', judged: true, heads: ['madhwendra', 'anmol'] },
+  { id: 'hackathon', title: 'Hackathon', judged: true, heads: ['madhwendra'] },
 ]
 
 const planOf = (title: string) => PROPOSALS.find((plan) => plan.title === title)!

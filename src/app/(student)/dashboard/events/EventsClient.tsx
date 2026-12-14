@@ -21,6 +21,7 @@ import {
 } from '@/actions/teamRequests'
 import type { EventRow } from '@/lib/neon/types'
 import type { Win } from '@/lib/leaderboard'
+import type { ZonePlace } from '@/lib/zonePlaces'
 import { rankName, sum } from '@/lib/ranks'
 import { zoneName } from '@/lib/zones'
 
@@ -34,6 +35,9 @@ interface EventsClientProps {
   wins: Win[]
   /** Event id → the rank this student, or their team, took */
   myRanks: Record<string, number>
+  /** Team id → its place, in events that take a fixed number of teams from each zone */
+  places: Record<string, ZonePlace>
+  myZone: string
   userId: string
 }
 
@@ -49,7 +53,7 @@ function isDeadlinePassed(deadline: string | null): boolean {
 // ── Main EventsClient ─────────────────────────────────────────────────────────
 export function EventsClient({
   events, registeredEventIds,
-  requestStatusByTeam, requestStatusByEvent, registrations, wins, myRanks, userId
+  requestStatusByTeam, requestStatusByEvent, registrations, wins, myRanks, places, myZone, userId
 }: EventsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -225,7 +229,7 @@ export function EventsClient({
       }
 
       const { error: memberErr } = await db.from('team_members').insert({ team_id: team.id, user_id: userId })
-      if (memberErr && !memberErr.message.includes('duplicate')) { setActionError('Failed to join team'); return }
+      if (memberErr && !memberErr.message.includes('duplicate')) { setActionError(memberErr.code === 'P0001' ? memberErr.message : 'Failed to join team'); return }
       
       const { error: regErr } = await db.from('registrations').insert({ user_id: userId, event_id: eventId, team_id: team.id })
       if (regErr && !regErr.message.includes('duplicate')) { setActionError(regErr.message); return }
@@ -455,6 +459,7 @@ export function EventsClient({
                 </li>
               ))}
             </ul>
+            {places[team.id] && <p className="mt-4 rounded-md bg-nova-bg px-4 py-3 text-sm font-semibold">{placeText(places[team.id], event.teams_per_zone)}</p>}
             {!team.is_open && <p className="mt-3 text-sm text-nova-muted">The team is closed, so nobody new can join.</p>}
 
             {isLeader && !closed && (
@@ -503,6 +508,8 @@ export function EventsClient({
     const closed = isDeadlinePassed(event.deadline)
     const pendingRequest = requestStatusByEvent[event.id]
     const waiting = pendingRequest?.status === 'pending'
+    /** Where a team comes from one zone, only the teams of your own zone are of use */
+    const near = (team: any) => !places[team.id] || places[team.id].zone === myZone
 
     const consent = (
       <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
@@ -533,6 +540,13 @@ export function EventsClient({
         </div>
 
         {event.description && <p className="whitespace-pre-line leading-relaxed">{event.description}</p>}
+
+        {event.teams_per_zone && (
+          <p className="rounded-md bg-amber-100 px-4 py-3 text-sm font-semibold text-amber-900">
+            Everyone in your team must be from {myZone ? zoneName(myZone) : 'the same zone'}. The first {event.teams_per_zone} complete teams of each zone play, and later teams go on the waiting list.
+            {!myZone && <> <Link href="/profile" className="underline underline-offset-4">Choose your zone on your profile</Link> first.</>}
+          </p>
+        )}
 
         {event.rank_points?.length > 0 && (
           <section aria-label="Points for your zone" className="rounded-md bg-nova-bg p-5">
@@ -618,9 +632,9 @@ export function EventsClient({
                   <div>
                     <h3 className="font-bold">Open teams</h3>
                     {loadingTeams ? <p className="mt-2 text-sm text-nova-muted">Loading teams</p> :
-                      browseTeams.length === 0 ? <p className="mt-2 text-sm text-nova-muted">No open teams yet. Create one and be first.</p> : (
+                      browseTeams.filter(near).length === 0 ? <p className="mt-2 text-sm text-nova-muted">No open teams yet. Create one and be first.</p> : (
                         <ul className="mt-1 max-h-60 divide-y divide-nova-ink/10 overflow-y-auto">
-                          {browseTeams.map(team => {
+                          {browseTeams.filter(near).map(team => {
                             const reqStatus = requestStatusByTeam[team.id]
                             const count = team.team_members?.[0]?.count || 0
                             const isFull = event.team_size_max && count >= event.team_size_max
@@ -651,6 +665,12 @@ export function EventsClient({
 }
 
 const tabStyle = (on: boolean) => `min-h-[44px] whitespace-nowrap rounded-full px-6 font-bold transition-all ${on ? 'bg-nova-primary text-white' : 'hover:text-nova-primary'}`
+
+function placeText({ zone, state }: ZonePlace, perZone: number) {
+  if (state === 'short') return `Add more members to complete your team. The first ${perZone} complete teams of ${zoneName(zone)} play.`
+  if (state === 'waiting') return `Your team is on the waiting list, because ${zoneName(zone)} already has ${perZone} complete teams. You move up if one of them leaves.`
+  return `Your team has a place. You are playing for ${zoneName(zone)}.`
+}
 
 function entry(event: Pick<EventRow, 'participation_type' | 'team_size_min' | 'team_size_max'>) {
   if (event.participation_type !== 'team') return 'Individual'

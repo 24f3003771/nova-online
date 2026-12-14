@@ -23,7 +23,7 @@ async function needsApproval(event: { id: string; judges_needed: number }) {
 async function loadEvent(eventId: string) {
   const db = await createAdminClient()
   const [{ data: event }, { data: winners }] = await Promise.all([
-    db.from('events').select('id, title, participation_type, rank_points, judges_needed').eq('id', eventId).maybeSingle(),
+    db.from('events').select('id, title, participation_type, rank_points, judges_needed, teams_per_zone').eq('id', eventId).maybeSingle(),
     db.from('event_winners').select('rank, zone, winner_name, batch, members, team_id, user_id').eq('event_id', eventId).order('rank'),
   ])
   return { event, winners: (winners as any[]) || [], isTeam: event?.participation_type === 'team' }
@@ -72,6 +72,7 @@ export async function saveWinners(eventId: string, picks: WinnerPick[]): Promise
     }
     const ids = rows.map((row) => row.team_id || row.user_id).filter(Boolean)
     if (new Set(ids).size !== ids.length) return { error: `The same ${isTeam ? 'team' : 'person'} is picked twice` }
+    if (event.teams_per_zone && new Set(rows.map((row) => row.zone)).size !== rows.length) return { error: 'Only the best team of a zone counts, so a zone can win only one position here' }
 
     const db = sql()
     await db.transaction([

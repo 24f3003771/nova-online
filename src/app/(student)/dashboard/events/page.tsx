@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { EventsClient } from './EventsClient'
 import type { Metadata } from 'next'
 import { getLeaderboard } from '@/lib/leaderboard'
+import { zonePlaces } from '@/lib/zonePlaces'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 
 export const metadata: Metadata = { title: 'Events | Nova Online 2026' }
@@ -17,6 +18,8 @@ export default async function EventsPage() {
     { data: registrations },
     { data: joinRequests },
     board,
+    places,
+    { data: me },
   ] = await Promise.all([
     // Events where the category is active (or has no category)
     db
@@ -45,6 +48,8 @@ export default async function EventsPage() {
       .select('team_id, status, teams(event_id)')
       .eq('user_id', user.id),
     getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null }),
+    zonePlaces().catch((error) => { console.error('[zone places]', error.message); return {} }),
+    db.from('users').select('zone').eq('id', user.id).maybeSingle(),
   ])
 
   // Filter events — hide events whose category is inactive
@@ -93,6 +98,8 @@ export default async function EventsPage() {
         registrations={registrations || []}
         wins={(board?.events || []).flatMap((event) => event.wins)}
         myRanks={myRanks}
+        places={places}
+        myZone={me?.zone ?? ''}
         userId={user.id}
       />
     </PageWrapper>

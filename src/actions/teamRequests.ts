@@ -22,13 +22,20 @@ export async function createJoinRequest(teamId: string) {
   const admin = await getAdminClient()
 
   // Check team exists and is active
-  const { data: team } = await admin.from('teams').select('id, event_id, status, is_open').eq('id', teamId).single()
+  const { data: team } = await admin.from('teams').select('id, event_id, status, is_open, leader_id').eq('id', teamId).single()
   if (!team || team.status === 'dissolved') throw new Error('Team not found or dissolved')
   if (!team.is_open) throw new Error('This team is not accepting requests')
 
   // Check deadline
-  const { data: event } = await admin.from('events').select('deadline').eq('id', team.event_id).single()
+  const { data: event } = await admin.from('events').select('deadline, teams_per_zone').eq('id', team.event_id).single()
   if (event?.deadline && new Date(event.deadline) < new Date()) throw new Error('Registration deadline has passed')
+
+  if (event?.teams_per_zone) {
+    const { data: both } = await admin.from('users').select('id, zone').in('id', [userId, team.leader_id])
+    const zoneOf = (id: string) => both?.find((person: any) => person.id === id)?.zone
+    if (!zoneOf(userId)) throw new Error('Choose your zone on your profile first. Teams of this event come from one zone.')
+    if (zoneOf(userId) !== zoneOf(team.leader_id)) throw new Error('This team is from another zone. In this event, everyone in a team must be from the same zone.')
+  }
 
   // Check not already in a team for this event
   const { data: existing } = await admin.from('registrations').select('id').eq('user_id', userId).eq('event_id', team.event_id).maybeSingle()
@@ -90,7 +97,7 @@ export async function respondToJoinRequest(requestId: string, action: 'accepted'
 
     // Add to team_members
     const { error: memberErr } = await admin.from('team_members').insert({ team_id: req.team_id, user_id: req.user_id })
-    if (memberErr && !memberErr.message.includes('duplicate')) throw new Error('Failed to add member to team')
+    if (memberErr && !memberErr.message.includes('duplicate')) throw new Error(memberErr.code === 'P0001' ? memberErr.message : 'Failed to add member to team')
 
     // Create registration
     const { error: regErr } = await admin.from('registrations').insert({ user_id: req.user_id, event_id, team_id: req.team_id })

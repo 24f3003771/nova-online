@@ -1,5 +1,6 @@
 import 'server-only'
 import { createAdminClient } from './neon/server'
+import { zonePlaces } from './zonePlaces'
 
 /** Someone who can win: a team, or one person, who registered for the event. */
 export type Entrant = { id: string; name: string; batch: string | null; members: string[]; zones: string[]; zone: string }
@@ -16,7 +17,9 @@ export async function loadEntrants(eventId: string, isTeam: boolean): Promise<En
   }
   const { data, error } = await db.from('teams').select('id, name, leader_id, team_members(users(id, full_name, batch, zone))').eq('event_id', eventId).eq('status', 'active')
   if (error) throw new Error(error.message)
-  return (data as any[]).map((team) => {
+  const places = await zonePlaces(eventId)
+  // Where a zone has a fixed number of teams, the waiting list cannot win
+  return (data as any[]).filter((team) => !places[team.id] || places[team.id].state === 'playing').map((team) => {
     const people: any[] = team.team_members.map((m: any) => m.users).sort((a: any, b: any) => Number(b.id === team.leader_id) - Number(a.id === team.leader_id))
     const count = (zone: string) => people.filter((p) => p.zone === zone).length
     const zones = unique(people.map((p) => p.zone))

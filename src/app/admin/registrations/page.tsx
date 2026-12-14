@@ -1,6 +1,7 @@
 import { createClient, createAdminClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import { zonePlaces } from '@/lib/zonePlaces'
 import { RegistrationsClient } from './RegistrationsClient'
 
 export const metadata: Metadata = { title: 'Registrations | Admin' }
@@ -63,6 +64,7 @@ export default async function RegistrationsPage(props: { searchParams: Promise<{
       uniqueStudentCount={uniqueStudentCount}
       perEventCount={perEventCount}
       adminRoleLevel={roleLevel}
+      places={await zonePlaces()}
     />
   )
 }

@@ -8,6 +8,8 @@ import { formatIST } from '@/lib/utils/dateUtils'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import type { CategoryRow } from '@/lib/neon/types'
+import type { ZonePlace } from '@/lib/zonePlaces'
+import { zoneName } from '@/lib/zones'
 import { kickUserFromEvent, adminDissolveTeam, exportEventRegistrations } from '@/actions/adminRegistrations'
 
 interface RegistrationsClientProps {
@@ -18,11 +20,13 @@ interface RegistrationsClientProps {
   uniqueStudentCount: number
   perEventCount: Record<string, number>
   adminRoleLevel: number
+  /** Team id → its place, in events that take a fixed number of teams from each zone */
+  places: Record<string, ZonePlace>
 }
 
 export function RegistrationsClient({
   registrations, categories, selectedCategory,
-  totalCount, uniqueStudentCount, perEventCount, adminRoleLevel
+  totalCount, uniqueStudentCount, perEventCount, adminRoleLevel, places
 }: RegistrationsClientProps) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
@@ -275,6 +279,7 @@ export function RegistrationsClient({
                         <span className="text-sm font-medium text-nova-primary">{teamName}</span>
                         <span className="text-xs font-mono bg-nova-primary/10 text-nova-primary px-1.5 py-0.5 rounded border border-nova-primary/20">{joinCode}</span>
                         <span className="text-xs text-nova-muted">{teamRegs.length} members</span>
+                        {places[teamId] && <span className="text-xs font-semibold text-nova-text">{zoneName(places[teamId].zone)}, {{ playing: 'playing', waiting: 'waiting list', short: 'not complete' }[places[teamId].state]}</span>}
                       </div>
                       {adminRoleLevel >= 4 && (
                         <Button
