@@ -51,10 +51,11 @@ export function PointMatrix({ rows, canEdit }: { rows: Row[]; canEdit: boolean }
         <div className="mt-4 flex flex-wrap gap-2">
           {draft ? (
             <>
-              <Button type="submit" loading={busy}>Save</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => { setDraft(null); setError('') }}>Cancel</Button>
+              {/* The keys keep React from turning this same button into "Save": the click would then submit the form at once and close it. */}
+              <Button key="save" type="submit" loading={busy}>Save</Button>
+              <Button key="cancel" variant="ghost" disabled={busy} onClick={() => { setDraft(null); setError('') }}>Cancel</Button>
             </>
-          ) : <Button type="button" size="sm" className="min-h-[44px]" icon={<Pencil size={14} />} onClick={() => setDraft(rows)}>Edit points</Button>}
+          ) : <Button key="edit" type="button" size="sm" className="min-h-[44px]" icon={<Pencil size={14} />} onClick={() => setDraft(rows)}>Edit points</Button>}
         </div>
       )}
     </form>
