@@ -9,6 +9,7 @@ import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { fetchPincodeInfo } from './actions'
 import { batchOptions, zoneOptions } from '@/lib/zones'
+import { isIimbEmail } from '@/lib/utils/iimb'
 
 type UserType = 'iimb_student' | 'iimb_faculty'
 
@@ -63,7 +64,7 @@ export default function RegisterPage() {
   const validate = () => {
     if (!form.fullName.trim()) return 'Full name is required'
     if (!form.email.includes('@')) return 'Enter a valid email address'
-    if (!form.email.toLowerCase().endsWith('@iimb.ac.in')) return 'Email must end with @iimb.ac.in'
+    if (!isIimbEmail(form.email)) return 'Email must end with @iimb.ac.in'
     if (form.password.length < 8) return 'Password must be at least 8 characters'
     if (form.password !== form.confirmPassword) return 'Passwords do not match'
     

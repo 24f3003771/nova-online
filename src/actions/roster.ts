@@ -8,6 +8,7 @@ import { getMe, isDemo } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
 import { checkAnswer, DEMO_EMAIL, slotState, type Field, type FieldType } from '@/lib/rosterShared'
 import { readTemplate } from '@/lib/rosterExcel'
+import { isIimbEmail } from '@/lib/utils/iimb'
 import { isZone, ZONES } from '@/lib/zones'
 
 export type Outcome = { error?: string; done?: string }
@@ -127,7 +128,7 @@ async function importText(db: ReturnType<typeof sql>, eventId: string, text: str
     const name = (row.name ?? '').replace(/\s+/g, ' ').trim()
     if (!zone) problems.push(`Line ${line}: "${row.zone || 'empty'}" is not a zone`)
     if (!name) problems.push(`Line ${line}: the name is empty`)
-    if (!/^[^@\s]+@iimb\.ac\.in$/.test(email)) problems.push(`Line ${line}: "${row.email || 'empty'}" is not an IIMB email`)
+    if (!isIimbEmail(email)) problems.push(`Line ${line}: "${row.email || 'empty'}" is not an IIMB email`)
     else if (seen.has(email)) problems.push(`Line ${line}: ${email} is on the list twice`)
     seen.add(email)
     const teamName = team ? (row.team ?? '').replace(/\s+/g, ' ').trim() : name
