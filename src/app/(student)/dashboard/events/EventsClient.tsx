@@ -317,7 +317,7 @@ export function EventsClient({
         ) : (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
             {events.map(event => {
-              const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : isDeadlinePassed(event.deadline) ? 'closed' : null
+              const status = registeredIds.has(event.id) ? 'in' : requestStatusByEvent[event.id]?.status === 'pending' ? 'waiting' : !event.open_entry && isDeadlinePassed(event.deadline) ? 'closed' : null
               return (
                 <li key={event.id}>
                   <button onClick={() => { setSelectedEvent(event); setActionError(null) }} className="poster-card poster-pinned" data-closed={status === 'closed' || undefined}>
@@ -508,7 +508,7 @@ export function EventsClient({
 
   function renderDetails(event: (typeof events)[0]) {
     const isRegistered = registeredIds.has(event.id)
-    const closed = isDeadlinePassed(event.deadline)
+    const closed = !event.open_entry && isDeadlinePassed(event.deadline)
     const pendingRequest = requestStatusByEvent[event.id]
     const waiting = pendingRequest?.status === 'pending'
     /** Where a team comes from one zone, only the teams of your own zone are of use */
@@ -536,7 +536,7 @@ export function EventsClient({
           {event.event_date && <Detail label="When">{eventSpan(event)}</Detail>}
           {event.venue && <Detail label="Where">{event.venue}</Detail>}
           <Detail label="Entry">{entry(event)}</Detail>
-          {event.deadline && <Detail label={closed ? 'Registration' : 'Register by'}>{closed ? 'Closed' : formatIST(event.deadline, 'PPp')}</Detail>}
+          {event.deadline && !event.open_entry && <Detail label={closed ? 'Registration' : 'Register by'}>{closed ? 'Closed' : formatIST(event.deadline, 'PPp')}</Detail>}
           {event.organizer_name && <Detail label="Organiser">{event.organizer_name}</Detail>}
           {event.organizer_contact && <Detail label="Contact">{event.organizer_contact}</Detail>}
         </dl>
@@ -584,7 +584,9 @@ export function EventsClient({
         {actionError && <p role="alert" className="rounded-md bg-red-100 px-4 py-3 text-sm font-semibold text-red-900">{actionError}</p>}
 
         <div className="flex flex-col gap-4 border-t border-nova-ink/10 pt-6">
-          {isRegistered ? (
+          {event.open_entry && !isRegistered ? (
+            <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">No registration needed. Just join on the day.</p>
+          ) : isRegistered ? (
             <>
               <p className="rounded-md bg-green-100 px-4 py-3 text-center font-bold text-green-900">You are registered</p>
               {closed
@@ -677,7 +679,8 @@ function placeText({ zone, state }: ZonePlace, perZone: number) {
   return `Your team has a place. You are playing for ${zoneName(zone)}.`
 }
 
-function entry(event: Pick<EventRow, 'participation_type' | 'team_size_min' | 'team_size_max'>) {
+function entry(event: Pick<EventRow, 'participation_type' | 'team_size_min' | 'team_size_max' | 'open_entry'>) {
+  if (event.open_entry) return 'Open to all'
   if (event.participation_type !== 'team') return 'Individual'
   if (!event.team_size_max) return 'Team'
   return event.team_size_min && event.team_size_min !== event.team_size_max

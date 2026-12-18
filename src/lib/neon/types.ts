@@ -106,6 +106,7 @@ export interface Database {
           deadline: string | null
           is_active: boolean
           is_submission_based: boolean
+          open_entry: boolean
           /** Points for the winner, then the first runner-up, and so on. Empty when the event gives none. */
           rank_points: number[]
           created_by: string | null
@@ -133,6 +134,7 @@ export interface Database {
           deadline?: string | null
           is_active?: boolean
           is_submission_based?: boolean
+          open_entry?: boolean
           rank_points?: number[]
           created_by?: string | null
           created_at?: string
@@ -158,6 +160,7 @@ export interface Database {
           deadline?: string | null
           is_active?: boolean
           is_submission_based?: boolean
+          open_entry?: boolean
           rank_points?: number[]
         }
       }

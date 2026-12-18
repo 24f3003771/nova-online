@@ -18,7 +18,7 @@ export default async function RubricsPage() {
       <section className="slab p-5 sm:p-6">
         <h2 className="font-display text-2xl">Point matrix</h2>
         <p className="mb-3 text-sm text-nova-text-dim">These points go to the leaderboard.</p>
-        <PointMatrix canEdit={canEditRubrics(control.access)} rows={rows.map(({ event, sections }) => ({
+        <PointMatrix canEdit={canEditRubrics(control.access)} rows={rows.filter(({ event }) => event.rank_points.length > 0).map(({ event, sections }) => ({
           eventId: event.id, title: event.title, version: sections.find((s) => s.key === 'points')!.version, points: [0, 1, 2].map((i) => String(event.rank_points[i] ?? '')),
         }))} />
       </section>
