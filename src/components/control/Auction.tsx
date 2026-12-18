@@ -219,7 +219,7 @@ function MoneyTable({ desk }: { desk: Desk }) {
           {teams.map((t) => (
             <tr key={t.id}>
               <td className="py-2 font-semibold">{t.name}<span className="block text-xs font-normal text-nova-text-dim">{zoneName(t.zone)}</span></td>
-              <td>{t.squad} / {rules.min_squad} to {rules.max_squad}</td>
+              <td>{t.squad} / {rules.max_squad}</td>
               <td>{t.overseas} / {rules.max_overseas}</td>
               <td>{money(t.spent)}</td>
               <td className="font-bold">{money(t.left)}</td>
@@ -320,7 +320,7 @@ function Players({ desk }: { desk: Desk }) {
 function Teams({ desk }: { desk: Desk }) {
   const { rules, teams } = desk
   const { error, busy, run } = useRun()
-  const [r, setR] = useState({ purse: rules.purse, min_squad: rules.min_squad, max_squad: rules.max_squad, max_overseas: rules.max_overseas, reserve: rules.reserve })
+  const [r, setR] = useState({ purse: rules.purse, squad: rules.max_squad, max_overseas: rules.max_overseas, reserve: rules.reserve })
   const num = (key: keyof typeof r) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [key]: Number(e.target.value) })
 
   return (
@@ -330,13 +330,12 @@ function Teams({ desk }: { desk: Desk }) {
         <h2 className="font-display text-2xl">Rules</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); run(() => saveRules(r)) }}>
           <Input label="Purse of each team, in lakh" type="number" min={1} value={r.purse} onChange={num('purse')} hint={`${money(r.purse)}`} />
-          <Input label="Smallest squad" type="number" min={1} max={40} value={r.min_squad} onChange={num('min_squad')} />
-          <Input label="Largest squad" type="number" min={1} max={40} value={r.max_squad} onChange={num('max_squad')} />
+          <Input label="Players in each squad" type="number" min={1} max={40} value={r.squad} onChange={num('squad')} hint="Every team must buy exactly this many" />
           <Input label="Most overseas players" type="number" min={0} max={40} value={r.max_overseas} onChange={num('max_overseas')} />
-          <Input label="Kept back for each missing place, in lakh" type="number" min={0} value={r.reserve} onChange={num('reserve')} hint="A team must always keep this much for every player it still needs to reach the smallest squad" />
+          <Input label="Kept back for each missing place, in lakh" type="number" min={0} value={r.reserve} onChange={num('reserve')} hint="A team must always keep this much for every player it still needs to fill its squad" />
           <div className="flex items-end"><Button type="submit" loading={busy}>Save the rules</Button></div>
         </form>
-        <p className="mt-3 text-sm text-nova-text-dim">A team with fewer players than the smallest squad, or more than the largest, is out of the results.</p>
+        <p className="mt-3 text-sm text-nova-text-dim">A team that does not have exactly this many players at the end is out of the results.</p>
       </section>
 
       <section className="slab p-5 sm:p-6">

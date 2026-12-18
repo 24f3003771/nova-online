@@ -7,7 +7,8 @@ import { sql } from '@/lib/neon/sql'
 
 export type Outcome = { error?: string }
 export type PlayerForm = { id?: string; name: string; role: string; country: string; overseas: boolean; base_price: number; rating: number | null; image_url: string }
-export type RulesForm = { purse: number; min_squad: number; max_squad: number; max_overseas: number; reserve: number }
+/** One squad size: every team buys exactly this many (stored as the same smallest and largest squad). */
+export type RulesForm = { purse: number; squad: number; max_overseas: number; reserve: number }
 
 class Refused extends Error {}
 
@@ -170,9 +171,8 @@ export const saveTeam = async (id: string, name: string, bonusLakh: number) => d
 
 export const saveRules = async (form: RulesForm) => desk(async (db) => {
   const purse = whole(form.purse, 1, 1000000, 'The purse in lakh')
-  const min = whole(form.min_squad, 1, 40, 'The smallest squad'), max = whole(form.max_squad, 1, 40, 'The largest squad')
-  if (min > max) throw new Refused('The smallest squad cannot be larger than the largest')
-  await db`update public.auction_rules set purse = ${purse}, min_squad = ${min}, max_squad = ${max},
+  const squad = whole(form.squad, 1, 40, 'The players in each squad')
+  await db`update public.auction_rules set purse = ${purse}, min_squad = ${squad}, max_squad = ${squad},
     max_overseas = ${whole(form.max_overseas, 0, 40, 'The overseas limit')}, reserve = ${whole(form.reserve, 0, 100000, 'The money kept for each place')}, updated_at = now() where id = 1`
 })
 
