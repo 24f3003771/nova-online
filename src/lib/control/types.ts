@@ -2,6 +2,7 @@ import type { SectionKey, SectionStatus } from './document'
 
 export const DEPARTMENTS = {
   command: 'Command',
+  website: 'Website',
   events: 'Events',
   operations: 'Operations',
   comms: 'Comms & Reporting',
