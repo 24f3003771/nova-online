@@ -31,11 +31,12 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
   const emails = entries.flatMap((e) => e.members.map((m) => m.email))
   const accounts = emails.length ? (await sql()`select lower(email) as email from public.users where lower(email) = any(${emails})`).map((r) => r.email as string) : []
 
+  const withCounts = listed.map((e) => ({ ...e, ...(counts.find((c: any) => c.event_id === e.id) ?? { entries: 0, people: 0 }) }))
   return (
     <RosterClient
       key={event?.id ?? 'none'}
-      events={listed.map((e) => ({ ...e, ...(counts.find((c: any) => c.event_id === e.id) ?? { entries: 0, people: 0 }) }))}
-      event={event}
+      events={withCounts}
+      event={withCounts.find((e) => e.id === event?.id) ?? null}
       entries={entries}
       accounts={accounts}
       mayEnter={mayEnter}

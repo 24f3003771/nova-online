@@ -51,7 +51,7 @@ export function RosterClient({ events, event, entries, accounts, mayEnter }: { e
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
         <h1 className="font-display text-4xl">Registrations</h1>
         <p className="mt-1 max-w-3xl text-nova-text-dim">
@@ -75,19 +75,19 @@ export function RosterClient({ events, event, entries, accounts, mayEnter }: { e
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-3xl">{event.title}</h2>
-                <p className="text-sm text-nova-text-dim">
-                  {team ? `Teams of ${event.team_size_min ?? 1}${event.team_size_max && event.team_size_max !== event.team_size_min ? ` to ${event.team_size_max}` : ''}` : 'Individual'}
-                  {event.teams_per_zone ? `, ${event.teams_per_zone} ${team ? (event.teams_per_zone === 1 ? 'team' : 'teams') : 'people'} from each zone` : ''}.
-                  {' '}{event.entries} {team ? 'teams' : 'people'}{team ? `, ${event.people} people` : ''} on the list.
-                </p>
+                <ul className="mt-2 flex flex-wrap gap-2 text-sm font-semibold">
+                  <li className="rounded-full bg-nova-bg px-3 py-1">{team ? `Team of ${event.team_size_min ?? 1}${event.team_size_max && event.team_size_max !== event.team_size_min ? ` to ${event.team_size_max}` : ''}` : 'Individual'}</li>
+                  {event.teams_per_zone ? <li className="rounded-full bg-nova-bg px-3 py-1">{event.teams_per_zone} {team ? (event.teams_per_zone === 1 ? 'team' : 'teams') : 'people'} from each zone</li> : null}
+                  <li className="rounded-full bg-nova-bg px-3 py-1">On the list: {event.entries} {team ? (event.entries === 1 ? 'team' : 'teams') : (event.entries === 1 ? 'person' : 'people')}{team ? `, ${event.people} people` : ''}</li>
+                </ul>
               </div>
               {entries.length > 0 && <Button variant="outline" icon={<Download size={16} />} onClick={download}>Download as Excel (CSV)</Button>}
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+            <div className="mt-5 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               {ZONES.map((z) => {
                 const n = entries.filter((e) => e.zone === z).length
                 const full = event.teams_per_zone ? n >= event.teams_per_zone : n > 0
-                return <p key={z} className={`rounded-md px-3 py-2 ${full ? 'bg-green-100 text-green-900' : 'bg-nova-bg'}`}><strong>{zoneName(z)}</strong>: {n}{event.teams_per_zone ? ` of ${event.teams_per_zone}` : ''}</p>
+                return <p key={z} className={`flex items-baseline justify-between rounded-md px-3 py-2 ${full ? 'bg-green-100 text-green-900' : 'bg-nova-bg'}`}><span className="font-semibold">{zoneName(z)}</span><span className="font-bold">{n}{event.teams_per_zone ? ` / ${event.teams_per_zone}` : ''}</span></p>
               })}
             </div>
           </section>
@@ -99,7 +99,7 @@ export function RosterClient({ events, event, entries, accounts, mayEnter }: { e
               {event.list_columns.length > 0 && `, ${event.list_columns.join(', ')}`}, with dropdowns for the zone and batch, and a sheet that says how to fill it.
             </p>
             {mayEnter && (
-              <div className="mt-3 flex flex-wrap items-end gap-3">
+              <div className="mt-4 flex max-w-2xl flex-wrap items-end gap-3">
                 <label className="flex min-w-[260px] flex-1 flex-col gap-1.5 text-sm font-semibold">
                   Extra columns this event needs <span className="font-normal text-nova-text-dim">Comma between them, such as BGMI ID, In-game name. Every row must fill them.</span>
                   <input className="nova-input" value={columns} onChange={(e) => setColumns(e.target.value)} placeholder="None" maxLength={400} />
