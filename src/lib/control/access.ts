@@ -103,3 +103,8 @@ export const badPermissions = (who: Person) =>
 export const AUCTION_EVENT = 'IPL Auction'
 export const canRunAuction = (a: Access, events: { id: string; title: string }[]) =>
   a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AUCTION_EVENT && a.heads.includes(e.id)))
+
+/** The lists from the Zonal Representatives: only the website admins put them in. The demo on localhost may try it. */
+export const canEnterRoster = (a: Access, demo: boolean) => a.superAdmin || demo
+/** Submission slots, the shortlist and what came in: the heads of the event and those who run the whole control room. */
+export const canRunEntries = (a: Access, eventId: string) => a.superAdmin || isFull(a) || a.heads.includes(eventId)

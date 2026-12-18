@@ -1,3 +1,4 @@
+import { sql } from '@/lib/neon/sql'
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient, getMe } from '@/lib/neon/server'
 import { getLeaderboard } from '@/lib/leaderboard'
@@ -34,54 +35,13 @@ export async function GET(request: NextRequest) {
       exportData = data || []
     } 
     else if (type === 'registrations') {
-      const { data: regs, error } = await admin
-        .from('registrations')
-        .select('created_at, user_id, event_id, team_id')
-        .order('created_at')
-      if (error) throw error
-      
-      const userIds = new Set<string>()
-      const eventIds = new Set<string>()
-      const teamIds = new Set<string>()
-      
-      regs?.forEach((r: any) => {
-        if (r.user_id) userIds.add(r.user_id)
-        if (r.event_id) eventIds.add(r.event_id)
-        if (r.team_id) teamIds.add(r.team_id)
-      })
-
-      const userMap: Record<string, any> = {}
-      const eventMap: Record<string, any> = {}
-      const teamMap: Record<string, any> = {}
-
-      if (userIds.size > 0) {
-        const { data } = await admin.from('users').select('id, full_name, email, phone, batch, city, state, zone, pincode').in('id', Array.from(userIds))
-        data?.forEach((u: any) => userMap[u.id] = u)
-      }
-      if (eventIds.size > 0) {
-        const { data } = await admin.from('events').select('id, title, participation_type').in('id', Array.from(eventIds))
-        data?.forEach((e: any) => eventMap[e.id] = e)
-      }
-      if (teamIds.size > 0) {
-        const { data } = await admin.from('teams').select('id, name, join_code').in('id', Array.from(teamIds))
-        data?.forEach((t: any) => teamMap[t.id] = t)
-      }
-
-      exportData = (regs || []).map((r: any) => ({
-        user_name: userMap[r.user_id]?.full_name || '',
-        user_email: userMap[r.user_id]?.email || '',
-        phone: userMap[r.user_id]?.phone || '',
-        batch: userMap[r.user_id]?.batch || '',
-        city: userMap[r.user_id]?.city || '',
-        state: userMap[r.user_id]?.state || '',
-        zone: userMap[r.user_id]?.zone || '',
-        pincode: userMap[r.user_id]?.pincode || '',
-        event_title: eventMap[r.event_id]?.title || '',
-        participation_type: eventMap[r.event_id]?.participation_type || '',
-        team_name: teamMap[r.team_id]?.name || '',
-        team_code: teamMap[r.team_id]?.join_code || '',
-        registered_at: r.created_at,
-      }))
+      // Everyone on the ZR lists, one row a person
+      exportData = (await sql()`select m.full_name as user_name, m.email as user_email, m.phone, m.batch, n.zone, v.title as event_title, v.participation_type,
+          case when v.participation_type = 'team' then n.name else '' end as team_name, case when m.leader then 'Yes' else '' end as leader, n.round,
+          case when u.id is null then 'No' else 'Yes' end as has_account, n.created_at::text as added_at
+        from public.entry_members m join public.entries n on n.id = m.entry_id join public.events v on v.id = n.event_id
+        left join public.users u on lower(u.email) = m.email
+        order by v.title, n.zone, n.name, m.leader desc, m.full_name`) as any[]
     } 
     else if (type === 'allowed_users') {
       const { data: allowedUsers, error } = await admin

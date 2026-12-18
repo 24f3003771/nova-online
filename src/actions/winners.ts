@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { loadEntrants, type Entrant } from '@/lib/entrants'
+import { entrantIds, loadEntrants, type Entrant } from '@/lib/entrants'
 import { createAdminClient, getMe } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
 import { isZone } from '@/lib/zones'
@@ -24,7 +24,7 @@ async function loadEvent(eventId: string) {
   const db = await createAdminClient()
   const [{ data: event }, { data: winners }] = await Promise.all([
     db.from('events').select('id, title, participation_type, rank_points, judges_needed, teams_per_zone').eq('id', eventId).maybeSingle(),
-    db.from('event_winners').select('rank, zone, winner_name, batch, members, team_id, user_id').eq('event_id', eventId).order('rank'),
+    db.from('event_winners').select('rank, zone, winner_name, batch, members, team_id, user_id, entry_id').eq('event_id', eventId).order('rank'),
   ])
   return { event, winners: (winners as any[]) || [], isTeam: event?.participation_type === 'team' }
 }
@@ -40,7 +40,7 @@ export async function getWinnersForm(eventId: string): Promise<{ error: string }
     return {
       entrants,
       picks: winners.map((w) => {
-        const id = w.team_id || w.user_id
+        const id = w.entry_id || w.team_id || w.user_id
         return { rank: w.rank, zone: w.zone, name: w.winner_name, entrant: entrants.some((e) => e.id === id) ? id : KEEP }
       }),
     }
@@ -67,18 +67,18 @@ export async function saveWinners(eventId: string, picks: WinnerPick[]): Promise
       const kept = entrant === KEEP && winners.find((w) => w.rank === rank)
       const found = entrants.get(entrant)
       if (kept) rows.push({ ...kept, zone })
-      else if (found) rows.push({ rank, zone, winner_name: found.name, batch: found.batch, members: found.members, team_id: isTeam ? found.id : null, user_id: isTeam ? null : found.id })
+      else if (found) rows.push({ rank, zone, winner_name: found.name, batch: found.batch, members: found.members, ...entrantIds(found) })
       else return { error: 'Someone you picked is no longer registered for this event. Close this window and open it again.' }
     }
-    const ids = rows.map((row) => row.team_id || row.user_id).filter(Boolean)
+    const ids = rows.map((row) => row.entry_id || row.team_id || row.user_id).filter(Boolean)
     if (new Set(ids).size !== ids.length) return { error: `The same ${isTeam ? 'team' : 'person'} is picked twice` }
     if (event.teams_per_zone && new Set(rows.map((row) => row.zone)).size !== rows.length) return { error: 'Only the best team of a zone counts, so a zone can win only one position here' }
 
     const db = sql()
     await db.transaction([
       db`delete from public.event_winners where event_id = ${eventId}`,
-      ...rows.map((row) => db`insert into public.event_winners (event_id, rank, zone, winner_name, batch, members, team_id, user_id, awarded_by)
-        values (${eventId}, ${row.rank}, ${row.zone}, ${row.winner_name}, ${row.batch}, ${row.members}, ${row.team_id}, ${row.user_id}, ${me.id})`),
+      ...rows.map((row) => db`insert into public.event_winners (event_id, rank, zone, winner_name, batch, members, team_id, user_id, entry_id, awarded_by)
+        values (${eventId}, ${row.rank}, ${row.zone}, ${row.winner_name}, ${row.batch}, ${row.members}, ${row.team_id}, ${row.user_id}, ${row.entry_id ?? null}, ${me.id})`),
     ])
   } catch (error: any) {
     console.error('[winners]', error.message)

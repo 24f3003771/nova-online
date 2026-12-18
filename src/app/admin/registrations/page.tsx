@@ -1,70 +1,44 @@
-import { createClient, createAdminClient } from '@/lib/neon/server'
-import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
-import { zonePlaces } from '@/lib/zonePlaces'
-import { RegistrationsClient } from './RegistrationsClient'
+import { redirect } from 'next/navigation'
+import { RosterClient } from '@/components/control/Roster'
+import { canEnterRoster } from '@/lib/control/access'
+import { loadControl } from '@/lib/control/data'
+import { createClient } from '@/lib/neon/server'
+import { sql } from '@/lib/neon/sql'
+import { loadEntries } from '@/lib/roster'
 
+export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Registrations | Admin' }
 
-export default async function RegistrationsPage(props: { searchParams: Promise<{ category?: string }> }) {
-  const searchParams = await props.searchParams
+/** The lists from the Zonal Representatives, event by event. Only the website admins put them in; L4 can read them. */
+export default async function RegistrationsPage({ searchParams }: { searchParams: { event?: string } }) {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')
+  const { data: me } = await db.from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
+  if (((me?.user_roles as any)?.permissions_level ?? 1) < 4) redirect('/admin/control')
 
-  const { data: userData } = await db.from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
-  const roleLevel = (userData?.user_roles as any)?.permissions_level ?? 1
-  if (roleLevel < 4) redirect('/admin/control')
+  const loaded = await loadControl()
+  const mayEnter = !('reason' in loaded) && canEnterRoster(loaded.control.access, loaded.control.demo)
 
-  const admin = await createAdminClient()
+  const listed = await sql()`select id, title, participation_type, team_size_min, team_size_max, teams_per_zone, list_columns from public.events
+    where not open_entry order by title` as any[]
+  const event = listed.find((e) => e.id === searchParams.event) ?? listed[0] ?? null
 
-  const selectedCategory = searchParams.category || 'all'
-
-  // 1. Fetch all active categories for the filter tabs
-  const { data: categories } = await admin.from('categories').select('*').order('title')
-
-  // 2. Stats — total unique students (deduped, avoids double count)
-  const { data: uniqueUserRows } = await admin
-    .from('registrations')
-    .select('user_id')
-  const uniqueStudentCount = new Set((uniqueUserRows || []).map((r: any) => r.user_id)).size
-
-  // 3. Per-event registration counts
-  const { data: allRegCounts } = await admin.from('registrations').select('event_id')
-  const perEventCount: Record<string, number> = {}
-  for (const r of allRegCounts || []) {
-    perEventCount[r.event_id] = (perEventCount[r.event_id] || 0) + 1
-  }
-
-  // 4. Fetch all registrations, filtered by category
-  let regQuery = admin
-    .from('registrations')
-    .select(`
-      *,
-      users(full_name, email),
-      events!inner(id, title, category_id, participation_type, is_submission_based, categories(id, title)),
-      teams(name, join_code, leader_id)
-    `)
-    .order('created_at', { ascending: false })
-    .limit(5000)
-
-  if (selectedCategory !== 'all') {
-    regQuery = regQuery.eq('events.category_id', selectedCategory)
-  }
-
-  const { data: registrations } = await regQuery
-  const totalCount = registrations?.length || 0
+  const counts = await sql()`select e.event_id, count(distinct e.id)::int as entries, count(m.id)::int as people
+    from public.entries e left join public.entry_members m on m.entry_id = e.id group by e.event_id`.catch(() => [])
+  const entries = event ? await loadEntries(event.id) : []
+  const emails = entries.flatMap((e) => e.members.map((m) => m.email))
+  const accounts = emails.length ? (await sql()`select lower(email) as email from public.users where lower(email) = any(${emails})`).map((r) => r.email as string) : []
 
   return (
-    <RegistrationsClient
-      registrations={registrations || []}
-      categories={categories || []}
-      selectedCategory={selectedCategory}
-      totalCount={totalCount}
-      uniqueStudentCount={uniqueStudentCount}
-      perEventCount={perEventCount}
-      adminRoleLevel={roleLevel}
-      places={await zonePlaces()}
+    <RosterClient
+      key={event?.id ?? 'none'}
+      events={listed.map((e) => ({ ...e, ...(counts.find((c: any) => c.event_id === e.id) ?? { entries: 0, people: 0 }) }))}
+      event={event}
+      entries={entries}
+      accounts={accounts}
+      mayEnter={mayEnter}
     />
   )
 }

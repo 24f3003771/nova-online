@@ -1,4 +1,6 @@
-import { createClient } from '@/lib/neon/server'
+import { createClient, isDemo } from '@/lib/neon/server'
+import { sql } from '@/lib/neon/sql'
+import { DEMO_EMAIL } from '@/lib/roster'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -28,15 +30,20 @@ export default async function DashboardPage() {
   const { data: { user } } = await db.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data: _userData }, { data: _registrations, count: total }, { data: _announcements }, board] = await Promise.all([
+  const email: string = isDemo() ? DEMO_EMAIL : user.email
+  const [{ data: _userData }, _registrations, { data: _announcements }, board] = await Promise.all([
     db.from('users').select('*, user_roles(name, permissions_level)').eq('id', user.id).single(),
-    db.from('registrations').select('*, events(title, event_date, end_date, start_time, end_time, venue)', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
+    // The events this student is on a ZR list for, soonest first. As JSON, so dates arrive as text.
+    sql()`select jsonb_build_object('id', e.id, 'events', jsonb_build_object('title', v.title, 'event_date', v.event_date, 'end_date', v.end_date, 'start_time', v.start_time, 'end_time', v.end_time, 'venue', v.venue)) as row
+      from public.entry_members m join public.entries e on e.id = m.entry_id join public.events v on v.id = e.event_id
+      where m.email = lower(${email}) and v.is_active order by v.event_date nulls last, v.title`.then((rows) => rows.map((r) => r.row)).catch(() => []),
     db.from('announcements').select('*, users(full_name)').order('created_at', { ascending: false }).limit(3),
     getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null }),
   ])
 
   const me = _userData as any
-  const registrations = (_registrations as any[] | null) || []
+  const total = _registrations.length
+  const registrations = _registrations.slice(0, 3)
   const announcements = (_announcements as any[] | null) || []
   const myZone = board?.zones.find((zone) => zone.zone === me?.zone)
   const firstName = me?.full_name?.trim().split(/\s+/)[0]
@@ -58,7 +65,7 @@ export default async function DashboardPage() {
           <Heading id="mine" href="/dashboard/events" link="All events">My events</Heading>
           {registrations.length === 0 ? (
             <p className="slab p-6 leading-relaxed">
-              You have not signed up for anything yet. <Link href="/dashboard/events" className="font-bold text-nova-primary underline underline-offset-4">See what is on</Link>.
+              Your Zonal Representative sends the names for each event. Once you are on a list, it shows up here. <Link href="/dashboard/events" className="font-bold text-nova-primary underline underline-offset-4">See what is on</Link>.
             </p>
           ) : (
             <ul className="slab divide-y divide-nova-ink/10">

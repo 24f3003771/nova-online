@@ -1,5 +1,5 @@
 import 'server-only'
-import { loadEntrants } from '@/lib/entrants'
+import { loadEntrants, type Entrant } from '@/lib/entrants'
 import { createAdminClient } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
 import type { Criterion, Entry, JudgeMarks } from './marking'
@@ -39,7 +39,13 @@ export async function loadJudge(token: string) {
     where l.token = ${token} and j.deleted_at is null and j.status = 'confirmed'`
   if (!judge) return null
   const entries = judge.status ? await db`select n.id, n.number, n.name, n.members, m.marks, coalesce(m.knows, false) as knows,
-      (select g.submission_link from public.registrations g where g.event_id = n.event_id and g.submission_link ~ '^https://' and (g.team_id = n.team_id or g.user_id = n.user_id) order by g.created_at desc limit 1) as link
+      coalesce(
+        -- The latest link the team handed in, from a field the judges may see
+        (select s.answers->>(f->>'key') from public.submissions s join public.submission_slots l on l.id = s.slot_id cross join lateral jsonb_array_elements(l.fields) f
+          where s.entry_id = n.entry_id and f->>'type' in ('link', 'github') and not coalesce((f->>'private')::boolean, false) and s.answers->>(f->>'key') ~ '^https://'
+          order by l.opens_at desc, (f->>'type') = 'link' desc limit 1),
+        (select g.submission_link from public.registrations g where g.event_id = n.event_id and g.submission_link ~ '^https://' and (g.team_id = n.team_id or g.user_id = n.user_id) order by g.created_at desc limit 1)
+      ) as link
     from public.judging_entries n left join public.judge_marks m on m.entry_id = n.id and m.judge_id = ${judge.id} where n.event_id = ${judge.event_id} order by n.number` : []
   return {
     name: judge.full_name as string, event: judge.title as string, date: judge.event_date as string | null, rubric: (judge.rubric ?? '') as string,
@@ -48,7 +54,7 @@ export async function loadJudge(token: string) {
   }
 }
 
-export type Candidate = { id: string; name: string; members: string[]; batch: string | null; zone: string }
+export type Candidate = Entrant
 /** Who can be judged: the teams of an event, or the people who registered alone. */
 export async function candidates(eventId: string): Promise<{ isTeam: boolean; list: Candidate[] }> {
   const db = await createAdminClient()

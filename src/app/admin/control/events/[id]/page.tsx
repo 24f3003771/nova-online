@@ -5,11 +5,14 @@ import { EventDocument } from '@/components/control/EventDocument'
 import { DocList } from '@/components/control/DocList'
 import { ProgressBar } from '@/components/control/ProgressBar'
 import { TaskList } from '@/components/control/TaskList'
-import { canSetHeads, seesJudging } from '@/lib/control/access'
+import { Entries } from '@/components/control/Entries'
+import { canRunEntries, canSetHeads, seesJudging } from '@/lib/control/access'
 import { choicesFor, docsFor, lineUpProblems, loadControl, progress, sectionsFor, tasksFor } from '@/lib/control/data'
 import { isSection } from '@/lib/control/document'
 import { DEPARTMENTS } from '@/lib/control/types'
 import { eventSpan } from '@/lib/utils/dateUtils'
+import { loadEntries, loadSlots, loadSubmissions } from '@/lib/roster'
+import { sql } from '@/lib/neon/sql'
 
 export default async function ControlEventPage({ params, searchParams }: { params: { id: string }; searchParams: { section?: string; tab?: string } }) {
   const loaded = await loadControl()
@@ -19,7 +22,14 @@ export default async function ControlEventPage({ params, searchParams }: { param
   const event = events.find((e) => e.id === params.id)
   if (!event) notFound()
 
-  const tab = searchParams.tab === 'tasks' || searchParams.tab === 'files' ? searchParams.tab : 'document'
+  const runsEntries = canRunEntries(access, event.id)
+  const tab = searchParams.tab === 'tasks' || searchParams.tab === 'files' || (searchParams.tab === 'entries' && runsEntries) ? searchParams.tab : 'document'
+  // The demo control room has made-up event ids, so there the event is found by its title
+  const [real] = tab === 'entries' ? await sql()`select id, participation_type from public.events
+    where id::text = ${event.id} or (${control.demo}::boolean and title = ${event.title}) limit 1` : []
+  const [entries, slots, submissions] = real
+    ? await Promise.all([loadEntries(real.id), loadSlots(real.id), loadSubmissions(real.id)])
+    : [[], [], []]
   const sections = tab === 'document' ? await sectionsFor(control, event.id) : []
   const all = control.tasks.filter((t) => t.event_id === event.id)
   const tasks = tasksFor(control).filter((t) => t.event_id === event.id)
@@ -31,7 +41,7 @@ export default async function ControlEventPage({ params, searchParams }: { param
   const problems = mayPick ? lineUpProblems(control).filter((p) => p.eventId === event.id) : []
 
   const docs = docsFor(control).filter((d) => d.event_id === event.id)
-  const tabs = [['document', 'Document'], ['tasks', `Tasks (${tasks.filter((t) => t.status !== 'done').length})`], ['files', `Files (${docs.length})`]]
+  const tabs = [['document', 'Document'], ['tasks', `Tasks (${tasks.filter((t) => t.status !== 'done').length})`], ['files', `Files (${docs.length})`], ...(runsEntries ? [['entries', 'Teams and submissions']] : [])]
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,6 +79,7 @@ export default async function ControlEventPage({ params, searchParams }: { param
               {hidden > 0 && <p className="mt-3 text-sm text-nova-text-dim">{hidden} more {hidden === 1 ? 'task belongs' : 'tasks belong'} to other teams.</p>}
             </>
           )}
+          {tab === 'entries' && real && <Entries eventId={real.id} eventTitle={event.title} team={real.participation_type === 'team'} entries={entries} slots={slots} submissions={submissions} />}
           {tab === 'files' && <DocList docs={docs} choices={choicesFor(control, 'doc', event.id)} eventId={event.id} seesJudging={seesJudging(access)} empty="No files yet. Links to Google Drive go here." />}
         </section>
       </div>

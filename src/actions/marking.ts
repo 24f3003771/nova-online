@@ -5,6 +5,7 @@ import { canApproveResult, canEditRubrics } from '@/lib/control/access'
 import { loadControl, type Control } from '@/lib/control/data'
 import { criteriaFrom, notReady, rank } from '@/lib/control/marking'
 import { candidates, loadMarking, type Round } from '@/lib/control/markingData'
+import { entrantIds } from '@/lib/entrants'
 import { getMe } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
 import { isZone } from '@/lib/zones'
@@ -51,7 +52,7 @@ export async function startMarking(eventId: string, chosen: string[]): Promise<O
     if (!criteria) throw new Refused('The table in the rubric does not add up. Each criterion needs whole marks, and the total must match')
     const [won] = await db`select 1 from public.event_winners where event_id = ${eventId}`
     if (won) throw new Refused('This event already has winners. Take them away under Events first')
-    const { isTeam, list } = await candidates(eventId)
+    const { list } = await candidates(eventId)
     const picked = list.filter((c) => Array.isArray(chosen) && chosen.includes(c.id))
     if (!picked.length || picked.length !== new Set(chosen).size) throw new Refused('The teams have changed. Reload the page and choose again')
     const lost = picked.find((c) => !isZone(c.zone))
@@ -59,8 +60,8 @@ export async function startMarking(eventId: string, chosen: string[]): Promise<O
     try {
       await db.transaction([
         db`insert into public.judging_rounds (event_id, criteria, updated_by) values (${eventId}, ${JSON.stringify(criteria)}::jsonb, ${access.name})`,
-        ...picked.map((c, i) => db`insert into public.judging_entries (event_id, number, name, members, batch, zone, team_id, user_id)
-          values (${eventId}, ${i + 1}, ${c.name}, ${c.members}, ${c.batch}, ${c.zone}, ${isTeam ? c.id : null}, ${isTeam ? null : c.id})`),
+        ...picked.map((c, i) => { const ids = entrantIds(c); return db`insert into public.judging_entries (event_id, number, name, members, batch, zone, team_id, user_id, entry_id)
+          values (${eventId}, ${i + 1}, ${c.name}, ${c.members}, ${c.batch}, ${c.zone}, ${ids.team_id}, ${ids.user_id}, ${ids.entry_id})` }),
       ])
     } catch (error: any) {
       if (error?.code === '23505') throw new Refused('Marking has already started for this event')
@@ -131,8 +132,8 @@ export async function approveResult(eventId: string, version: number): Promise<O
     const done = await sql()`with approved as (
         update public.judging_rounds set status = 'approved', updated_by = ${access.name} where event_id = ${eventId} and version = ${version} and status = 'locked' returning event_id
       ), won as (
-        insert into public.event_winners (event_id, rank, zone, winner_name, batch, members, team_id, user_id, awarded_by)
-        select e.event_id, x.rank, e.zone, e.name, e.batch, e.members, e.team_id, e.user_id, ${me?.id ?? null}::uuid
+        insert into public.event_winners (event_id, rank, zone, winner_name, batch, members, team_id, user_id, entry_id, awarded_by)
+        select e.event_id, x.rank, e.zone, e.name, e.batch, e.members, e.team_id, e.user_id, e.entry_id, ${me?.id ?? null}::uuid
         from approved join public.judging_entries e on e.event_id = approved.event_id join jsonb_to_recordset(${JSON.stringify(top)}::jsonb) as x(entry uuid, rank int) on x.entry = e.id
       ) select event_id from approved`
     if (!done.length) throw new Refused(CHANGED)

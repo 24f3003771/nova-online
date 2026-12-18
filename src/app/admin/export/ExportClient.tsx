@@ -36,12 +36,12 @@ const exportTypes = [
   {
     id: 'registrations',
     label: 'Registrations',
-    desc: 'Event registrations with participant and team info',
+    desc: 'Everyone on the ZR lists, with their event and team',
     icon: FileText,
     color: 'text-nova-accent',
     bg: 'bg-nova-accent/10',
     border: 'border-nova-accent/30',
-    headers: ['user_name', 'user_email', 'phone', 'batch', 'city', 'state', 'zone', 'pincode', 'event_title', 'participation_type', 'team_name', 'team_code', 'registered_at'],
+    headers: ['user_name', 'user_email', 'phone', 'batch', 'zone', 'event_title', 'participation_type', 'team_name', 'leader', 'round', 'has_account', 'added_at'],
   },
   {
     id: 'leaderboard',

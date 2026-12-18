@@ -1,4 +1,6 @@
 import { createAdminClient, createClient } from '@/lib/neon/server'
+import { sql } from '@/lib/neon/sql'
+import { zoneName } from '@/lib/zones'
 import { redirect } from 'next/navigation'
 import { Users, List, Calendar } from 'lucide-react'
 import { formatIST } from '@/lib/utils/dateUtils'
@@ -22,29 +24,18 @@ export default async function AdminDashboard() {
     { data: rawRecentSignUps },
   ] = await Promise.all([
     admin.from('users').select('*', { count: 'exact', head: true }),
-    admin.from('registrations').select('*', { count: 'exact', head: true }),
+    sql()`select count(*)::int as n from public.entry_members`.then(([r]) => ({ count: r.n as number })).catch(() => ({ count: 0 })),
     admin.from('events').select('*', { count: 'exact', head: true }).eq('is_active', true),
-    admin.from('registrations').select('*, events(title)').order('created_at', { ascending: false }).limit(8),
+    // The latest teams (or people) put in from the ZR lists
+    sql()`select e.id, e.name, e.zone, e.created_at, v.title, count(m.id)::int as people from public.entries e join public.events v on v.id = e.event_id
+      left join public.entry_members m on m.entry_id = e.id group by e.id, v.title order by e.created_at desc, e.name limit 8`.then((rows) => ({ data: rows })).catch(() => ({ data: [] as any[] })),
   ])
 
-  // Manually map user names to avoid "multiple relationship" embedding errors
-  const userIds = new Set<string>()
-  rawRecentSignUps?.forEach((r: any) => { if (r.user_id) userIds.add(r.user_id) })
-
-  const userNames: Record<string, { full_name: string; email: string }> = {}
-  if (userIds.size > 0) {
-    const { data: usersData } = await admin.from('users').select('id, full_name, email').in('id', Array.from(userIds))
-    usersData?.forEach((u: any) => { userNames[u.id] = { full_name: u.full_name, email: u.email } })
-  }
-
-  const recentSignUps = (rawRecentSignUps || []).map((r: any) => ({
-    ...r,
-    users: userNames[r.user_id] || { full_name: 'Unknown', email: '' }
-  }))
+  const recentSignUps = rawRecentSignUps || []
 
   const stats = [
     { label: 'People registered', value: totalUsers || 0, icon: Users },
-    { label: 'Event sign-ups', value: totalSignUps || 0, icon: List },
+    { label: 'On the ZR lists', value: totalSignUps || 0, icon: List },
     { label: 'Live events', value: totalEvents || 0, icon: Calendar },
   ]
 
@@ -68,7 +59,7 @@ export default async function AdminDashboard() {
       <div className="slab overflow-hidden">
         <div className="flex items-center justify-between p-5 border-b border-nova-ink/10">
           <h2 className="font-display font-semibold text-nova-text flex items-center gap-2">
-            <List size={16} className="text-nova-success" /> Latest sign-ups
+            <List size={16} className="text-nova-success" /> Latest from the ZR lists
           </h2>
           <a href="/admin/registrations" className="text-xs text-nova-primary hover:text-nova-primary-light transition-colors">View all</a>
         </div>
@@ -76,14 +67,14 @@ export default async function AdminDashboard() {
           {recentSignUps.map((r: any) => (
             <div key={r.id} className="flex items-center justify-between px-5 py-3 hover:bg-nova-ink/5 transition-colors">
               <div className="min-w-0">
-                <p className="text-nova-text text-sm font-medium truncate">{r.users.full_name}</p>
-                <p className="text-nova-muted text-xs truncate">{r.events?.title}</p>
+                <p className="text-nova-text text-sm font-medium truncate">{r.name}{r.people > 1 ? `, ${r.people} people` : ''}</p>
+                <p className="text-nova-muted text-xs truncate">{r.title}, {zoneName(r.zone)}</p>
               </div>
               <span className="shrink-0 ml-3 text-nova-muted text-xs">{formatIST(r.created_at, 'MMM d')}</span>
             </div>
           ))}
           {!recentSignUps.length && (
-            <p className="text-nova-muted text-sm text-center py-8">No event sign-ups yet</p>
+            <p className="text-nova-muted text-sm text-center py-8">No names from the ZRs yet</p>
           )}
         </div>
       </div>
