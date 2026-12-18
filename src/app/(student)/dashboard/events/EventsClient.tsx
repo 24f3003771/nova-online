@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Clock, Crown, ExternalLink, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Clock, Crown, ExternalLink, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
@@ -254,6 +254,7 @@ function SlotForm({ slot }: { slot: Mine['slots'][number] }) {
   const sub = slot.submission
 
   const save = () => {
+    if (!confirm('Hand this in now? You can hand it in only once. After this nobody in your team can change it.')) return
     setMessage({})
     start(async () => {
       const answer = await submitWork(slot.id, answers).catch(() => ({ error: 'The internet connection broke. Try again' }))
@@ -271,16 +272,16 @@ function SlotForm({ slot }: { slot: Mine['slots'][number] }) {
       <p className="text-sm text-nova-text-dim">
         {state === 'soon' ? `Opens ${formatIST(slot.opens_at, 'PPp')}. ` : ''}
         {state === 'closed' ? `Closed ${formatIST(slot.closes_at, 'PPp')}.` : `Closes ${formatIST(slot.closes_at, 'PPp')}.`}
-        {sub && ` Last saved by ${sub.submitted_by}, ${formatIST(sub.submitted_at, 'PPp')}.`}
+        {sub && ` Handed in by ${sub.submitted_by}, ${formatIST(sub.submitted_at, 'PPp')}. It is locked now.`}
       </p>
       {slot.instructions && <p className="mt-2 whitespace-pre-line text-sm">{slot.instructions}</p>}
 
-      {state === 'open' ? (
+      {state === 'open' && !sub ? (
         <form className="mt-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save() }}>
           {slot.fields.map((f) => <FieldInput key={f.key} field={f} value={answers[f.key] ?? ''} onChange={(v) => setAnswers({ ...answers, [f.key]: v })} />)}
           {message.error && <p role="alert" className="rounded-md bg-red-100 p-3 text-sm font-semibold text-red-800">{message.error}</p>}
-          {message.done && <p role="status" className="rounded-md bg-green-100 p-3 text-sm font-semibold text-green-900">{message.done}. Your team can change it until it closes.</p>}
-          <div><Button type="submit" loading={busy}>{sub ? 'Save changes' : 'Hand in'}</Button></div>
+          <p className="text-sm font-semibold text-nova-warning">You can hand this in only once. Check every answer first: after that nobody in your team can change it.</p>
+          <div><Button type="submit" loading={busy}>Hand in</Button></div>
         </form>
       ) : sub ? (
         <dl className="mt-3 grid gap-2 text-sm">
@@ -290,6 +291,8 @@ function SlotForm({ slot }: { slot: Mine['slots'][number] }) {
               <dd className="break-words font-semibold">{f.type === 'link' || f.type === 'github' ? <a href={sub.answers[f.key]} target="_blank" rel="noreferrer" className="text-nova-primary underline">{sub.answers[f.key]}</a> : <span className="whitespace-pre-line">{sub.answers[f.key]}</span>}</dd>
             </div>
           ) : null)}
+          {message.done && <p role="status" className="rounded-md bg-green-100 p-3 font-semibold text-green-900">{message.done}. It is locked now.</p>}
+          <div className="mt-1"><Button type="button" disabled icon={<Lock size={15} />}>Handed in · locked</Button></div>
         </dl>
       ) : null}
     </div>

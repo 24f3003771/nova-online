@@ -246,7 +246,7 @@ export const removeSlot = async (eventId: string, slotId: string) => as((c) => c
 
 // ── Handing in, for students ──────────────────────────────────────────────
 
-/** Saves what a team hands in. Anyone in the team may do it, and may change it until the time is over. */
+/** Saves what a team hands in. Anyone in the team may do it, once: after that it is locked. */
 export async function submitWork(slotId: string, answers: Record<string, string>): Promise<Outcome> {
   try {
     const me = await getMe().catch(() => null)
@@ -268,13 +268,18 @@ export async function submitWork(slotId: string, answers: Record<string, string>
       if ('error' in checked) return { error: checked.error }
       clean[field.key] = checked.value
     }
-    // The time is checked again inside the database, so a late click cannot slip in
+    const [already] = await db`select submitted_by from public.submissions where slot_id = ${slot.id} and entry_id = ${entry.id}`
+    if (already) return { error: `${already.submitted_by} already handed this in for your team. It cannot be changed` }
+    // The time is checked again inside the database, so a late click cannot slip in. A second click at the same moment finds it taken.
     const saved = await db`insert into public.submissions (slot_id, entry_id, answers, submitted_by)
       select ${slot.id}, ${entry.id}, ${JSON.stringify(clean)}::jsonb, ${entry.full_name} from public.submission_slots
       where id = ${slot.id} and now() between opens_at and closes_at
-      on conflict (slot_id, entry_id) do update set answers = excluded.answers, submitted_by = excluded.submitted_by, submitted_at = now()
+      on conflict (slot_id, entry_id) do nothing
       returning submitted_at`
-    if (!saved.length) return { error: `The time for ${slot.title} is over` }
+    if (!saved.length) {
+      const [taken] = await db`select submitted_by from public.submissions where slot_id = ${slot.id} and entry_id = ${entry.id}`
+      return { error: taken ? `${taken.submitted_by} already handed this in for your team. It cannot be changed` : `The time for ${slot.title} is over` }
+    }
   } catch (error: any) {
     console.error('[submit]', error?.message)
     return { error: 'That could not be saved. Please try again' }
