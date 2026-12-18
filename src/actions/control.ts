@@ -17,7 +17,7 @@ export type Outcome = { error?: string }
 type Existing = { id?: string; version?: number }
 export type TaskForm = Existing & { title: string; details: string; department: string; event_id: string; owner_id: string }
 export type DocForm = Existing & { title: string; url: string; department: string; event_id: string; owner_id: string; status: string; judging_only: boolean }
-export type CrewForm = Existing & { full_name: string; email: string; batch: string; department: string; post: string; access: string; judging: boolean }
+export type CrewForm = Existing & { full_name: string; email: string; batch: string; department: string; post: string; access: string; judging: boolean; note?: string }
 export type JudgeForm = Existing & { event_id: string; full_name: string; about: string; email: string; phone: string; status: string }
 
 /** Something the person can fix, in words they can read. */
@@ -319,7 +319,7 @@ export async function saveCrew(form: CrewForm): Promise<Outcome> {
     if (email && !isIimbEmail(email)) throw new Refused('Use their IIMB email, the one that ends with @iimb.ac.in')
     const row = {
       full_name, email, batch: text(form.batch, 20) || null, department: oneOf(DEPARTMENTS, form.department), post: oneOf(POSTS, form.post),
-      access: oneOf(LEVELS, form.access), judging: form.judging === true,
+      access: oneOf(LEVELS, form.access), judging: form.judging === true, note: text(form.note ?? '', 120) || null,
     }
     const bad = badPermissions(row)
     if (bad) throw new Refused(bad)

@@ -345,6 +345,8 @@ create table public.crew (
   post text not null check (post in ('president', 'vp', 'head', 'assistant', 'member')),
   access text not null default 'view' check (access in ('view', 'edit', 'manage')),
   judging boolean not null default false,
+  -- A short line on the team page, such as "UI and design"
+  note text check (length(note) <= 120),
   version int not null default 1,
   updated_by text,
   updated_at timestamptz not null default now(),

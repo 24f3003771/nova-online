@@ -47,12 +47,13 @@ export function TeamList({ crew, departments, posts, levels, mayGiveJudging }: {
                     <li key={person.id} className="flex items-center gap-4 py-3">
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold">{person.full_name}</p>
+                        {person.note && <p className="text-sm font-medium">{person.note}</p>}
                         <p className="text-sm text-nova-text-dim">{[POSTS[person.post], person.batch, `Can ${LEVELS[person.access].toLowerCase()}${person.judging ? ' and sees judging' : ''}`, person.open > 0 && `${person.open} open ${person.open === 1 ? 'task' : 'tasks'}`].filter(Boolean).join(' · ')}</p>
                         {person.heads.length > 0 && <p className="text-sm text-nova-text-dim">Heads {person.heads.join(' and ')}</p>}
                         {person.login && <p className="text-sm text-nova-warning">{person.login}</p>}
                       </div>
                       {person.canManage && <Button variant="ghost" size="sm" className="min-h-[44px]" icon={<Pencil size={14} />} aria-label={`Edit ${person.full_name}`}
-                        onClick={() => open({ id: person.id, version: person.version, full_name: person.full_name, email: person.email ?? '', batch: person.batch ?? '', department: person.department, post: person.post, access: person.access, judging: person.judging })}>Edit</Button>}
+                        onClick={() => open({ id: person.id, version: person.version, full_name: person.full_name, email: person.email ?? '', batch: person.batch ?? '', department: person.department, post: person.post, access: person.access, judging: person.judging, note: person.note ?? '' })}>Edit</Button>}
                     </li>
                   ))}
                 </ul>
@@ -70,6 +71,7 @@ export function TeamList({ crew, departments, posts, levels, mayGiveJudging }: {
             <Input label="IIMB email" type="email" placeholder="name@iimb.ac.in" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })}
               hint="The control room opens for them when they log in with this email." />
             <Select label="Batch" value={form.batch} onChange={(e) => setForm({ ...form, batch: e.target.value })} options={batchOptions} />
+            <Input label="Note" value={form.note ?? ''} maxLength={120} onChange={(e) => setForm({ ...form, note: e.target.value })} hint="Optional. A short line under their name, such as UI and design." />
             <Select label="Team" value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value, judging: form.judging && e.target.value !== 'prize' })} options={departments.map((d) => ({ value: d, label: DEPARTMENTS[d] }))} />
             <Select label="Role" value={form.post} onChange={(e) => { const post = e.target.value as Post; const usual = usualLevel(post); setForm({ ...form, post, access: levels.includes(usual) && !(usual === 'manage' && form.department === 'prize') ? usual : form.access }) }} options={posts.map((p) => ({ value: p, label: POSTS[p] }))} />
             <div>

@@ -31,7 +31,7 @@ export type Status = keyof typeof STATUSES
 
 /** Every save names the `version` it started from, so nobody writes over somebody else without knowing. */
 type Kept = { id: string; version: number; updated_by: string | null; deleted_at: string | null }
-export type Crew = Kept & { full_name: string; email: string | null; batch: string | null; department: Department; post: Post; access: Level; judging: boolean }
+export type Crew = Kept & { full_name: string; email: string | null; batch: string | null; department: Department; post: Post; access: Level; judging: boolean; note?: string | null }
 export type EventHead = { id: string; version: number; event_id: string; crew_id: string | null; slot: 1 | 2 }
 export type Task = Kept & {
   title: string; details: string | null; department: Department; event_id: string | null; owner_id: string | null
