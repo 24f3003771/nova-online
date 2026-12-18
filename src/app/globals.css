@@ -157,3 +157,35 @@ html[data-lite] [class*='drop-shadow'] { filter: none; }
 html[data-lite] [class*='shadow-['],
 html[data-lite] .shadow-2xl,
 html[data-lite] .shadow-xl { box-shadow: none; }
+
+/* IPL Auction desk: the opening card, and each player coming up */
+@keyframes auction-open { 0% { opacity: 0; transform: scale(.6); letter-spacing: .6em; } 40% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.4); } }
+@keyframes auction-in { from { opacity: 0; transform: translateY(30px) rotateX(35deg) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes auction-stamp { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } to { opacity: 1; transform: scale(1) rotate(-8deg); } }
+.auction-open { animation: auction-open 1.6s ease-out forwards; }
+.auction-in { animation: auction-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+.auction-stamp { animation: auction-stamp .45s cubic-bezier(.2, .8, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .auction-open, .auction-in, .auction-stamp { animation-duration: .01s; } }
+
+/* IPL Auction live screen, shared on MS Teams: the campus at sunset, the player card flips in */
+.auction-live { background: var(--sunrise); }
+.auction-live-sun { position: absolute; left: 8%; top: 14%; width: 34vh; height: 34vh; border-radius: 50%; background: radial-gradient(circle, #FFF3C2 0 36%, rgba(255, 226, 120, .4) 37% 52%, transparent 70%); }
+.auction-live { --bh: 15vh; }
+.auction-live > img { position: absolute; left: 50%; max-width: none; transform: translateX(-50%); }
+.auction-live-trees { width: max(calc(var(--bh) * 7.2), 104vw); height: auto; bottom: calc(var(--bh) * .6); opacity: .9; }
+.auction-live-wall { height: var(--bh); width: calc(var(--bh) * 160 / 13); bottom: 30px; }
+.auction-live-ground { position: absolute; inset: auto 0 0; height: 40px; background-color: #F7ECD6; }
+.auction-live-title { font-family: var(--font-yatra); font-size: 5vh; line-height: 1; text-shadow: 0 2px 0 #8E1650, 0 4px 18px rgba(74, 8, 42, .45); }
+.auction-live-name { font-family: var(--font-yatra); font-size: clamp(5vh, 10vh, 12vh); line-height: 1.02; overflow-wrap: anywhere; text-shadow: 0 3px 0 #8E1650, 0 6px 24px rgba(74, 8, 42, .5); }
+.auction-live-price { font-family: var(--font-teko), sans-serif; font-weight: 700; font-size: 12vh; line-height: .9; color: var(--marigold); text-shadow: 0 3px 0 #8E1650; }
+.auction-live-sold { display: inline-block; padding: 2vh 4vh; border-radius: 2vh; background: #fff; color: #14653A; border: 1vh solid #1F8A4C; box-shadow: 0 2vh 6vh rgba(59, 10, 42, .35); transform: rotate(-4deg); }
+.auction-live-unsold { display: inline-block; padding: 2vh 4vh; border-radius: 2vh; background: #fff; color: #8E1650; border: 1vh solid #8E1650; transform: rotate(-4deg); }
+@keyframes auction-pulse { 50% { opacity: .55; } }
+.auction-live-bidding { animation: auction-pulse 1.4s ease-in-out infinite; }
+.auction-flip { perspective: 1400px; aspect-ratio: 4 / 5; width: 100%; }
+.auction-flip-inner { position: relative; height: 100%; transform-style: preserve-3d; animation: auction-flip 1.1s cubic-bezier(.3, .7, .2, 1) both; }
+.auction-flip-front, .auction-flip-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border-radius: 2.4vh; border: .9vh solid #fff; backface-visibility: hidden; box-shadow: 0 3vh 7vh rgba(59, 10, 42, .4); }
+.auction-flip-front { background: #FDF3E7; }
+.auction-flip-back { background: var(--plum); transform: rotateY(180deg); }
+@keyframes auction-flip { from { transform: rotateY(-180deg) scale(.85); } 60% { transform: rotateY(10deg) scale(1.03); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .auction-flip-inner, .auction-live-bidding { animation: none; } }

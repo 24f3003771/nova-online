@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard, Users, Calendar,
-  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck
+  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck, Gavel
 } from 'lucide-react'
 import { createClient } from '@/lib/neon/client'
 import { cn } from '@/components/ui/Button'
@@ -16,11 +16,14 @@ interface SidebarItem {
   label: string
   icon: React.ElementType
   minLevel: number
+  /** Shown only to the people who run the IPL Auction, whatever their level. */
+  auction?: boolean
 }
 
 const navItems: SidebarItem[] = [
   { href: '/admin',               label: 'Dashboard',     icon: LayoutDashboard, minLevel: 4 },
   { href: '/admin/control',       label: 'Control room',  icon: ClipboardCheck,  minLevel: 2 },
+  { href: '/admin/auction',       label: 'IPL Auction',   icon: Gavel,           minLevel: 2, auction: true },
   { href: '/admin/users',         label: 'Users',         icon: Users,           minLevel: 4 },
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
@@ -35,14 +38,16 @@ interface AdminSidebarProps {
   roleLevel: number
   userName: string
   userEmail: string
+  /** Runs the IPL Auction desk */
+  auction?: boolean
 }
 
-export function AdminSidebar({ roleLevel, userName, userEmail }: AdminSidebarProps) {
+export function AdminSidebar({ roleLevel, userName, userEmail, auction = false }: AdminSidebarProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
   const home = roleLevel >= 4 ? '/admin' : '/admin/control'
-  const visibleItems = navItems.filter(item => roleLevel >= item.minLevel)
+  const visibleItems = navItems.filter(item => roleLevel >= item.minLevel && (!item.auction || auction))
 
   const handleSignOut = async () => {
     const db = createClient()

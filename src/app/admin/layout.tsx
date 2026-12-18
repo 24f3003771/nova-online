@@ -1,6 +1,8 @@
 import { createClient, createAdminClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
+import { canRunAuction } from '@/lib/control/access'
+import { loadControl } from '@/lib/control/data'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -22,12 +24,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!error && !allowedUsers?.length) redirect('/login?error=not_allowed')
 
+  const control = await loadControl().catch(() => null)
+  const auction = !!control && !('reason' in control) && canRunAuction(control.control.access, control.control.events)
+
   return (
     <div className="min-h-screen flex bg-transparent print:block">
       <AdminSidebar
         roleLevel={roleLevel}
         userName={userData?.full_name || 'Admin'}
         userEmail={userData?.email || ''}
+        auction={auction}
       />
       <main className="flex-1 md:ml-60 pt-14 md:pt-0 overflow-y-auto has-[.ProseMirror]:min-w-0 has-[.ProseMirror]:overflow-visible print:ml-0 print:overflow-visible print:pt-0">
         {children}

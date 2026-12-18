@@ -95,3 +95,11 @@ export const badPermissions = (who: Person) =>
   who.department === 'prize' && who.judging ? 'The Prize Wing can never see judging'
     : who.department === 'prize' && who.access === 'manage' ? 'The Prize Wing cannot have "Manage", because that opens judging too'
       : null
+
+/**
+ * The IPL Auction desk: the player ratings and the money every franchise has left. Only the super admins and the heads of
+ * the IPL Auction run it, never the teams that bid. Add people here when the event heads name them.
+ */
+export const AUCTION_EVENT = 'IPL Auction'
+export const canRunAuction = (a: Access, events: { id: string; title: string }[]) =>
+  a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AUCTION_EVENT && a.heads.includes(e.id)))
