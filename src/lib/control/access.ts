@@ -60,11 +60,12 @@ export const canManageDoc = (a: Access, d: Place & Pick<Doc, 'judging_only' | 'o
 
 /**
  * The judging criteria and the points of every event. Only the head of Judgement writes them,
- * and only the President, the Vice Presidents and the super admins read them. Scores never belong here.
+ * and only the President, the Vice Presidents, the super admins and level 4 people given "judging"
+ * on the team page (such as the IIMB Outreach team) read them. Scores never belong here.
  */
 const RUBRICS: SectionKey[] = ['judging', 'points']
 export const canEditRubrics = (a: Access) => a.site >= 4 && a.department === 'judgement' && a.post === 'head'
-export const canSeeRubrics = (a: Access) => a.site >= 4 && (canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin)
+export const canSeeRubrics = (a: Access) => a.site >= 4 && (canEditRubrics(a) || a.post === 'president' || a.post === 'vp' || a.superAdmin || seesJudging(a))
 
 /** The outside judges with their phone numbers, and their marks. Whoever sees the rubrics keeps this list, but never the Prize Wing. */
 export const canKeepJudges = (a: Access) => a.department !== 'prize' && canSeeRubrics(a)
