@@ -105,6 +105,11 @@ export const AUCTION_EVENT = 'IPL Auction'
 export const canRunAuction = (a: Access, events: { id: string; title: string }[]) =>
   a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AUCTION_EVENT && a.heads.includes(e.id)))
 
+export const AD_WAR_EVENT = 'Ad War'
+/** The Ad War draw of absurd products: the heads of Ad War and the website admins. */
+export const canRunAdWar = (a: Access, events: { id: string; title: string }[]) =>
+  a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AD_WAR_EVENT && a.heads.includes(e.id)))
+
 /** The lists from the Zonal Representatives: only the website admins put them in. The demo on localhost may try it. */
 export const canEnterRoster = (a: Access, demo: boolean) => a.superAdmin || demo
 /** Submission slots, the shortlist and what came in: the heads of the event and those who run the whole control room. */

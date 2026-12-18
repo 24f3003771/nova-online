@@ -189,3 +189,20 @@ html[data-lite] .shadow-xl { box-shadow: none; }
 .auction-flip-back { background: var(--plum); transform: rotateY(180deg); }
 @keyframes auction-flip { from { transform: rotateY(-180deg) scale(.85); } 60% { transform: rotateY(10deg) scale(1.03); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .auction-flip-inner, .auction-live-bidding { animation: none; } }
+
+/* Ad War draw: the live screen (shares the IPL Auction backdrop) */
+.draw-heading { font-family: var(--font-yatra); font-size: 3.4vh; line-height: 1; text-shadow: 0 2px 0 #8E1650, 0 4px 14px rgba(74, 8, 42, .45); }
+.draw-row { display: grid; grid-template-columns: 21vh auto 1fr; align-items: center; gap: 1.4vh; padding: .7vh 1.2vh; border-radius: 1.6vh; background: rgba(59, 10, 42, .55); backdrop-filter: blur(4px); transition: transform .25s, box-shadow .25s; }
+.draw-row-live { transform: scale(1.02); box-shadow: 0 0 0 .4vh var(--marigold), 0 1vh 4vh rgba(59, 10, 42, .45); }
+.draw-zone { white-space: nowrap; font-weight: 800; font-size: 2.1vh; text-transform: uppercase; letter-spacing: .06em; }
+.draw-slot { display: block; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; padding: .7vh 1.6vh; border-radius: 1.2vh; background: rgba(255, 255, 255, .14); font-size: 2.5vh; font-weight: 700; }
+.draw-slot-spin { color: #FFF3C2; filter: blur(.6px); animation: draw-flicker .17s linear infinite; }
+.draw-slot-landed { background: #fff; color: #8E1650; animation: draw-land .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes draw-land { from { opacity: 0; transform: scale(1.8); } 70% { transform: scale(.96); } to { opacity: 1; transform: none; } }
+.draw-card { display: flex; align-items: center; gap: 1.2vh; padding: .9vh 1.6vh; border-radius: 1.4vh; background: #FDF3E7; color: #3B0A2A; font-size: 2.4vh; font-weight: 700; box-shadow: 0 .8vh 2.4vh rgba(59, 10, 42, .3); transition: opacity .4s, transform .4s; }
+.draw-card-taken { opacity: .55; transform: scale(.97); text-decoration: line-through; text-decoration-color: rgba(142, 22, 80, .6); }
+.draw-tag { flex: none; border-radius: 999px; background: #8E1650; color: #fff; padding: .3vh 1.2vh; font-size: 1.7vh; text-decoration: none; }
+@keyframes draw-flicker { 50% { transform: translateY(-.25vh); opacity: .75; } }
+@media (prefers-reduced-motion: reduce) { .draw-slot-spin, .draw-slot-landed { animation: none; } }
+.draw-done { animation: draw-pop .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes draw-pop { from { opacity: 0; transform: translate(-50%, 2vh) scale(.8); } to { opacity: 1; transform: translate(-50%, 0); } }
