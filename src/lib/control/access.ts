@@ -106,9 +106,9 @@ export const canRunAuction = (a: Access, events: { id: string; title: string }[]
   a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AUCTION_EVENT && a.heads.includes(e.id)))
 
 export const AD_WAR_EVENT = 'Ad War'
-/** The Ad War draw of absurd products: the heads of Ad War and the website admins. */
+/** The Ad War draw of absurd products: the heads of Ad War, and everyone from level 4 up. */
 export const canRunAdWar = (a: Access, events: { id: string; title: string }[]) =>
-  a.department !== 'prize' && (a.superAdmin || events.some((e) => e.title === AD_WAR_EVENT && a.heads.includes(e.id)))
+  a.site >= 4 || events.some((e) => e.title === AD_WAR_EVENT && a.heads.includes(e.id))
 
 /** The lists from the Zonal Representatives: only the website admins put them in. The demo on localhost may try it. */
 export const canEnterRoster = (a: Access, demo: boolean) => a.superAdmin || demo
