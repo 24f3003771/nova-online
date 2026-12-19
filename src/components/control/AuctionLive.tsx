@@ -91,7 +91,7 @@ export function AuctionLive({ first }: { first: LiveState }) {
           <p className="auction-open auction-live-title text-[14vh]">IPL Auction</p>
         ) : !player ? (
           <div className="text-center">
-            <p className="auction-live-title text-[12vh]">{state.started ? 'Next player coming up' : 'Starting soon'}</p>
+            <p className="auction-live-title text-[12vh]">{state.closed ? 'The bidding is closed' : state.started ? 'Next player coming up' : 'Starting soon'}</p>
             <p className="mt-4 text-[2.6vh] font-bold">NOVA ’26 · BBA DBE, IIM Bangalore</p>
           </div>
         ) : (
@@ -145,7 +145,9 @@ export function AuctionLive({ first }: { first: LiveState }) {
         </footer>
       )}
 
-      {controls ? (
+      {player?.image_url.includes('wikimedia.org') && <p className="absolute bottom-1 left-3 z-10 text-xs text-white/80">Photo: Wikimedia Commons</p>}
+
+      {state.closed ? null : controls ? (
         <div className="absolute bottom-[10vh] right-[2vw] z-30 flex max-w-[60vw] flex-col items-end gap-2">
           {error && <p role="alert" className="max-w-[40vw] rounded-lg bg-red-100 px-3 py-2 text-sm font-semibold text-red-900">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2 rounded-full bg-[#3B0A2A]/85 p-2 backdrop-blur">

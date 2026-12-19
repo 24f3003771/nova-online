@@ -5,13 +5,14 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { ArrowDown, ArrowUp, Gavel, Pencil, Play, Plus, Radio, RotateCcw, SkipForward, Trash2, Undo2 } from 'lucide-react'
 import {
-  importPlayers, markUnsold, movePlayer, nextPlayer, removePlayer, resetAuction, savePlayer, saveRules, saveTeam, sellPlayer, showPlayer, startAuction,
+  closeBidding, fillPlayers, importPlayers, markUnsold, movePlayer, nextPlayer, openBidding, removePlayer, resetAuction, savePlayer, saveRules, saveTeam, sellPlayer, setLineup, showPlayer, startAuction,
   undoSale, type PlayerForm,
 } from '@/actions/auction'
+import { LineupForm } from '@/components/LineupForm'
 import { Button, cn } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { cannotBuy, LIVE_CHANNEL, liveState, money, standings, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
+import { CAPTAIN, cannotBuy, ELEVEN, finalRating, LIVE_CHANNEL, liveState, money, standings, VICE, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
 import { zoneName } from '@/lib/zones'
 
 export type View = 'stage' | 'players' | 'teams' | 'results'
@@ -109,6 +110,13 @@ function Stage({ desk }: { desk: Desk }) {
       {opening ? (
         <section className="slab grid min-h-[420px] place-items-center overflow-hidden bg-nova-primary p-8 text-center text-white">
           <p className="auction-open font-display text-5xl sm:text-7xl">IPL AUCTION</p>
+        </section>
+      ) : rules.closed_at ? (
+        <section className="slab grid min-h-[320px] place-items-center p-8 text-center">
+          <div>
+            <p className="font-display text-4xl">The bidding is closed</p>
+            <p className="mt-2 text-nova-text-dim">Now each team names its playing 11, with a captain and a vice captain. See them under <Link href="/admin/auction?view=results" className="text-nova-primary underline">Results</Link>.</p>
+          </div>
         </section>
       ) : !current ? (
         <section className="slab grid min-h-[420px] place-items-center p-8 text-center">
@@ -242,6 +250,7 @@ function Players({ desk }: { desk: Desk }) {
   const { error, busy, run } = useRun()
   const [form, setForm] = useState<PlayerForm | null>(null)
   const [paste, setPaste] = useState('')
+  const [fill, setFill] = useState('')
   const team = (id: string | null) => teams.find((t) => t.id === id)?.name ?? ''
 
   return (
@@ -263,7 +272,7 @@ function Players({ desk }: { desk: Desk }) {
                   <td className="font-semibold">
                     <span className="flex items-center gap-2">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.image_url ? <img src={p.image_url} alt="" className="h-9 w-9 rounded-full object-cover" /> : <span className="h-9 w-9 rounded-full bg-nova-bg" />}
+                      {p.image_url ? <img src={p.image_url} alt="" loading="lazy" className="h-9 w-9 rounded-full object-cover" /> : <span className="h-9 w-9 rounded-full bg-nova-bg" />}
                       <span>{p.name}{p.overseas && <span className="ml-1 text-xs text-amber-800">(overseas)</span>}<span className="block text-xs font-normal text-nova-text-dim">{p.country}</span></span>
                     </span>
                   </td>
@@ -285,6 +294,13 @@ function Players({ desk }: { desk: Desk }) {
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="slab p-5 sm:p-6">
+        <h2 className="font-display text-2xl">Fill in ratings and photos</h2>
+        <p className="mt-1 text-sm text-nova-text-dim">For players already in the pool. Paste from Excel, one player per line: name, rating (0 to 100), image link. The image link can be left out. {players.filter((p) => p.rating === null).length} ratings and {players.filter((p) => !p.image_url).length} photos are missing.</p>
+        <textarea className="nova-input mt-3 min-h-[120px] font-mono text-sm" value={fill} onChange={(e) => setFill(e.target.value)} aria-label="Ratings and photos" placeholder={'Virat Kohli, 95\nRashid Khan, 92, https://…'} />
+        <Button className="mt-3" loading={busy} disabled={!fill.trim()} onClick={() => run(() => fillPlayers(fill), () => setFill(''))}>Save these</Button>
       </section>
 
       <section className="slab p-5 sm:p-6">
@@ -320,7 +336,7 @@ function Players({ desk }: { desk: Desk }) {
 function Teams({ desk }: { desk: Desk }) {
   const { rules, teams } = desk
   const { error, busy, run } = useRun()
-  const [r, setR] = useState({ purse: rules.purse, squad: rules.max_squad, max_overseas: rules.max_overseas, reserve: rules.reserve })
+  const [r, setR] = useState({ purse: rules.purse, min_squad: rules.min_squad, max_squad: rules.max_squad, max_overseas: rules.max_overseas, reserve: rules.reserve })
   const num = (key: keyof typeof r) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [key]: Number(e.target.value) })
 
   return (
@@ -330,12 +346,13 @@ function Teams({ desk }: { desk: Desk }) {
         <h2 className="font-display text-2xl">Rules</h2>
         <form className="mt-4 grid gap-4 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); run(() => saveRules(r)) }}>
           <Input label="Purse of each team, in lakh" type="number" min={1} value={r.purse} onChange={num('purse')} hint={`${money(r.purse)}`} />
-          <Input label="Players in each squad" type="number" min={1} max={40} value={r.squad} onChange={num('squad')} hint="Every team must buy exactly this many" />
+          <Input label="Fewest players in a squad" type="number" min={11} max={40} value={r.min_squad} onChange={num('min_squad')} />
+          <Input label="Most players in a squad" type="number" min={11} max={40} value={r.max_squad} onChange={num('max_squad')} />
           <Input label="Most overseas players" type="number" min={0} max={40} value={r.max_overseas} onChange={num('max_overseas')} />
           <Input label="Kept back for each missing place, in lakh" type="number" min={0} value={r.reserve} onChange={num('reserve')} hint="A team must always keep this much for every player it still needs to fill its squad" />
           <div className="flex items-end"><Button type="submit" loading={busy}>Save the rules</Button></div>
         </form>
-        <p className="mt-3 text-sm text-nova-text-dim">A team that does not have exactly this many players at the end is out of the results.</p>
+        <p className="mt-3 text-sm text-nova-text-dim">A team with fewer or more players than this at the end is out of the results.</p>
       </section>
 
       <section className="slab p-5 sm:p-6">
@@ -370,11 +387,27 @@ function TeamRow({ team, busy, run }: { team: Franchise; busy: boolean; run: Ret
 
 function Results({ desk }: { desk: Desk }) {
   const table = standings(desk)
+  const { error, busy, run } = useRun()
+  const closed = !!desk.rules.closed_at
+  const unrated = desk.players.filter((p) => p.status === 'sold' && p.rating === null).length
   return (
     <div className="flex flex-col gap-6">
+      <Alert error={error} />
+      <section className="slab flex flex-wrap items-center gap-4 p-5 sm:p-6">
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-2xl">{closed ? 'The bidding is closed' : 'The bidding is open'}</h2>
+          <p className="mt-1 text-sm text-nova-text-dim">{closed
+            ? `${desk.teams.filter((t) => t.named).length} of ${desk.teams.length} teams have named their playing 11. Each team does it on its Events page, or you do it for them below.`
+            : 'Close it after the last sale. Then each team names its playing 11, with a captain (2x) and a vice captain (1.5x), and the final ratings are worked out.'}</p>
+        </div>
+        {closed
+          ? <Button variant="ghost" disabled={busy} onClick={() => confirm('Open the bidding again?') && run(openBidding)}>Open it again</Button>
+          : <Button icon={<Gavel size={16} />} loading={busy} onClick={() => confirm('Close the bidding? Nothing more can be sold, and the teams can name their playing 11.') && run(closeBidding)}>Close the bidding</Button>}
+      </section>
+      {unrated > 0 && <p role="status" className="rounded-md bg-amber-100 p-3 text-sm font-semibold text-amber-900">{unrated} sold {unrated === 1 ? 'player has' : 'players have'} no rating yet and {unrated === 1 ? 'counts' : 'count'} as 0. Fill them in under Players.</p>}
       <section className="slab p-5 sm:p-6">
         <h2 className="font-display text-2xl">Standings</h2>
-        <p className="mt-1 text-sm text-nova-text-dim">The total rating of every player a team bought. Level totals go to the team with more money left. A squad outside the size rule is out.</p>
+        <p className="mt-1 text-sm text-nova-text-dim">Only the playing 11 counts, with the captain {CAPTAIN} times and the vice captain {VICE} times. Until a team names its 11, this shows its whole squad. Level totals go to the team with more money left. A squad outside the size rule is out.</p>
         <ol className="mt-4 divide-y divide-nova-ink/10">
           {table.map((t) => (
             <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-3 py-3">
@@ -383,7 +416,7 @@ function Results({ desk }: { desk: Desk }) {
                 <strong>{t.name}</strong> <span className="text-sm text-nova-text-dim">{zoneName(t.zone)}</span>
                 {t.problem && <span className="ml-2 badge-rejected">Out: {t.problem}</span>}
               </span>
-              <span className="text-sm"><strong className="font-display text-2xl">{t.rating}</strong> rating · {t.squad} players · {money(t.left)} left</span>
+              <span className="text-sm"><strong className="font-display text-2xl">{t.rating}</strong> {t.named ? 'final rating' : 'squad rating'} · {t.squad} players · {money(t.left)} left</span>
             </li>
           ))}
         </ol>
@@ -394,7 +427,21 @@ function Results({ desk }: { desk: Desk }) {
           return (
             <div key={t.id} className="slab p-5">
               <h3 className="font-bold">{t.name} <span className="font-normal text-nova-text-dim">· {squad.length} players</span></h3>
-              <ul className="mt-2 text-sm">{squad.map((p) => <li key={p.id} className="flex justify-between gap-3 py-0.5"><span>{p.name}{p.overseas ? ' ✈' : ''}</span><span className="text-nova-text-dim">{money(p.price ?? 0)} · {p.rating ?? '?'}</span></li>)}</ul>
+              <ul className="mt-2 text-sm">{squad.map((p) => {
+                const badge = p.id === t.captain ? 'C' : p.id === t.vice_captain ? 'VC' : null
+                return (
+                  <li key={p.id} className={cn('flex justify-between gap-3 py-0.5', t.named && !p.playing && 'opacity-50')}>
+                    <span>{p.name}{p.overseas ? ' ✈' : ''}{badge && <strong className="ml-2 rounded-full bg-amber-200 px-2 text-xs text-amber-950">{badge}</strong>}</span>
+                    <span className="text-nova-text-dim">{money(p.price ?? 0)} · {p.rating ?? '?'}{badge && p.rating !== null && ` → ${finalRating(p, t)}`}</span>
+                  </li>
+                )
+              })}</ul>
+              {closed && squad.length >= ELEVEN && (
+                <details className="mt-4 border-t border-nova-ink/10 pt-3">
+                  <summary className="cursor-pointer text-sm font-semibold">{t.named ? `Playing 11 chosen by ${t.chosen_by}. Change it` : 'Name the playing 11 for this team'}</summary>
+                  <LineupForm key={`${t.captain}-${t.vice_captain}-${squad.map((p) => +p.playing).join('')}`} squad={squad} captain={t.captain} vice={t.vice_captain} busy={busy} button="Save" onSave={(lineup) => run(() => setLineup(t.id, lineup))} />
+                </details>
+              )}
             </div>
           )
         })}

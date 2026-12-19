@@ -2,26 +2,26 @@
 
 import { revalidatePath } from 'next/cache'
 import { canRunAuction } from '@/lib/control/access'
+import { saveLineup, type Lineup } from '@/lib/control/auction'
 import { loadControl } from '@/lib/control/data'
 import { sql } from '@/lib/neon/sql'
 
 export type Outcome = { error?: string }
 export type PlayerForm = { id?: string; name: string; role: string; country: string; overseas: boolean; base_price: number; rating: number | null; image_url: string }
-/** One squad size: every team buys exactly this many (stored as the same smallest and largest squad). */
-export type RulesForm = { purse: number; squad: number; max_overseas: number; reserve: number }
+export type RulesForm = { purse: number; min_squad: number; max_squad: number; max_overseas: number; reserve: number }
 
 class Refused extends Error {}
 
 /** Checks the person may run the auction, runs the step, and turns a refusal from the database into words they can read. */
-async function desk(step: (db: ReturnType<typeof sql>) => Promise<unknown>): Promise<Outcome> {
+async function desk(step: (db: ReturnType<typeof sql>, name: string) => Promise<unknown>): Promise<Outcome> {
   try {
     const loaded = await loadControl()
     if ('reason' in loaded) return { error: loaded.reason === 'signed-out' ? 'Please log in again' : 'You are not allowed to do that' }
     if (!canRunAuction(loaded.control.access, loaded.control.events)) return { error: 'You are not allowed to do that' }
-    await step(sql())
+    await step(sql(), loaded.control.access.name)
   } catch (error: any) {
     if (error instanceof Refused) return { error: error.message }
-    // Raised by auction_sell: already in plain words
+    // Raised by auction_sell and auction_lineup: already in plain words
     if (error?.code === 'P0001') return { error: error.message }
     if (error?.code === '23514') return { error: 'One of the numbers is out of range' }
     console.error('[auction]', error?.message)
@@ -31,6 +31,13 @@ async function desk(step: (db: ReturnType<typeof sql>) => Promise<unknown>): Pro
   return {}
 }
 
+/** The same, for the steps of the bidding itself: refused once it is closed. */
+const bidding = (step: (db: ReturnType<typeof sql>) => Promise<unknown>) => desk(async (db) => {
+  const [rules] = await db`select closed_at from public.auction_rules where id = 1`
+  if (rules?.closed_at) throw new Refused('The bidding is closed. Open it again under Results first')
+  await step(db)
+})
+
 const whole = (value: unknown, low: number, high: number, what: string) => {
   const n = Number(value)
   if (!Number.isInteger(n) || n < low || n > high) throw new Refused(`${what} must be a whole number from ${low} to ${high}`)
@@ -39,6 +46,7 @@ const whole = (value: unknown, low: number, high: number, what: string) => {
 const text = (value: unknown, most: number) => String(value ?? '').trim().slice(0, most)
 const imageUrl = (value: unknown) => {
   const url = text(value, 500)
+  if (/^https:\/\/(www\.)?google\.[a-z.]+\/(imgres|search|url)/i.test(url)) throw new Refused('That is a Google search page, not the image. Right-click the picture, choose "Copy image address" and paste that')
   if (url && !/^https:\/\/\S+$/.test(url) && !/^\/auction\/players\/[\w.-]+$/.test(url)) throw new Refused('The image must be an https:// link, or a file in /auction/players/')
   return url
 }
@@ -47,7 +55,7 @@ const imageUrl = (value: unknown) => {
 const nextAfter = async (db: ReturnType<typeof sql>, position: number) =>
   (await db`select id from public.auction_players where status = 'waiting' and position > ${position} order by position limit 1`)[0]?.id ?? null
 
-export const startAuction = async () => desk(async (db) => {
+export const startAuction = async () => bidding(async (db) => {
   const first = (await db`select id from public.auction_players where status = 'waiting' order by position limit 1`)[0]?.id
   if (!first) throw new Refused('There is no player waiting. Add players first')
   await db`update public.auction_rules set started_at = coalesce(started_at, now()), current_player = ${first}, updated_at = now() where id = 1`
@@ -57,7 +65,7 @@ export const startAuction = async () => desk(async (db) => {
  * Moves on to the next player waiting: a skipped player stays waiting. After the last one, every player not sold (skipped or
  * unsold) comes round again from the top of the list, as the next round.
  */
-export const nextPlayer = async () => desk(async (db) => {
+export const nextPlayer = async () => bidding(async (db) => {
   const [rules] = await db`select current_player from public.auction_rules where id = 1`
   const now = rules?.current_player ? (await db`select position from public.auction_players where id = ${rules.current_player}`)[0] : null
   const next = await nextAfter(db, now?.position ?? -2147483648)
@@ -72,28 +80,36 @@ export const nextPlayer = async () => desk(async (db) => {
   await db`update public.auction_rules set current_player = ${first}, round = round + 1, updated_at = now() where id = 1`
 })
 
-export const showPlayer = async (id: string) => desk(async (db) => {
+export const showPlayer = async (id: string) => bidding(async (db) => {
   const [p] = await db`select status from public.auction_players where id = ${id}`
   if (!p) throw new Refused('That player is gone. Reload the page')
   if (p.status === 'unsold') await db`update public.auction_players set status = 'waiting' where id = ${id}`
   await db`update public.auction_rules set current_player = ${id}, started_at = coalesce(started_at, now()), updated_at = now() where id = 1`
 })
 
-export const sellPlayer = async (playerId: string, teamId: string, priceLakh: number) => desk(async (db) => {
+export const sellPlayer = async (playerId: string, teamId: string, priceLakh: number) => bidding(async (db) => {
   if (!teamId) throw new Refused('Choose the team that bought the player')
   const price = whole(priceLakh, 1, 100000, 'The price in lakh')
   await db`select public.auction_sell(${playerId}, ${teamId}, ${price})`
 })
 
-export const markUnsold = async (playerId: string) => desk(async (db) => {
+export const markUnsold = async (playerId: string) => bidding(async (db) => {
   const done = await db`update public.auction_players set status = 'unsold' where id = ${playerId} and status = 'waiting' returning id`
   if (!done.length) throw new Refused('Only a player who is not sold can be marked unsold')
 })
 
 /** Takes a sale back: the money goes back to the team and the player waits again. */
-export const undoSale = async (playerId: string) => desk(async (db) => {
-  const done = await db`update public.auction_players set status = 'waiting', team_id = null, price = null, sold_at = null where id = ${playerId} and status = 'sold' returning id`
-  if (!done.length) throw new Refused('That player is not sold')
+export const undoSale = async (playerId: string) => bidding(async (db) => {
+  const [before] = await db`select team_id, playing from public.auction_players where id = ${playerId} and status = 'sold'`
+  if (!before) throw new Refused('That player is not sold')
+  await db.transaction([
+    db`update public.auction_players set status = 'waiting', team_id = null, price = null, sold_at = null, playing = false where id = ${playerId}`,
+    // One of the 11 is gone: the team chooses again
+    ...(before.playing ? [
+      db`update public.auction_players set playing = false where team_id = ${before.team_id}`,
+      db`update public.auction_teams set captain = null, vice_captain = null, chosen_by = null, chosen_at = null where id = ${before.team_id}`,
+    ] : []),
+  ])
 })
 
 export const savePlayer = async (form: PlayerForm) => desk(async (db) => {
@@ -162,6 +178,37 @@ export const importPlayers = async (pasted: string) => desk(async (db) => {
       as r(n int, name text, role text, country text, overseas boolean, base int, rating int, image text)`
 })
 
+/** Fills in the players already in the pool: name, rating and, if there is one, the image link. Nothing is saved if one line is wrong. */
+export const fillPlayers = async (pasted: string) => desk(async (db) => {
+  const lines = String(pasted ?? '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+  const cells = (line: string) => line.split(line.includes('\t') ? '\t' : ',').map((c) => c.trim())
+  if (lines.length && /^(player )?name$/i.test(cells(lines[0])[0])) lines.shift()
+  if (!lines.length) throw new Refused('Paste at least one line')
+  if (lines.length > 400) throw new Refused('Paste at most 400 players at a time')
+  const key = (name: unknown) => String(name ?? '').toLowerCase().replace(/[^a-z]/g, '')
+  const pool = new Map((await db`select id, name from public.auction_players`).map((p: any) => [key(p.name), p.id]))
+  const rows = lines.map((line, i) => {
+    const [name, rating, image] = cells(line)
+    const id = pool.get(key(name))
+    if (!id) throw new Refused(`Line ${i + 1}: "${text(name, 40)}" is not in the pool`)
+    return { id, rating: rating ? whole(rating, 0, 100, `Line ${i + 1}: the rating of ${text(name, 40)}`) : null, image: imageUrl(image) }
+  })
+  await db`update public.auction_players p set rating = coalesce(r.rating, p.rating), image_url = coalesce(nullif(r.image, ''), p.image_url)
+    from jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) as r(id uuid, rating int, image text) where p.id = r.id`
+})
+
+/** After this nothing can be sold or taken back, and every team may name its playing 11. */
+export const closeBidding = async () => desk(async (db) => {
+  const [{ sold }] = await db`select count(*)::int as sold from public.auction_players where status = 'sold'`
+  if (!sold) throw new Refused('No player is sold yet')
+  await db`update public.auction_rules set closed_at = coalesce(closed_at, now()), updated_at = now() where id = 1`
+})
+
+export const openBidding = async () => desk(async (db) => { await db`update public.auction_rules set closed_at = null, updated_at = now() where id = 1` })
+
+/** The desk may name the playing 11 for a team, or change what the team chose. */
+export const setLineup = async (teamId: string, lineup: Lineup) => desk((_db, name) => saveLineup(teamId, lineup, name, true))
+
 export const saveTeam = async (id: string, name: string, bonusLakh: number) => desk(async (db) => {
   const clean = text(name, 60)
   if (!clean) throw new Refused('Write a team name')
@@ -171,13 +218,15 @@ export const saveTeam = async (id: string, name: string, bonusLakh: number) => d
 
 export const saveRules = async (form: RulesForm) => desk(async (db) => {
   const purse = whole(form.purse, 1, 1000000, 'The purse in lakh')
-  const squad = whole(form.squad, 1, 40, 'The players in each squad')
-  await db`update public.auction_rules set purse = ${purse}, min_squad = ${squad}, max_squad = ${squad},
+  const least = whole(form.min_squad, 11, 40, 'The fewest players'), most = whole(form.max_squad, 11, 40, 'The most players')
+  if (least > most) throw new Refused('The fewest players cannot be more than the most players')
+  await db`update public.auction_rules set purse = ${purse}, min_squad = ${least}, max_squad = ${most},
     max_overseas = ${whole(form.max_overseas, 0, 40, 'The overseas limit')}, reserve = ${whole(form.reserve, 0, 100000, 'The money kept for each place')}, updated_at = now() where id = 1`
 })
 
-/** Takes back every sale and starts again. For practice runs before the real auction. */
+/** Takes back every sale and every playing 11, and starts again. For practice runs before the real auction. */
 export const resetAuction = async () => desk(async (db) => {
-  await db`update public.auction_players set status = 'waiting', team_id = null, price = null, sold_at = null`
-  await db`update public.auction_rules set current_player = null, started_at = null, round = 1, updated_at = now() where id = 1`
+  await db`update public.auction_teams set captain = null, vice_captain = null, chosen_by = null, chosen_at = null`
+  await db`update public.auction_players set status = 'waiting', team_id = null, price = null, sold_at = null, playing = false`
+  await db`update public.auction_rules set current_player = null, started_at = null, closed_at = null, round = 1, updated_at = now() where id = 1`
 })
