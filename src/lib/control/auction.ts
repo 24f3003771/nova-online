@@ -13,6 +13,11 @@ export type Player = {
 export const CAPTAIN = 2
 export const VICE = 1.5
 export const ELEVEN = 11
+/** The most overseas players in the playing 11. The squad itself may have more. */
+export const ELEVEN_OVERSEAS = 4
+/** A team can only fill its 11 if it bought enough players who are not from overseas. */
+export const canFillEleven = (squad: { overseas: boolean }[]) =>
+  squad.filter((p) => !p.overseas).length + Math.min(ELEVEN_OVERSEAS, squad.filter((p) => p.overseas).length) >= ELEVEN
 type TeamRow = { id: string; zone: string; name: string; bonus: number; captain: string | null; vice_captain: string | null; chosen_by: string | null }
 export type Franchise = TeamRow & {
   /** Has named its playing 11. Until then `rating` adds up the whole squad, after that only the 11 with the captain and the vice captain. */

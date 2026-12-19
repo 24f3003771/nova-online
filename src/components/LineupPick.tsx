@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react'
 import { Crown } from 'lucide-react'
 import { chooseLineup } from '@/actions/lineup'
 import { LineupForm } from '@/components/LineupForm'
-import { ELEVEN, type Lineup, type LineupPick as Pick } from '@/lib/control/auction'
+import { canFillEleven, ELEVEN, ELEVEN_OVERSEAS, type Lineup, type LineupPick as Pick } from '@/lib/control/auction'
 
 /** Shown to a team of the IPL Auction once the bidding is closed. Never shows a rating. */
 export function LineupPick({ pick }: { pick: Pick }) {
@@ -39,8 +39,9 @@ export function LineupPick({ pick }: { pick: Pick }) {
         </>
       ) : (
         <>
-          <p className="mt-1 text-sm text-nova-text-dim">The bidding is closed. Only your playing 11 counts for the result: the captain’s rating 2 times and the vice captain’s 1.5 times. You can choose only once.</p>
+          <p className="mt-1 text-sm text-nova-text-dim">The bidding is closed. Only your playing 11 counts for the result: the captain’s rating 2 times and the vice captain’s 1.5 times. It can have at most {ELEVEN_OVERSEAS} overseas players. You can choose only once.</p>
           {pick.squad.length < ELEVEN ? <p className="mt-4 font-semibold">Your team has {pick.squad.length} players, so it cannot name a playing 11.</p>
+            : !canFillEleven(pick.squad) ? <p className="mt-4 font-semibold">Your team has too many overseas players to fill a playing 11. Ask the event heads.</p>
             : !pick.mayChoose ? <p className="mt-4 font-semibold">Your team leader, {pick.leader}, chooses for the team.</p>
               : <LineupForm squad={pick.squad} captain={null} vice={null} busy={busy} button="Lock it in" onSave={save} />}
         </>

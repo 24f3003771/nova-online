@@ -12,7 +12,7 @@ import { LineupForm } from '@/components/LineupForm'
 import { Button, cn } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { CAPTAIN, cannotBuy, ELEVEN, finalRating, LIVE_CHANNEL, liveState, money, standings, VICE, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
+import { canFillEleven, CAPTAIN, cannotBuy, ELEVEN, ELEVEN_OVERSEAS, finalRating, LIVE_CHANNEL, liveState, money, standings, VICE, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
 import { zoneName } from '@/lib/zones'
 
 export type View = 'stage' | 'players' | 'teams' | 'results'
@@ -407,7 +407,7 @@ function Results({ desk }: { desk: Desk }) {
       {unrated > 0 && <p role="status" className="rounded-md bg-amber-100 p-3 text-sm font-semibold text-amber-900">{unrated} sold {unrated === 1 ? 'player has' : 'players have'} no rating yet and {unrated === 1 ? 'counts' : 'count'} as 0. Fill them in under Players.</p>}
       <section className="slab p-5 sm:p-6">
         <h2 className="font-display text-2xl">Standings</h2>
-        <p className="mt-1 text-sm text-nova-text-dim">Only the playing 11 counts, with the captain {CAPTAIN} times and the vice captain {VICE} times. Until a team names its 11, this shows its whole squad. Level totals go to the team with more money left. A squad outside the size rule is out.</p>
+        <p className="mt-1 text-sm text-nova-text-dim">Only the playing 11 counts (at most {ELEVEN_OVERSEAS} overseas), with the captain {CAPTAIN} times and the vice captain {VICE} times. Until a team names its 11, this shows its whole squad. Level totals go to the team with more money left. A squad outside the size rule is out.</p>
         <ol className="mt-4 divide-y divide-nova-ink/10">
           {table.map((t) => (
             <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-3 py-3">
@@ -436,7 +436,8 @@ function Results({ desk }: { desk: Desk }) {
                   </li>
                 )
               })}</ul>
-              {closed && squad.length >= ELEVEN && (
+              {squad.length >= ELEVEN && !canFillEleven(squad) && <p role="status" className="mt-3 rounded-md bg-amber-100 p-2 text-sm font-semibold text-amber-900">Too many overseas players to fill a playing 11: needs at least {ELEVEN - ELEVEN_OVERSEAS} Indian players.</p>}
+              {closed && canFillEleven(squad) && (
                 <details className="mt-4 border-t border-nova-ink/10 pt-3">
                   <summary className="cursor-pointer text-sm font-semibold">{t.named ? `Playing 11 chosen by ${t.chosen_by}. Change it` : 'Name the playing 11 for this team'}</summary>
                   <LineupForm key={`${t.captain}-${t.vice_captain}-${squad.map((p) => +p.playing).join('')}`} squad={squad} captain={t.captain} vice={t.vice_captain} busy={busy} button="Save" onSave={(lineup) => run(() => setLineup(t.id, lineup))} />

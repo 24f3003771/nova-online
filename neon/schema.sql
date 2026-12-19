@@ -979,6 +979,7 @@ begin
   if t.chosen_by is not null and not again then raise exception '% already chose for this team. Ask the event heads to change it.', t.chosen_by; end if;
   if (select count(distinct x) from unnest(eleven) x) <> 11 or cardinality(eleven) <> 11 then raise exception 'Choose exactly 11 players.'; end if;
   if (select count(*) from auction_players where id = any(eleven) and team_id = team and status = 'sold') <> 11 then raise exception 'All 11 must be players this team bought. Reload the page.'; end if;
+  if (select count(*) from auction_players where id = any(eleven) and overseas) > 4 then raise exception 'The playing 11 can have at most 4 overseas players.'; end if;
   if cap is null or vice is null or cap = vice or not cap = any(eleven) or not vice = any(eleven) then raise exception 'The captain and the vice captain must be two different players of the playing 11.'; end if;
   update auction_players set playing = (id = any(eleven)) where team_id = team;
   update auction_teams set captain = cap, vice_captain = vice, chosen_by = who, chosen_at = now() where id = team;
