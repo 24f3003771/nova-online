@@ -2,19 +2,23 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { EyeOff, Maximize, Shuffle } from 'lucide-react'
+import { EyeOff, Maximize, Shuffle, Volume2, VolumeX } from 'lucide-react'
 import { drawIdeas } from '@/actions/adWar'
 import type { Idea } from '@/lib/control/adWar'
+import { drawSounds, type DrawSounds } from '@/lib/drawSounds'
 import { ZONES, zoneName } from '@/lib/zones'
 
 /** How long the first slot spins, and how much longer each next one spins, in ms. */
 const FIRST_STOP = 1800
 const EACH_NEXT = 900
 const TICK = 85
+/** How long "Let the draw begin" stays, and then each number of 3, 2, 1, in ms. */
+const TITLE = 1600
+const COUNT = 1000
 
 /**
  * The screen shared on MS Teams. The zones stand on the left, the ideas on the right. "Start random allotment" asks the
- * server for the draw (shuffled and saved there), then each zone's slot spins through the ideas and lands, one zone after another.
+ * server for the draw (shuffled and saved there), counts 3, 2, 1, then each zone's slot spins through the ideas and lands, one zone after another.
  */
 export function AdWarLive({ first }: { first: Idea[] }) {
   const router = useRouter()
@@ -23,6 +27,9 @@ export function AdWarLive({ first }: { first: Idea[] }) {
   const [controls, setControls] = useState(true)
   const [full, setFull] = useState(false)
   const [opening, setOpening] = useState(false)
+  const [count, setCount] = useState(0)
+  const [muted, setMuted] = useState(false)
+  const sounds = useRef<DrawSounds | null>(null)
   /** The idea id that landed in each zone. */
   const [landed, setLanded] = useState<Record<string, string>>(() => Object.fromEntries(first.filter((i) => i.zone).map((i) => [i.zone!, i.id])))
   /** What a spinning slot shows right now. */
@@ -39,12 +46,13 @@ export function AdWarLive({ first }: { first: Idea[] }) {
     const onFull = () => setFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', onFull)
     const running = timers.current
-    return () => { document.removeEventListener('fullscreenchange', onFull); running.forEach((t) => { clearTimeout(t); clearInterval(t) }) }
+    return () => { document.removeEventListener('fullscreenchange', onFull); running.forEach((t) => { clearTimeout(t); clearInterval(t) }); sounds.current?.close(); sounds.current = null }
   }, [])
 
   const animate = (pairs: { id: string; zone: string }[]) => {
     const order = ZONES.filter((zone) => pairs.some((p) => p.zone === zone))
     const tick = window.setInterval(() => {
+      sounds.current?.tick()
       setSpinning((now) => {
         const next: Record<string, string> = {}
         for (const zone of Object.keys(now)) next[zone] = ideas[Math.floor(Math.random() * ideas.length)].idea
@@ -58,7 +66,8 @@ export function AdWarLive({ first }: { first: Idea[] }) {
         const pair = pairs.find((p) => p.zone === zone)!
         setSpinning((now) => { const next = { ...now }; delete next[zone]; return next })
         setLanded((now) => ({ ...now, [zone]: pair.id }))
-        if (i === order.length - 1) { clearInterval(tick); router.refresh() }
+        sounds.current?.land(i)
+        if (i === order.length - 1) { clearInterval(tick); sounds.current?.finish(); router.refresh() }
       }, FIRST_STOP + i * EACH_NEXT))
     })
   }
@@ -66,16 +75,22 @@ export function AdWarLive({ first }: { first: Idea[] }) {
   const begin = () => {
     setError('')
     setOpening(true)
+    sounds.current ??= drawSounds()
+    sounds.current.mute(muted)
+    sounds.current.wake()
     start(async () => {
       const outcome = await drawIdeas().catch(() => ({ error: 'The internet connection broke. Try again', result: undefined }))
       if (outcome.error || !outcome.result) { setOpening(false); setError(outcome.error ?? 'The draw could not run'); return }
       const pairs = outcome.result
-      timers.current.push(window.setTimeout(() => { setOpening(false); animate(pairs) }, 1600))
+      for (const n of [3, 2, 1]) {
+        timers.current.push(window.setTimeout(() => { setCount(n); sounds.current?.count() }, TITLE + (3 - n) * COUNT))
+      }
+      timers.current.push(window.setTimeout(() => { setCount(0); setOpening(false); sounds.current?.go(); animate(pairs) }, TITLE + 3 * COUNT))
     })
   }
 
   return (
-    <div className="auction-live fixed inset-0 z-[100] overflow-hidden text-white">
+    <div className="auction-live fixed inset-0 z-[100] overflow-clip text-white">
       <div className="auction-live-sun" aria-hidden="true" />
       {/* eslint-disable @next/next/no-img-element -- pre-sized static art */}
       <img className="auction-live-trees" src="/campus/trees.webp" alt="" />
@@ -90,7 +105,9 @@ export function AdWarLive({ first }: { first: Idea[] }) {
 
       {opening ? (
         <main className="relative z-10 grid h-[75vh] place-items-center">
-          <p className="auction-open auction-live-title text-center text-[12vh]">Let the draw begin</p>
+          {count
+            ? <p key={count} role="timer" className="draw-count">{count}</p>
+            : <p className="auction-open auction-live-title text-center text-[12vh]">Let the draw begin</p>}
         </main>
       ) : (
         <main className="relative z-10 mx-auto grid h-[75vh] max-w-[170vh] grid-cols-[1.4fr_1fr] gap-[4vh] px-[3vw] pt-[2vh]">
@@ -147,6 +164,9 @@ export function AdWarLive({ first }: { first: Idea[] }) {
                 <Shuffle size={16} /> Start random allotment
               </button>
             )}
+            <button onClick={() => { setMuted(!muted); sounds.current?.mute(!muted) }} aria-pressed={muted} className="flex min-h-[44px] items-center gap-2 rounded-full bg-white/15 px-5 font-bold transition hover:bg-white/25">
+              {muted ? <VolumeX size={16} /> : <Volume2 size={16} />} {muted ? 'Sound off' : 'Sound on'}
+            </button>
             <button onClick={() => setControls(false)} className="flex min-h-[44px] items-center gap-2 rounded-full bg-white/15 px-5 font-bold transition hover:bg-white/25">
               <EyeOff size={16} /> Hide
             </button>

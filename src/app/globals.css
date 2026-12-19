@@ -204,5 +204,8 @@ html[data-lite] .shadow-xl { box-shadow: none; }
 .draw-tag { flex: none; border-radius: 999px; background: #8E1650; color: #fff; padding: .3vh 1.2vh; font-size: 1.7vh; text-decoration: none; }
 @keyframes draw-flicker { 50% { transform: translateY(-.25vh); opacity: .75; } }
 @media (prefers-reduced-motion: reduce) { .draw-slot-spin, .draw-slot-landed { animation: none; } }
+.draw-count { font-family: var(--font-yatra); font-size: 46vh; line-height: 1; color: #fff; text-shadow: 0 .8vh 0 #8E1650, 0 2vh 6vh rgba(74, 8, 42, .5); animation: draw-count 1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes draw-count { from { opacity: 0; transform: scale(2.2); } 25% { opacity: 1; transform: none; } 75% { opacity: 1; transform: none; } to { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { .draw-count { animation: none; } }
 .draw-done { animation: draw-pop .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes draw-pop { from { opacity: 0; transform: translate(-50%, 2vh) scale(.8); } to { opacity: 1; transform: translate(-50%, 0); } }
