@@ -13,7 +13,7 @@ export default async function AdminDashboard() {
   await adminOnly()
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
 
   const admin = await createAdminClient()
 

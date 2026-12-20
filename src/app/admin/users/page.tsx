@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: 'Users | Admin' }
 export default async function AdminUsersPage() {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
 
   const { data: currentUser } = await db
     .from('users')
@@ -16,7 +16,7 @@ export default async function AdminUsersPage() {
     .eq('id', user.id)
     .single()
   const myLevel = (currentUser?.user_roles as any)?.permissions_level ?? 1
-  if (myLevel < 4) redirect('/admin/control')
+  if (myLevel < 4) redirect('/')
 
   const [{ data: users }, { data: roles }, { data: types }] = await Promise.all([
     db.from('users')

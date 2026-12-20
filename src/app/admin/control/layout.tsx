@@ -16,7 +16,8 @@ const PROBLEMS = {
 export default async function ControlLayout({ children }: { children: React.ReactNode }) {
   const loaded = await loadControl()
   if ('reason' in loaded) {
-    if (loaded.reason === 'signed-out') redirect('/login')
+    // No way in: back to the home page, without saying what is here.
+    if (loaded.reason === 'signed-out' || loaded.reason === 'not-on-team') redirect('/')
     const [title, text] = PROBLEMS[loaded.reason]
     return (
       <div className="p-6 lg:p-8">

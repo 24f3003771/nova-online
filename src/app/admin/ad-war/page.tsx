@@ -11,8 +11,8 @@ export const metadata: Metadata = { title: 'Ad War draw | Admin' }
 /** The Ad War desk: the absurd products, and the random draw that gives one to each zone. */
 export default async function AdWarPage() {
   const loaded = await loadControl()
-  if ('reason' in loaded) redirect(loaded.reason === 'signed-out' ? '/login' : '/admin/control')
-  if (!canRunAdWar(loaded.control.access, loaded.control.events)) redirect('/admin/control')
+  if ('reason' in loaded) redirect('/')
+  if (!canRunAdWar(loaded.control.access, loaded.control.events)) redirect('/')
   const ideas = await loadIdeas()
 
   return (

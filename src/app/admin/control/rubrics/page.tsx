@@ -10,7 +10,7 @@ export default async function RubricsPage() {
   const loaded = await loadControl()
   if ('reason' in loaded) return null
   const { control } = loaded
-  if (!canSeeRubrics(control.access)) redirect('/admin/control')
+  if (!canSeeRubrics(control.access)) redirect('/')
   const rows = await Promise.all(control.events.map(async (event) => ({ event, sections: await sectionsFor(control, event.id) })))
 
   return (

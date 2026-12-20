@@ -34,7 +34,8 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!level) {
-    const answer = isPublic ? NextResponse.next() : go('/login')
+    // The admin pages send anyone without access back to the home page.
+    const answer = isPublic ? NextResponse.next() : go(/^\/admin(\/|$)/.test(pathname) ? '/' : '/login')
     if (token) { answer.cookies.delete(SESSION_COOKIE); answer.cookies.delete(SIGNED_IN_COOKIE) }
     return answer
   }
@@ -44,8 +45,7 @@ export async function middleware(request: NextRequest) {
     return go(level >= 4 ? '/admin' : level >= 2 ? CONTROL_ROOM : '/dashboard')
   }
   if (/^\/admin(\/|$)/.test(pathname)) {
-    if (level < 2) return go('/dashboard')
-    if (level < 4 && !BELOW_ADMIN.test(pathname)) return go(CONTROL_ROOM)
+    if (level < 2 || (level < 4 && !BELOW_ADMIN.test(pathname))) return go('/')
   }
   return NextResponse.next()
 }

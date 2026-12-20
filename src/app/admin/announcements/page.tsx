@@ -10,7 +10,7 @@ export default async function AdminAnnouncementsPage() {
   await adminOnly()
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
 
   const { data: announcements } = await db
     .from('announcements')

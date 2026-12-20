@@ -12,7 +12,7 @@ export default async function MarkingPage({ params }: { params: { id: string } }
   const loaded = await loadControl()
   if ('reason' in loaded) return null
   const { control } = loaded
-  if (!canKeepJudges(control.access)) redirect('/admin/control')
+  if (!canKeepJudges(control.access)) redirect('/')
   const event = control.events.find((e) => e.id === params.id)
   if (!event) notFound()
 

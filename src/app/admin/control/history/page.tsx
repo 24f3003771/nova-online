@@ -15,7 +15,7 @@ export default async function HistoryPage() {
   const loaded = await loadControl()
   if ('reason' in loaded) return null
   const { control } = loaded
-  if (!isFull(control.access)) redirect('/admin/control/work')
+  if (!isFull(control.access)) redirect('/')
   const rows = await historyFor(control)
 
   const people = new Map([...control.crew, ...control.trash.crew].map((c) => [c.id, c.full_name]))

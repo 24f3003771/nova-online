@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: 'Registrations | Admin' }
 export default async function RegistrationsPage({ searchParams }: { searchParams: { event?: string } }) {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
   const { data: me } = await db.from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
-  if (((me?.user_roles as any)?.permissions_level ?? 1) < 4) redirect('/admin/control')
+  if (((me?.user_roles as any)?.permissions_level ?? 1) < 4) redirect('/')
 
   const loaded = await loadControl()
   const mayEnter = !('reason' in loaded) && canEnterRoster(loaded.control.access, loaded.control.demo)

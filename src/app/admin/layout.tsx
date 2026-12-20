@@ -10,7 +10,7 @@ export const revalidate = 0
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
 
   // The second one: people taken off the allowed list get kicked out. Only admins may read that list, so the server looks.
   const admin = await createAdminClient()

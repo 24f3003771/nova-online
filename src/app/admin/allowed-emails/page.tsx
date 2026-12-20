@@ -11,7 +11,7 @@ export default async function AllowedEmailsPage() {
   await adminOnly()
   const db = await createClient()
   const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect('/')
 
   // Fetch initial allowed emails
   const { data: allowedEmails } = await db

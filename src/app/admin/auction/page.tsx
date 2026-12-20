@@ -14,9 +14,9 @@ const VIEWS: View[] = ['stage', 'players', 'teams', 'results']
 /** The IPL Auction desk. Only the people who run the auction see it: the ratings and the money left stay here. */
 export default async function AuctionPage({ searchParams }: { searchParams: { view?: string } }) {
   const loaded = await loadControl()
-  if ('reason' in loaded) redirect(loaded.reason === 'signed-out' ? '/login' : '/admin/control')
+  if ('reason' in loaded) redirect('/')
   const { access, demo, crew, events } = loaded.control
-  if (!canRunAuction(access, events)) redirect('/admin/control')
+  if (!canRunAuction(access, events)) redirect('/')
   const desk = await loadDesk()
   const view = VIEWS.includes(searchParams.view as View) ? (searchParams.view as View) : 'stage'
 
