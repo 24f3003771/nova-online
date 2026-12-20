@@ -4,12 +4,12 @@ import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { Input, Select } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
-import { Mail, User, Phone, MapPin, ShieldCheck, ArrowLeft } from 'lucide-react'
+import { Mail, User, Phone, MapPin, ShieldCheck } from 'lucide-react'
 import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { fetchPincodeInfo } from './actions'
 import { batchOptions, zoneOptions } from '@/lib/zones'
-import { isIimbEmail } from '@/lib/utils/iimb'
+import { MicrosoftButton } from '@/components/ui/MicrosoftButton'
 
 type UserType = 'iimb_student' | 'iimb_faculty'
 
@@ -18,9 +18,8 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null)
   const [userType, setUserType] = useState<UserType>('iimb_student')
   const [pincodeLoading, setPincodeLoading] = useState(false)
-  const [step, setStep] = useState<'form' | 'otp'>('form')
-  const [otp, setOtp] = useState('')
-  const [sentTo, setSentTo] = useState('')
+  // Registering starts with the IIMB Microsoft account. Back from it, the person fills in the rest and sets a password.
+  const [step, setStep] = useState<'start' | 'loading' | 'details'>('start')
 
   const [form, setForm] = useState({
     fullName: '',
@@ -37,6 +36,16 @@ export default function RegisterPage() {
 
   const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(f => ({ ...f, [key]: e.target.value }))
+
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has('microsoft')) return
+    setStep('loading')
+    createClient().auth.pendingProfile().then(({ data }: { data: { name: string; email: string } | null }) => {
+      if (!data) { history.replaceState(null, '', '/register'); setStep('start'); return }
+      setStep('details')
+      setForm(f => ({ ...f, fullName: f.fullName || data.name, email: data.email }))
+    })
+  }, [])
 
   // Pincode Auto-fetch
   useEffect(() => {
@@ -63,8 +72,6 @@ export default function RegisterPage() {
 
   const validate = () => {
     if (!form.fullName.trim()) return 'Full name is required'
-    if (!form.email.includes('@')) return 'Enter a valid email address'
-    if (!isIimbEmail(form.email)) return 'Email must end with @iimb.ac.in'
     if (form.password.length < 8) return 'Password must be at least 8 characters'
     if (form.password !== form.confirmPassword) return 'Passwords do not match'
     
@@ -85,61 +92,39 @@ export default function RegisterPage() {
     setError(null)
 
     startTransition(async () => {
-      const { data, error: failed } = await createClient().auth.signUp({ ...form, userType })
-      if (failed) { setError(failed.message); return }
-      setSentTo(data.sentTo)
-      setStep('otp')
+      const { confirmPassword: _, email: __, ...details } = form
+      const { error: failed } = await createClient().auth.finishProfile({ ...details, userType })
+      if (failed) setError(failed.message)
+      // A full page load, so every page sees the new login straight away.
+      else window.location.href = '/dashboard'
     })
   }
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!otp.trim()) {
-      setError('Please enter the 6-digit code')
-      return
-    }
+  const microsoft = () => {
     setError(null)
-
     startTransition(async () => {
-      const { error: failed } = await createClient().auth.verifySignUp(otp)
-      if (failed) { setError(failed.message); return }
-      // A full page load, so every page sees the new login straight away.
-      window.location.href = '/dashboard'
+      const { error: failed } = await createClient().auth.microsoft()
+      if (failed) setError(failed.message)
     })
   }
 
   const student = userType === 'iimb_student'
 
-  if (step === 'otp') {
+  if (step !== 'details') {
     return (
-      <InsideBuilding title="Check your mail" lead="Your invitation is inside. Type in the six digits and come on in.">
+      <InsideBuilding title="You are inside" lead="This is the registration desk. Start with your IIMB Microsoft account, then set a password and fill in a few details.">
         {error && <FormNote>{error}</FormNote>}
-        <p className="mb-5 leading-relaxed">
-          We sent a 6-digit code to <strong className="break-all">{sentTo || 'your IIMB email'}</strong>. It can take a minute. If you do not see it, look in Junk.
+        <MicrosoftButton loading={isPending || step === 'loading'} onClick={microsoft} />
+        <p className="mt-5 text-center">
+          Already registered?{' '}
+          <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Login</Link>
         </p>
-        <form onSubmit={handleVerifyOtp} className="flex flex-col gap-5">
-          <Input
-            label="6-digit code"
-            value={otp}
-            onChange={e => setOtp(e.target.value)}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            required
-            autoFocus
-            className="py-4 text-center text-2xl font-bold tracking-[0.4em]"
-          />
-          <Button type="submit" size="lg" fullWidth loading={isPending}>Verify and go in</Button>
-        </form>
-        <button onClick={() => setStep('form')} className="mx-auto mt-4 flex min-h-[44px] items-center gap-2 font-semibold text-nova-primary hover:underline">
-          <ArrowLeft size={16} aria-hidden="true" /> Wrong email? Go back
-        </button>
       </InsideBuilding>
     )
   }
 
   return (
-    <InsideBuilding wide title="You are inside" lead="This is the registration desk. Fill in the form, confirm your email and you can start picking events.">
+    <InsideBuilding wide title="Almost in" lead="Fill in the rest and set a password, so you can also log in with your email.">
       <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
         {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty']] as const).map(([type, label]) => (
           <button
@@ -158,7 +143,7 @@ export default function RegisterPage() {
         {error && <FormNote>{error}</FormNote>}
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
           <Input label="Full name" autoComplete="name" icon={<User size={16} />} value={form.fullName} onChange={set('fullName')} required />
-          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} onChange={set('email')} required />
+          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} readOnly />
           <Input label={student ? 'Mobile number' : 'Mobile number (optional)'} type="tel" autoComplete="tel-national" placeholder="10 digits" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} maxLength={10} required={student} />
           {student && (
             <>

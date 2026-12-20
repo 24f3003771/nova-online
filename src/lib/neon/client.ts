@@ -113,6 +113,41 @@ const client = {
     verifySignUp: (code: string) => start(neonAuth('email-otp/verify-email', { otp: code.trim() })),
     signIn: (email: string, password: string) => start(withAccount(auth('account', { email }), () => neonAuth('sign-in/email', { password }))),
     signOut: () => { me = null; return auth('sign-out') },
+    /** Off to Microsoft. It comes back to /login with a one-time verifier. */
+    async microsoft(): Promise<Answer> {
+      const found = await auth('microsoft')
+      if (found.error) return found
+      try {
+        const answer = await fetch(`${found.data.authUrl}/sign-in/social`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ provider: 'microsoft', callbackURL: `${location.origin}/login`, errorCallbackURL: `${location.origin}/login?error=microsoft` }),
+        })
+        const data = await answer.json().catch(() => null)
+        if (!answer.ok || !data?.url) return { data: null, error: { message: 'Microsoft login is not answering right now. Please use your password' } }
+        window.location.href = data.url
+        return { data: null, error: null }
+      } catch {
+        return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again' } }
+      }
+    },
+    /** Back from Microsoft: swaps the verifier for a session. */
+    async finishMicrosoft(verifier: string): Promise<Answer> {
+      const found = await auth('microsoft')
+      if (found.error) return found
+      try {
+        const answer = await fetch(`${found.data.authUrl}/get-session?neon_auth_session_verifier=${encodeURIComponent(verifier)}`, { credentials: 'include', cache: 'no-store' })
+        const token = (await answer.json().catch(() => null))?.session?.token
+        if (!token) return { data: null, error: { message: 'That Microsoft login did not finish. Please try again' } }
+        me = null
+        return auth('session', { token })
+      } catch {
+        return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again' } }
+      }
+    },
+    pendingProfile: () => auth('pending'),
+    finishProfile: (form: Record<string, string>) => auth('profile', form),
     sendResetCode: (email: string) => withAccount(auth('account', { email }), () => neonAuth('email-otp/send-verification-otp', { type: 'forget-password' })),
     checkResetCode: (code: string) => neonAuth('email-otp/check-verification-otp', { otp: code.trim(), type: 'forget-password' }),
     resetPassword: (code: string, password: string) => neonAuth('email-otp/reset-password', { otp: code.trim(), password }),

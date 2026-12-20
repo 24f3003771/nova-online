@@ -8,6 +8,7 @@ import { Mail, KeyRound, ShieldCheck } from 'lucide-react'
 import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { startSample } from '@/lib/neon/sampleData'
+import { MicrosoftButton, OrPassword } from '@/components/ui/MicrosoftButton'
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -23,9 +24,21 @@ export default function LoginPage() {
   const [newPassword, setNewPassword] = useState('')
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('error') === 'not_allowed') {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('error') === 'not_allowed') {
       setError('Your email is no longer on the allowed list. Please contact the team.')
       createClient().auth.signOut()
+    }
+    if (params.get('error') === 'microsoft') setError('Microsoft login did not work. Try again, or use your password.')
+    // Back from Microsoft. A first login goes on to the details form on the register page.
+    const verifier = params.get('neon_auth_session_verifier')
+    if (verifier) {
+      history.replaceState(null, '', '/login')
+      startTransition(async () => {
+        const { data, error: failed } = await createClient().auth.finishMicrosoft(verifier)
+        if (failed) setError(failed.message)
+        else window.location.href = data?.profile ? '/register?microsoft=1' : '/login'
+      })
     }
   }, [])
 
@@ -99,6 +112,8 @@ export default function LoginPage() {
   return (
     <InsideBuilding title="Welcome back" lead="Your seat is where you left it. Nobody took it, we checked.">
       {note}
+      <MicrosoftButton loading={isPending} onClick={() => attempt(() => createClient().auth.microsoft(), () => {})} />
+      <OrPassword />
       <form onSubmit={handleLogin} className="flex flex-col gap-5">
         <Input label="IIMB email" type="email" autoComplete="username" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={email} onChange={e => setEmail(e.target.value)} required />
         <div>
