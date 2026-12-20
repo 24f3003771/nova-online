@@ -30,7 +30,7 @@ insert into public.user_roles (name, permissions_level) values
 create table public.users (
   id uuid primary key references neon_auth."user"(id) on delete cascade,
   full_name text not null,
-  email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@(iimbx\.)?iimb\.ac\.in$'),
+  email text not null unique constraint users_iimb_only check (email ~ '^[^@[:space:]]+@(iimbx\.)?iimb\.ac\.in$' or email = 'admin@dbeos.in'),
   phone text, pincode text, state text, city text, batch text,
   zone text constraint users_zone_known check (zone is null or zone in ('', 'NORTH ZONE 01', 'NORTH ZONE 02',
     'SOUTH ZONE 01', 'SOUTH ZONE 02', 'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE')),
@@ -41,7 +41,7 @@ create table public.users (
 
 create table public.allowed_emails (
   id uuid primary key default gen_random_uuid(),
-  email text not null unique check (email = lower(btrim(email))) constraint allowed_emails_iimb_only check (email ~ '^[^@[:space:]]+@(iimbx\.)?iimb\.ac\.in$'),
+  email text not null unique check (email = lower(btrim(email))) constraint allowed_emails_iimb_only check (email ~ '^[^@[:space:]]+@(iimbx\.)?iimb\.ac\.in$' or email = 'admin@dbeos.in'),
   starting_role text not null default 'student' references public.user_roles(name),
   added_by uuid references public.users(id) on delete set null,
   created_at timestamptz not null default now()
