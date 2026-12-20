@@ -43,6 +43,8 @@ export default function RegisterPage() {
     createClient().auth.pendingProfile().then(({ data }: { data: { name: string; email: string } | null }) => {
       if (!data) { history.replaceState(null, '', '/register'); setStep('start'); return }
       setStep('details')
+      // The iimbx addresses are faculty and associates, so that is picked for them.
+      if (data.email.endsWith('@iimbx.iimb.ac.in')) setUserType('iimb_faculty')
       setForm(f => ({ ...f, fullName: f.fullName || data.name, email: data.email }))
     })
   }, [])
@@ -126,7 +128,7 @@ export default function RegisterPage() {
   return (
     <InsideBuilding wide title="Almost in" lead="Fill in the rest and set a password, so you can also log in with your email.">
       <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
-        {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty']] as const).map(([type, label]) => (
+        {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty / Associate']] as const).map(([type, label]) => (
           <button
             key={type}
             type="button"
