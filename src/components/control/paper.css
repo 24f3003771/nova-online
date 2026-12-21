@@ -41,13 +41,13 @@
 /* ── The brochure for students, in the colours of the website ── */
 .brochure { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: var(--plum); }
 .brochure .letterhead { border-bottom-color: var(--pink); }
-.brochure .cover { position: relative; overflow: hidden; border-radius: 12px; padding: 28px 28px 24px; color: #fff; background: var(--sunrise); border-top: 8px solid var(--marigold); }
-.brochure .cover-kicker { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
-.brochure .cover h2 { margin-top: 6px; font-size: 2.8rem; line-height: 1.1; text-shadow: 0 2px 0 rgba(59, 10, 42, .25); }
-.brochure .cover-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
-.brochure .cover-facts div { background: rgba(255, 255, 255, .92); color: var(--plum); border-radius: 8px; padding: 8px 12px; }
-.brochure .cover-facts dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--pink); }
-.brochure .cover-facts dd { font-weight: 700; font-size: .9rem; }
+.brochure .cover { padding: 6px 0 20px; border-bottom: 1px solid rgba(214, 17, 94, .25); }
+.brochure .cover h2 { font-size: 2.8rem; line-height: 1.1; color: var(--pink); }
+.brochure .cover-tagline { margin-top: 4px; font-size: 1.05rem; font-style: italic; color: #5B2E4B; }
+.brochure .cover-tagline::after { content: ''; display: block; width: 56px; height: 3px; margin-top: 14px; border-radius: 2px; background: var(--pink); }
+.brochure .cover-facts { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 14px; }
+.brochure .cover-facts dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--pink); }
+.brochure .cover-facts dd { font-weight: 600; font-size: .95rem; }
 .brochure .heads { background: var(--blush); border-radius: 10px; padding: 14px 18px; border-left: 6px solid var(--marigold); }
 .brochure .heads h3 { font-family: var(--font-yatra), cursive; color: var(--pink); font-size: 1.3rem; font-weight: 400; }
 .brochure .part { border-top: 0 !important; padding-top: 0 !important; }
@@ -68,7 +68,7 @@
 
 @media print {
   .heads { margin-top: 5mm; }
-  .brochure .cover { padding: 7mm 7mm 6mm; border-radius: 3mm; break-inside: avoid; }
+  .brochure .cover { padding: 1mm 0 5mm; break-inside: avoid; }
   .brochure .cover h2 { font-size: 28pt; }
   .brochure .heads { padding: 3mm 5mm; break-inside: avoid; }
   .brochure .part > h3 { font-size: 15pt; }

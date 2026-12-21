@@ -30,7 +30,8 @@ async function load(id: string) {
     { label: 'Where', value: event.venue ?? '' },
     { label: 'Entry', value: entry },
   ].filter((f) => f.value)
-  return { title: event.title as string, heads: heads.map((h) => ({ name: h.full_name as string, email: h.email as string | null })), sections, facts }
+  const tagline = body.get('overview')?.match(/\*\*Tagline:\*\*\s*(.+)/)?.[1]?.trim() ?? null
+  return { tagline, title: event.title as string, heads: heads.map((h) => ({ name: h.full_name as string, email: h.email as string | null })), sections, facts }
 }
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
@@ -48,7 +49,7 @@ export default async function BrochurePage({ params }: { params: { id: string } 
         <Link href="/dashboard/events" className="text-sm font-semibold text-nova-primary hover:underline">Back to events</Link>
         <PrintNow file={`NOVA 26 ${found.title} brochure`} />
       </div>
-      <EventPaper brochure title={found.title} heads={found.heads} facts={found.facts} sections={found.sections} empty="The brochure of this event is not ready yet." />
+      <EventPaper brochure tagline={found.tagline} title={found.title} heads={found.heads} facts={found.facts} sections={found.sections} empty="The brochure of this event is not ready yet." />
     </main>
   )
 }

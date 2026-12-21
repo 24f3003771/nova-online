@@ -11,12 +11,14 @@ export type PaperHead = { name: string; email?: string | null }
  * The printed sheet of an event: letterhead, the ready sections and a watermark.
  * The Control room prints it plain. The brochure for students wears the colours of the website.
  */
-export function EventPaper({ title, heads, sections, empty, brochure, facts = [] }: {
+export function EventPaper({ title, heads, sections, empty, brochure, facts = [], tagline }: {
   title: string; heads: PaperHead[]; sections: { key: SectionKey; body: string }[]; empty: string
   /** The students' version, in the colours of the website */
   brochure?: boolean
   /** Short facts for the cover of the brochure, like the date and the platform */
   facts?: { label: string; value: string }[]
+  /** A line under the title of the brochure */
+  tagline?: string | null
 }) {
   const withEmail = heads.some((h) => h.email)
   return (
@@ -35,8 +37,8 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
         <tbody><tr><td>
           {brochure ? (
             <header className="cover">
-              <p className="cover-kicker">NOVA Online &apos;26 · IIM Bangalore BBA DBE</p>
               <h2 className="font-display">{title}</h2>
+              {tagline && <p className="cover-tagline">{tagline}</p>}
               {facts.length > 0 && (
                 <dl className="cover-facts">
                   {facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
