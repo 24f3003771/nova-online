@@ -28,7 +28,7 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
           <div className="letterhead">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="IIM Bangalore, BBA DBE, Nova Online '26" width={1300} height={360} />
-            <p>{brochure ? 'Event brochure' : 'Event documentation'}<br />{SITE_URL.replace(/^https?:\/\//, '')}</p>
+            {brochure ? <p>Event brochure</p> : <p>Event documentation<br />{SITE_URL.replace(/^https?:\/\//, '')}</p>}
           </div>
         </td></tr></thead>
         <tfoot><tr><td /></tr></tfoot>
@@ -50,6 +50,13 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
               <p className="text-sm text-nova-text-dim">{formatIST(new Date(), 'd MMMM yyyy')}</p>
             </>
           )}
+          {sections.length === 0 && <p className="mt-8 border-t border-nova-ink/15 pt-6">{empty}</p>}
+          {sections.map((section, i) => (
+            <section key={section.key} className="part mt-8 border-t border-nova-ink/15 pt-6">
+              <h3 className="mb-3 text-xl font-bold"><span className="part-no">{i + 1}</span> {sectionTitle(section.key)}</h3>
+              <Markdown body={section.body} />
+            </section>
+          ))}
           {(brochure || withEmail) && (
             <section className="heads" aria-label="Event heads">
               <h3>Event heads</h3>
@@ -65,13 +72,6 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
               ) : <p>To be decided</p>}
             </section>
           )}
-          {sections.length === 0 && <p className="mt-8 border-t border-nova-ink/15 pt-6">{empty}</p>}
-          {sections.map((section, i) => (
-            <section key={section.key} className="part mt-8 border-t border-nova-ink/15 pt-6">
-              <h3 className="mb-3 text-xl font-bold"><span className="part-no">{i + 1}</span> {sectionTitle(section.key)}</h3>
-              <Markdown body={section.body} />
-            </section>
-          ))}
           {brochure && <p className="brochure-date">As on {formatIST(new Date(), 'd MMMM yyyy')}. The latest version is always on the website.</p>}
         </td></tr></tbody>
       </table>
