@@ -46,7 +46,12 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
                 <dl className="cover-facts">
                   {facts.map((f) => {
                     const Icon = FACT_ICONS[f.label] ?? Info
-                    return <div key={f.label}><dt><Icon size={13} aria-hidden="true" /> {f.label}</dt><dd>{f.value}</dd></div>
+                    return (
+                      <div key={f.label} className="fact">
+                        <span className="fact-icon" aria-hidden="true"><Icon size={16} /></span>
+                        <span className="fact-text"><dt>{f.label}</dt><dd>{f.value}</dd></span>
+                      </div>
+                    )
                   })}
                 </dl>
               )}
