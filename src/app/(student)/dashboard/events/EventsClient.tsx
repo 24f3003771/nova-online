@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Clock, Crown, ExternalLink, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Clock, Crown, ExternalLink, FileText, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
@@ -181,12 +181,11 @@ function Details({ event, mine, wins, myEmail }: { event: Event; mine?: Mine; wi
         </section>
       )}
 
-      {(event.rulebook_url || event.group_join_link) && (
-        <div className="flex flex-wrap gap-3">
-          {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
-          {event.group_join_link && <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Group chat</a>}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-3">
+        <a href={`/brochure/${event.id}`} target="_blank" rel="noreferrer" className="nova-btn-quiet"><FileText size={16} aria-hidden="true" /> Event brochure (PDF)</a>
+        {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
+        {event.group_join_link && <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Group chat</a>}
+      </div>
 
       <div className="flex flex-col gap-6 border-t border-nova-ink/10 pt-6">
         {event.open_entry ? (

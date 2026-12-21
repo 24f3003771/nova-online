@@ -56,7 +56,7 @@ export function GlobalNavigation() {
   const navLinks = user ? [...studentNav, ...(onTeam ? [{ href: '/admin/control', label: 'Control room' }] : [])] : publicNav
 
   // Hide the global navigation completely on admin routes, as it has its own sidebar
-  if (pathname.startsWith('/admin') || pathname.startsWith('/judge/')) {
+  if (pathname.startsWith('/admin') || pathname.startsWith('/judge/') || pathname.startsWith('/brochure/')) {
     return null
   }
 
