@@ -167,31 +167,12 @@ export const progress = (tasks: Pick<Task, 'status'>[]): Progress => ({
   todo: tasks.filter((t) => t.status === 'todo').length,
 })
 
-/** Minutes on one long clock, so that events over more than one day compare too. */
-const at = (date: string, time: string) => { const [h, m] = time.split(':').map(Number); return Date.parse(`${date.slice(0, 10)}T00:00:00Z`) / 60000 + h * 60 + m }
-const startOf = (e: FestEvent) => at(e.event_date!, e.start_time!)
-/** Without an end time, an event is taken to last an hour. */
-const endOf = (e: FestEvent) => Math.max(e.end_time ? at(e.end_date ?? e.event_date!, e.end_time) : 0, startOf(e) + 60)
-
 /** Problems with the line-up itself, that no single task shows. */
-export function lineUpProblems({ crew, heads, events }: Control): { eventId: string; text: string }[] {
-  const person = new Map(crew.map((c) => [c.id, c]))
+export function lineUpProblems({ heads, events }: Control): { eventId: string; text: string }[] {
   const found: { eventId: string; text: string }[] = []
   for (const event of events) {
     const mine = heads.filter((h) => h.event_id === event.id && h.crew_id)
     if (mine.length < 2) found.push({ eventId: event.id, text: mine.length ? `${event.title} needs a second event head` : `${event.title} has no event heads` })
-    for (const { crew_id } of mine) {
-      const who = person.get(crew_id!)
-      if (who?.department === 'judgement') found.push({ eventId: event.id, text: `${who.full_name} is in Judgement and also heads ${event.title}` })
-    }
   }
-  // Two events that overlap, with the same person heading both.
-  const timed = events.filter((e) => e.event_date && e.start_time)
-  timed.forEach((a, i) => timed.slice(i + 1).forEach((b) => {
-    if (startOf(a) >= endOf(b) || startOf(b) >= endOf(a)) return
-    for (const h of heads.filter((x) => x.event_id === a.id && x.crew_id && heads.some((y) => y.event_id === b.id && y.crew_id === x.crew_id))) {
-      found.push({ eventId: a.id, text: `${person.get(h.crew_id!)?.full_name} heads ${a.title} and ${b.title} at the same time` })
-    }
-  }))
   return found
 }
