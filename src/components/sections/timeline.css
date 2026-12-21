@@ -1,0 +1,54 @@
+/* The programme hangs on one marigold string, a knot for every item. */
+.fest-days { display: grid; gap: 72px; }
+.fest-day { display: grid; gap: 24px; scroll-margin-top: 110px; }
+.fest-date { display: flex; align-items: center; gap: 16px; }
+.fest-date b { font: 400 88px/.8 var(--font-yatra), cursive; color: var(--pink); }
+.fest-date h2 { font: 400 32px/1.1 var(--font-yatra), cursive; }
+.fest-date p { color: #5B2E4B; font-weight: 600; }
+
+.fest-list { position: relative; display: grid; gap: 16px; padding-left: 38px; }
+.fest-list::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 16px;
+  background: radial-gradient(circle at 50% 50%, #FFC414 0 7px, transparent 7.6px) 0 0 / 16px 32px repeat-y, radial-gradient(circle at 50% 50%, #F2780C 0 7px, transparent 7.6px) 0 16px / 16px 32px repeat-y;
+}
+.fest-item { position: relative; display: grid; gap: 6px; }
+.fest-item::before { content: ''; position: absolute; left: -41px; top: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--pink); border: 4px solid var(--blush); }
+.fest-time { font-weight: 600; color: #5B2E4B; }
+.fest-time strong { font-weight: 800; color: var(--plum); }
+
+.fest-card { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 16px; padding: 10px; background: #fff; border-radius: 6px; box-shadow: 0 2px 0 rgba(59, 10, 42, .14); }
+.fest-card h3 { font-size: 20px; line-height: 1.2; font-weight: 800; }
+.fest-card p { margin-top: 4px; color: #5B2E4B; }
+a.fest-card { transition: transform .2s ease-out; }
+a.fest-card:hover { transform: translateX(6px); }
+a.fest-card:hover h3 { color: var(--pink); }
+.fest-open { display: inline-block; margin-top: 8px; font-weight: 700; color: var(--pink); text-decoration: underline; text-underline-offset: 4px; }
+
+.fest-plain { padding: 10px 0 12px; font-size: 18px; font-weight: 700; }
+a.fest-plain:hover { color: var(--pink); }
+
+.fest-ceremony { position: relative; overflow: hidden; padding: 42px 22px 24px; border-radius: 6px; background: var(--plum); color: #fff; }
+.fest-ceremony::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: radial-gradient(circle at 50% 0, transparent 0 11px, #FFC414 11.5px 18px, transparent 18.5px) 0 0 / 38px 20px repeat-x; }
+.fest-ceremony h3 { font: 400 30px/1.15 var(--font-yatra), cursive; color: var(--marigold); }
+
+@media (min-width: 640px) {
+  .fest-list { padding-left: 170px; }
+  .fest-list::before { left: 118px; }
+  .fest-item::before { left: -55px; }
+  .fest-item { align-items: center; }
+  .fest-item::before { top: 50%; margin-top: -11px; }
+  .fest-time { position: absolute; left: -170px; width: 104px; text-align: right; line-height: 1.35; }
+  .fest-time strong { display: block; font-size: 18px; }
+  .fest-card { grid-template-columns: 92px 1fr; gap: 22px; padding: 12px; }
+  .fest-card h3 { font-size: 23px; }
+  .fest-ceremony { padding: 48px 28px 28px; }
+  .fest-ceremony h3 { font-size: 38px; }
+}
+@media (min-width: 1024px) {
+  .fest-days { gap: 104px; }
+  .fest-day { grid-template-columns: 250px 1fr; gap: 40px; }
+  .fest-date { position: sticky; top: 120px; align-self: start; display: block; }
+  .fest-date b { display: block; font-size: 150px; }
+  .fest-date h2 { margin-top: 18px; font-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) { a.fest-card { transition: none; } a.fest-card:hover { transform: none; } }
