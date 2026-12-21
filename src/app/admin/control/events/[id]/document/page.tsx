@@ -28,7 +28,7 @@ export default async function WholeDocumentPage({ params }: { params: { id: stri
       <p className="mb-6 rounded-md bg-nova-bg px-4 py-3 text-sm print:hidden">
         Only sections marked Ready are in this document. {missing.length ? <>Not ready yet: <strong>{missing.join(', ')}</strong>.</> : 'All of them are ready.'} {INTERNAL_SECTIONS.map(sectionTitle).join(' and ')} are for the team only and never go into it.
       </p>
-      <EventPaper title={event.title} heads={heads as string[]} sections={final} empty="No section is ready yet. Open a section of the event, check it and mark it Ready." />
+      <EventPaper title={event.title} heads={(heads as string[]).map((name) => ({ name }))} sections={final} empty="No section is ready yet. Open a section of the event, check it and mark it Ready." />
     </article>
   )
 }

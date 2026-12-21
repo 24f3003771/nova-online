@@ -29,3 +29,50 @@
   .document h3, .document h4 { font-size: 12pt; break-after: avoid; }
   .document section > h3 { font-size: 14pt; }
 }
+
+/* ── Both: the event heads, and the number in front of each section ── */
+.heads { margin-top: 20px; }
+.heads h3 { font-weight: 700; margin-bottom: 6px; }
+.heads ul { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.heads li { display: flex; flex-direction: column; }
+.heads a { display: inline-flex; align-items: center; gap: 6px; font-size: .9em; color: var(--pink); font-weight: 600; text-decoration: underline; word-break: break-all; }
+.part-no::after { content: '.'; }
+
+/* ── The brochure for students, in the colours of the website ── */
+.brochure { -webkit-print-color-adjust: exact; print-color-adjust: exact; color: var(--plum); }
+.brochure .letterhead { border-bottom-color: var(--pink); }
+.brochure .cover { position: relative; overflow: hidden; border-radius: 12px; padding: 28px 28px 24px; color: #fff; background: var(--sunrise); border-top: 8px solid var(--marigold); }
+.brochure .cover-kicker { font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .95; }
+.brochure .cover h2 { margin-top: 6px; font-size: 2.8rem; line-height: 1.1; text-shadow: 0 2px 0 rgba(59, 10, 42, .25); }
+.brochure .cover-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 18px; }
+.brochure .cover-facts div { background: rgba(255, 255, 255, .92); color: var(--plum); border-radius: 8px; padding: 8px 12px; }
+.brochure .cover-facts dt { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--pink); }
+.brochure .cover-facts dd { font-weight: 700; font-size: .9rem; }
+.brochure .heads { background: var(--blush); border-radius: 10px; padding: 14px 18px; border-left: 6px solid var(--marigold); }
+.brochure .heads h3 { font-family: var(--font-yatra), cursive; color: var(--pink); font-size: 1.3rem; font-weight: 400; }
+.brochure .part { border-top: 0 !important; padding-top: 0 !important; }
+.brochure .part > h3 { display: flex; align-items: center; gap: 10px; font-family: var(--font-yatra), cursive; font-weight: 400; font-size: 1.6rem; color: var(--pink); padding-bottom: 6px; border-bottom: 3px solid var(--blush); }
+.brochure .part-no { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: 999px; background: var(--pink); color: #fff; font-family: var(--font-montserrat), sans-serif; font-weight: 800; font-size: 1rem; }
+.brochure .part-no::after { content: none; }
+.brochure .part h3 h3, .brochure .part :is(h1, h2, h3, h4) { color: var(--plum); }
+.brochure .part > h3 { color: var(--pink); }
+.brochure .part strong { color: var(--plum); }
+.brochure .part ul li::marker { color: var(--pink); }
+.brochure .part ol li::marker { color: var(--pink); font-weight: 700; }
+.brochure .part table { border-radius: 8px; overflow: hidden; }
+.brochure .part th { background: var(--pink) !important; color: #fff; border-color: var(--pink) !important; }
+.brochure .part th strong { color: #fff; }
+.brochure .part tbody tr:nth-child(even) td { background: var(--blush); }
+.brochure .part td { border-color: rgba(214, 17, 94, .2) !important; }
+.brochure .brochure-date { margin-top: 28px; padding-top: 10px; border-top: 2px dashed rgba(214, 17, 94, .35); font-size: .8rem; color: #5B2E4B; }
+
+@media print {
+  .heads { margin-top: 5mm; }
+  .brochure .cover { padding: 7mm 7mm 6mm; border-radius: 3mm; break-inside: avoid; }
+  .brochure .cover h2 { font-size: 28pt; }
+  .brochure .heads { padding: 3mm 5mm; break-inside: avoid; }
+  .brochure .part > h3 { font-size: 15pt; }
+  .brochure .part-no { min-width: 7mm; height: 7mm; font-size: 10pt; }
+  .brochure .watermark span { color: rgba(214, 17, 94, .06); }
+  .brochure .paper-foot { color: var(--pink); border-top-color: rgba(214, 17, 94, .4); font-weight: 600; }
+}
