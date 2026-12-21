@@ -1,9 +1,11 @@
-import { Mail } from 'lucide-react'
+import { CalendarDays, Info, Mail, MapPin, Users, type LucideIcon } from 'lucide-react'
 import { Markdown } from '@/components/control/Markdown'
 import { sectionTitle, type SectionKey } from '@/lib/control/document'
 import { SITE_URL } from '@/lib/site'
 import { formatIST } from '@/lib/utils/dateUtils'
 import './paper.css'
+
+const FACT_ICONS: Record<string, LucideIcon> = { When: CalendarDays, Where: MapPin, Entry: Users }
 
 export type PaperHead = { name: string; email?: string | null }
 
@@ -37,11 +39,15 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
         <tbody><tr><td>
           {brochure ? (
             <header className="cover">
+              <p className="cover-kicker">NOVA Online &apos;26 · IIM Bangalore BBA DBE</p>
               <h2 className="font-display">{title}</h2>
               {tagline && <p className="cover-tagline">{tagline}</p>}
               {facts.length > 0 && (
                 <dl className="cover-facts">
-                  {facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+                  {facts.map((f) => {
+                    const Icon = FACT_ICONS[f.label] ?? Info
+                    return <div key={f.label}><dt><Icon size={13} aria-hidden="true" /> {f.label}</dt><dd>{f.value}</dd></div>
+                  })}
                 </dl>
               )}
             </header>
