@@ -27,9 +27,30 @@ a.fest-card:hover h3 { color: var(--pink); }
 .fest-plain { padding: 10px 0 12px; font-size: 18px; font-weight: 700; }
 a.fest-plain:hover { color: var(--pink); }
 
-.fest-ceremony { position: relative; overflow: hidden; padding: 42px 22px 24px; border-radius: 6px; background: var(--plum); color: #fff; }
-.fest-ceremony::before { content: ''; position: absolute; inset: 0 0 auto; height: 20px; background: radial-gradient(circle at 50% 0, transparent 0 11px, #FFC414 11.5px 18px, transparent 18.5px) 0 0 / 38px 20px repeat-x; }
-.fest-ceremony h3 { font: 400 30px/1.15 var(--font-yatra), cursive; color: var(--marigold); }
+/* The two ceremonies are little stages: sunrise and a lamp, then night and fireworks */
+.cere { --wall: 74px; position: relative; isolation: isolate; overflow: hidden; height: 300px; border-radius: 6px; color: #fff; }
+.cere::after { content: ''; position: absolute; inset: auto 0 0; z-index: 2; height: 16px; background: linear-gradient(#F7ECD6 70%, #CDBB98 0); }
+.cere > img { position: absolute; max-width: none; }
+.cere-wall { left: 50%; bottom: 14px; z-index: 1; width: auto; height: var(--wall); transform: translateX(-50%); }
+.cere-dawn { background: var(--sunrise); }
+.cere-sun { position: absolute; left: 50%; top: 96px; width: 190px; height: 190px; margin-left: -95px; border-radius: 50%; background: radial-gradient(circle, #FFF3C2 0 38%, rgba(255, 226, 120, .45) 39% 56%, transparent 70%); }
+.cere-trees { left: 50%; bottom: calc(var(--wall) * .7); width: 900px; height: auto; transform: translateX(-50%); }
+.cere-lamp { position: absolute; right: 12px; bottom: 6px; z-index: 3; height: 168px; overflow: visible; }
+.cere-night { background: linear-gradient(#16082F 0%, #3B0A4A 52%, #A3175F 100%); }
+.cere-night::after { background: linear-gradient(#8F7C93 70%, #5D4A66 0); }
+.cere-night .cere-wall:not(.cere-lights) { filter: brightness(.5) saturate(.9) hue-rotate(-12deg); }
+.cere-sky { position: absolute; inset: 0; width: 100%; height: 232px; }
+.cere-cat { position: absolute; right: 22px; bottom: 8px; z-index: 3; width: 58px; }
+.cere-cat .campus-cat-shut { opacity: 0; }
+.cere-words { position: relative; z-index: 4; padding: 22px 20px; max-width: 420px; }
+.cere-words h3 { font: 400 34px/1.08 var(--font-yatra), cursive; text-shadow: 0 2px 0 #8E1650, 0 4px 18px rgba(74, 8, 42, .45); }
+.cere-night h3 { color: var(--marigold); text-shadow: 0 2px 0 #4A0D36, 0 0 22px rgba(255, 196, 20, .4); }
+.cere-words p { margin-top: 8px; max-width: 24ch; font-weight: 700; line-height: 1.4; text-shadow: 0 1px 2px rgba(74, 8, 42, .8), 0 2px 8px rgba(74, 8, 42, .6); }
+.cere-wide { display: none; }
+.cere-flame { transform-origin: 50% 100%; transform-box: fill-box; animation: cere-flicker .9s ease-in-out calc(var(--i) * -.23s) infinite alternate; }
+.cere-burst { animation: cere-burst 3.6s ease-out infinite backwards; }
+@keyframes cere-flicker { from { transform: scale(1, .9) rotate(-3deg); } to { transform: scale(.92, 1.1) rotate(3deg); } }
+@keyframes cere-burst { 0% { transform: scale(.1); opacity: 0; } 12% { opacity: 1; } 45% { transform: scale(1); opacity: 1; } 80%, 100% { transform: scale(1.08); opacity: 0; } }
 
 @media (min-width: 640px) {
   .fest-list { padding-left: 170px; }
@@ -41,8 +62,15 @@ a.fest-plain:hover { color: var(--pink); }
   .fest-time strong { display: block; font-size: 18px; }
   .fest-card { grid-template-columns: 92px 1fr; gap: 22px; padding: 12px; }
   .fest-card h3 { font-size: 23px; }
-  .fest-ceremony { padding: 48px 28px 28px; }
-  .fest-ceremony h3 { font-size: 38px; }
+  .cere { --wall: 96px; height: 340px; }
+  .cere-lamp { right: 40px; height: 240px; }
+  .cere-wide { display: inline; }
+  .cere-sun { top: 84px; width: 250px; height: 250px; margin-left: -80px; }
+  .cere-cat { right: 60px; width: 76px; }
+  .cere-sky { height: 262px; }
+  .cere-words { padding: 30px 32px; }
+  .cere-words h3 { font-size: 50px; }
+  .cere-words p { max-width: 30ch; font-size: 18px; }
 }
 @media (min-width: 1024px) {
   .fest-days { gap: 104px; }
@@ -51,4 +79,4 @@ a.fest-plain:hover { color: var(--pink); }
   .fest-date b { display: block; font-size: 150px; }
   .fest-date h2 { margin-top: 18px; font-size: 40px; }
 }
-@media (prefers-reduced-motion: reduce) { a.fest-card { transition: none; } a.fest-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cere-flame, .cere-burst { animation: none; } a.fest-card { transition: none; } a.fest-card:hover { transform: none; } }

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
 import { EventPoster } from '@/components/events/EventPoster'
+import { Ceremony } from './Ceremony'
 import { festDays, type Item } from '@/lib/schedule'
 import { clock } from '@/lib/utils/dateUtils'
 import './timeline.css'
@@ -15,7 +16,7 @@ function Time({ item: { start, end } }: { item: Item }) {
 
 function Body({ item }: { item: Item }) {
   const href = item.eventId && `/dashboard/events?eventId=${item.eventId}`
-  if (item.kind === 'ceremony') return <div className="fest-ceremony"><h3>{item.title}</h3></div>
+  if (item.kind === 'ceremony') return <Ceremony which={item.key} title={item.title} />
   if (item.kind === 'intro') return <h3 className="fest-plain">{item.title}</h3>
   const inside = (
     <>
