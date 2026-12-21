@@ -3,9 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { EventPaper } from '@/components/control/EventPaper'
 import { PrintNow } from '@/components/control/PrintNow'
+import { coverFacts, taglineOf } from '@/lib/control/cover'
 import { INTERNAL_SECTIONS, SECTIONS, type SectionKey } from '@/lib/control/document'
 import { sql } from '@/lib/neon/sql'
-import { eventSpan } from '@/lib/utils/dateUtils'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,14 +23,8 @@ async function load(id: string) {
   const body = new Map(rows.map((r) => [r.section as string, r.body as string]))
   // Only Ready sections, in reading order. Our own planning (resources, additional) never goes out.
   const sections = SECTIONS.filter(({ key }) => !INTERNAL_SECTIONS.includes(key) && body.get(key)).map(({ key }) => ({ key: key as SectionKey, body: body.get(key)! }))
-  const size = event.team_size_min && event.team_size_max ? (event.team_size_min === event.team_size_max ? `${event.team_size_min}` : `${event.team_size_min} to ${event.team_size_max}`) : ''
-  const entry = event.open_entry ? 'Open to all' : event.participation_type === 'team' ? `Teams${size ? ` of ${size}` : ''}` : 'Individual'
-  const facts = [
-    { label: 'When', value: eventSpan(event) },
-    { label: 'Where', value: event.venue ?? '' },
-    { label: 'Entry', value: entry },
-  ].filter((f) => f.value)
-  const tagline = body.get('overview')?.match(/\*\*Tagline:\*\*\s*(.+)/)?.[1]?.trim() ?? null
+  const facts = coverFacts(event)
+  const tagline = taglineOf(body.get('overview'))
   return { tagline, title: event.title as string, heads: heads.map((h) => ({ name: h.full_name as string, email: h.email as string | null })), sections, facts }
 }
 

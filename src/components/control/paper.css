@@ -51,6 +51,7 @@
 .brochure .fact-text { display: block; min-width: 0; }
 .brochure .fact dt { font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--pink); }
 .brochure .fact dd { margin-top: 3px; font-weight: 600; font-size: .92rem; line-height: 1.35; color: var(--plum); }
+@media screen and (max-width: 760px) { .brochure .cover-facts { grid-template-columns: 1fr; } }
 .brochure .heads { background: var(--blush); border-radius: 10px; padding: 14px 18px; border-left: 6px solid var(--marigold); }
 .brochure .heads h3 { font-family: var(--font-yatra), cursive; color: var(--pink); font-size: 1.3rem; font-weight: 400; }
 .brochure .part { border-top: 0 !important; padding-top: 0 !important; }

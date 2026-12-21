@@ -11,9 +11,9 @@ export type PaperHead = { name: string; email?: string | null }
 
 /**
  * The printed sheet of an event: letterhead, the ready sections and a watermark.
- * The Control room prints it plain. The brochure for students wears the colours of the website.
+ * In the colours of the website: the students' brochure and the Control room's document look the same.
  */
-export function EventPaper({ title, heads, sections, empty, brochure, facts = [], tagline }: {
+export function EventPaper({ title, heads, sections, empty, brochure, facts = [], tagline, label = 'Event brochure' }: {
   title: string; heads: PaperHead[]; sections: { key: SectionKey; body: string }[]; empty: string
   /** The students' version, in the colours of the website */
   brochure?: boolean
@@ -21,6 +21,8 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
   facts?: { label: string; value: string }[]
   /** A line under the title of the brochure */
   tagline?: string | null
+  /** The word in the corner of the letterhead */
+  label?: string
 }) {
   const withEmail = heads.some((h) => h.email)
   return (
@@ -32,7 +34,7 @@ export function EventPaper({ title, heads, sections, empty, brochure, facts = []
           <div className="letterhead">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="IIM Bangalore, BBA DBE, Nova Online '26" width={1300} height={360} />
-            {brochure ? <p>Event brochure</p> : <p>Event documentation<br />{SITE_URL.replace(/^https?:\/\//, '')}</p>}
+            {brochure ? <p>{label}</p> : <p>Event documentation<br />{SITE_URL.replace(/^https?:\/\//, '')}</p>}
           </div>
         </td></tr></thead>
         <tfoot><tr><td /></tr></tfoot>
