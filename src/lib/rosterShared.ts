@@ -25,8 +25,11 @@ export function checkAnswer(field: Field, raw: unknown): { value: string } | { e
       return /^https:\/\/\S{3,}$/.test(value) && value.length <= 500 ? { value } : { error: `${field.label} must be a link that starts with https://` }
     case 'github':
       return /^https:\/\/(www\.)?github\.com\/[\w.-]+\/[\w.-]+\/?\S*$/.test(value) && value.length <= 300 ? { value } : { error: `${field.label} must be a GitHub repository link, like https://github.com/name/project` }
-    case 'number':
-      return /^-?\d+(\.\d+)?$/.test(value) && value.length <= 20 ? { value } : { error: `${field.label} must be a number` }
+    case 'number': {
+      // People write ₹9,85,000 or 9 85 000: keep only the number
+      const plain = value.replace(/[₹,\s]|^rs\.?/gi, '')
+      return /^-?\d+(\.\d+)?$/.test(plain) && plain.length <= 20 ? { value: plain } : { error: `${field.label} must be a number, like 985000` }
+    }
     case 'text':
       return value.length <= 300 ? { value } : { error: `${field.label} can be at most 300 characters` }
     case 'long':
