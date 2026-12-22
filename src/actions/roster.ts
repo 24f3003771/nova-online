@@ -15,6 +15,8 @@ export type Outcome = { error?: string; done?: string }
 class Refused extends Error {}
 
 const ROUTES = ['/admin/registrations', '/dashboard', '/dashboard/events']
+/** Judgment & Zone Points Rubric: the most events one student may take part in */
+const MAX_EVENTS = 2
 
 /** Checks who is asking, runs the step and turns a refusal into words they can read. */
 async function as(allowed: (control: any) => boolean, step: (db: ReturnType<typeof sql>, name: string) => Promise<string | void>, paths: string[] = []): Promise<Outcome> {
@@ -147,6 +149,11 @@ async function importText(db: ReturnType<typeof sql>, eventId: string, text: str
 
   const already = await db`select m.email, e.name from public.entry_members m join public.entries e on e.id = m.entry_id where m.event_id = ${eventId}`
   for (const { email, name } of already) if (seen.has(email)) problems.push(`${email} is already in ${name} for this event`)
+  // Judgment & Zone Points Rubric: a student takes part in at most two events of Nova '26
+  const elsewhere = seen.size ? await db`select m.email, count(distinct m.event_id)::int as n, string_agg(distinct x.title, ', ') as titles
+    from public.entry_members m join public.events x on x.id = m.event_id
+    where m.event_id <> ${eventId} and not x.open_entry and m.email = any(${Array.from(seen)}) group by m.email` : []
+  for (const { email, n, titles } of elsewhere) if (n >= MAX_EVENTS) problems.push(`${email} is already in ${n} events (${titles}). A student may take part in at most ${MAX_EVENTS}`)
   const taken = await db`select zone, lower(name) as name from public.entries where event_id = ${eventId}`
   const perZone: Record<string, number> = {}
   for (const { zone } of taken) perZone[zone] = (perZone[zone] ?? 0) + 1

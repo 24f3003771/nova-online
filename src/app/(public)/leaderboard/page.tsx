@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { ChevronDown } from 'lucide-react'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { AutoRickshaw, CampusCat } from '@/components/campus/SceneArt'
-import { getLeaderboard, type EventScore, type ZoneScore } from '@/lib/leaderboard'
+import { ALL_EVENT_BONUS, getLeaderboard, type EventScore, type ZoneScore } from '@/lib/leaderboard'
 import { place, rankName, sum } from '@/lib/ranks'
 import { zoneName } from '@/lib/zones'
 import { eventWhen } from '@/lib/utils/dateUtils'
@@ -27,10 +27,13 @@ export default async function LeaderboardPage() {
         <>
           <section aria-labelledby="zones">
             <h2 id="zones" className="font-display text-3xl sm:text-4xl">Zones</h2>
-            <p className="mb-6 mt-2 max-w-[62ch] text-lg leading-relaxed">
+            <p className="mb-2 mt-2 max-w-[62ch] text-lg leading-relaxed">
               {board.zones[0].points === 0
                 ? 'Everyone is at the start line. The first event win sends a zone on its way.'
                 : 'Open a zone to see where each of its points came from, and who won them.'}
+            </p>
+            <p className="mb-6 max-w-[62ch] leading-relaxed text-nova-text-dim">
+              A zone that takes part in every event with points gets {ALL_EVENT_BONUS} more. Zones level on points are split by the Zone Participation Share: how many of all the students taking part are from that zone.
             </p>
             <ol className="slab divide-y divide-nova-ink/10">
               {board.zones.map((zone) => <Lane key={zone.zone} zone={zone} best={board.zones[0].points} />)}
@@ -69,10 +72,19 @@ function Lane({ zone, best }: { zone: ZoneScore; best: number }) {
             </span>
           </span>
         </summary>
-        {zone.wins.length === 0 ? (
+        {zone.wins.length === 0 && !zone.bonus ? (
           <p className="px-5 pb-6 text-nova-text-dim sm:px-7">No points yet. The next win could be yours.</p>
         ) : (
           <ul className="mx-5 mb-6 divide-y divide-nova-ink/10 rounded-md bg-nova-bg px-4 sm:mx-7 sm:px-5">
+            {zone.bonus > 0 && (
+              <li className="flex items-start justify-between gap-4 py-3.5">
+                <span className="min-w-0">
+                  <strong className="break-words text-lg leading-snug">All-event bonus</strong>
+                  <span className="block leading-relaxed text-nova-text-dim">The zone takes part in every event that carries points</span>
+                </span>
+                <span className="shrink-0 font-display text-2xl text-nova-primary">+{zone.bonus}</span>
+              </li>
+            )}
             {zone.wins.map((win) => (
               <li key={`${win.eventId}-${win.rank}`} className="flex items-start justify-between gap-4 py-3.5">
                 <span className="min-w-0">
