@@ -17,7 +17,7 @@ export type Item = {
 /** Parts of the programme that nobody registers for, so they are not under Admin > Events. */
 const EXTRAS: Item[] = [
   { key: 'opening', kind: 'ceremony', title: 'Opening ceremony', date: '2026-12-26', start: '13:00', end: '13:30' },
-  { key: 'intro-build', kind: 'intro', title: 'Intro to Hackathon and Big Bull', date: '2026-12-26', start: '15:15', end: '17:30' },
+  { key: 'intro-build', kind: 'intro', title: 'Intro to Big Bull', date: '2026-12-26', start: '15:15', end: '17:30' },
   { key: 'intro-ads', kind: 'intro', title: 'Intro to Ad War', date: '2026-12-28', start: '15:00', end: '15:20' },
   { key: 'closing', kind: 'ceremony', title: 'Closing ceremony', date: '2026-12-29', start: '20:30', end: '22:00' },
 ]
