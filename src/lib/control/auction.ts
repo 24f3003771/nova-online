@@ -15,12 +15,16 @@ export const VICE = 1.5
 export const ELEVEN = 11
 /** Points taken off the final rating each time a team breaks a rule. */
 export const PENALTY = 25
+/** Points taken off a team that ends the bidding with fewer players than the smallest squad. */
+export const SHORT_SQUAD = 50
 /** The most overseas players in the playing 11. The squad itself may have more. */
 export const ELEVEN_OVERSEAS = 4
 /** A team can only fill its 11 if it bought enough players who are not from overseas. */
 export const canFillEleven = (squad: { overseas: boolean }[]) =>
   squad.filter((p) => !p.overseas).length + Math.min(ELEVEN_OVERSEAS, squad.filter((p) => p.overseas).length) >= ELEVEN
-type TeamRow = { id: string; zone: string; name: string; bonus: number; penalties: number; captain: string | null; vice_captain: string | null; chosen_by: string | null }
+type TeamRow = { id: string; zone: string; name: string; bonus: number; penalties: number; captain: string | null; vice_captain: string | null; chosen_by: string | null
+  /** Sent its playing 11 late: PENALTY points off, and no captain or vice captain bonus. */
+  late_eleven: boolean }
 export type Franchise = TeamRow & {
   /** Has named its playing 11. Until then `rating` adds up the whole squad, after that only the 11 with the captain and the vice captain. */
   named: boolean
@@ -28,6 +32,10 @@ export type Franchise = TeamRow & {
   spent: number; left: number; squad: number; overseas: number
   /** After the penalties. `points` is the rating of the players alone. */
   rating: number; points: number
+  /** The bidding is closed and the team sent no 11: its 11 lowest-rated players count, with no captain or vice captain. */
+  auto: boolean
+  /** The bidding is closed and the squad is smaller than the smallest squad: SHORT_SQUAD points off. */
+  short: boolean
   /** The most it may bid for one more player, keeping money for the rest of its squad. Below the smallest base price, it is out. */
   most: number; full: boolean
 }
@@ -39,7 +47,7 @@ export async function loadDesk(): Promise<Desk | null> {
   try {
     const [[rules], teams, players] = await Promise.all([
       db`select purse, min_squad, max_squad, max_overseas, reserve, current_player, round, started_at, closed_at from public.auction_rules where id = 1`,
-      db`select id, zone, name, bonus, coalesce(penalties, 0)::int as penalties, captain, vice_captain, chosen_by from public.auction_teams order by zone`,
+      db`select id, zone, name, bonus, coalesce(penalties, 0)::int as penalties, captain, vice_captain, chosen_by, coalesce(late_eleven, false) as late_eleven from public.auction_teams order by zone`,
       db`select id, position, name, role, country, overseas, base_price, rating, image_url, status, team_id, price, sold_at, playing from public.auction_players order by position, name`,
     ])
     return { rules: rules as Rules, teams: franchises(rules as Rules, teams as any[], players as Player[]), players: players as Player[] }
@@ -51,8 +59,8 @@ export async function loadDesk(): Promise<Desk | null> {
 }
 
 /** What a player of the playing 11 adds to the total of their team. */
-export const finalRating = (p: Pick<Player, 'id' | 'rating'>, team: Pick<TeamRow, 'captain' | 'vice_captain'>) =>
-  (p.rating ?? 0) * (p.id === team.captain ? CAPTAIN : p.id === team.vice_captain ? VICE : 1)
+export const finalRating = (p: Pick<Player, 'id' | 'rating'>, team: Pick<TeamRow, 'captain' | 'vice_captain'> & { late_eleven?: boolean }) =>
+  (p.rating ?? 0) * (team.late_eleven ? 1 : p.id === team.captain ? CAPTAIN : p.id === team.vice_captain ? VICE : 1)
 
 export function franchises(rules: Rules, teams: TeamRow[], players: Player[]): Franchise[] {
   return teams.map((team) => {
@@ -60,11 +68,17 @@ export function franchises(rules: Rules, teams: TeamRow[], players: Player[]): F
     const spent = mine.reduce((sum, p) => sum + (p.price ?? 0), 0)
     const left = rules.purse + team.bonus - spent
     const most = left - rules.reserve * Math.max(rules.min_squad - mine.length - 1, 0)
-    const points = mine.filter((p) => !team.chosen_by || p.playing).reduce((sum, p) => sum + finalRating(p, team), 0)
+    const closed = !!rules.closed_at
+    // No 11 sent after the bidding: the 11 lowest-rated players are picked for the team
+    const auto = closed && !team.chosen_by
+    const counted = team.chosen_by ? mine.filter((p) => p.playing) : auto ? [...mine].sort((a, b) => (a.rating ?? 0) - (b.rating ?? 0)).slice(0, ELEVEN) : mine
+    const points = counted.reduce((sum, p) => sum + (auto ? p.rating ?? 0 : finalRating(p, team)), 0)
+    const short = closed && mine.length < rules.min_squad
+    const off = PENALTY * (team.penalties ?? 0) + (short ? SHORT_SQUAD : 0) + (team.late_eleven ? PENALTY : 0)
     return {
       ...team, spent, left, squad: mine.length, overseas: mine.filter((p) => p.overseas).length,
-      named: !!team.chosen_by,
-      points, rating: points - PENALTY * (team.penalties ?? 0), most, full: mine.length >= rules.max_squad,
+      named: !!team.chosen_by, auto, short,
+      points, rating: points - off, most, full: mine.length >= rules.max_squad,
     }
   })
 }
@@ -73,15 +87,18 @@ export function franchises(rules: Rules, teams: TeamRow[], players: Player[]): F
 export const money = (lakh: number) => (Math.abs(lakh) >= 100 ? `₹${+(lakh / 100).toFixed(2)} Cr` : `₹${lakh} L`)
 
 export type Standing = Franchise & { place: number | null; problem: string | null }
-/** The highest rating of the playing 11 wins. A squad outside the size rule, or with no playing 11 after the bidding, is out. Level totals go to the team with more money left. */
+/**
+ * The highest rating of the playing 11 wins, after the penalties. Only a squad above the largest size is out.
+ * Level totals go to the team with more money left, then to the better quiz (the bigger quiz bonus), then share the place.
+ */
 export function standings({ rules, teams }: Pick<Desk, 'rules' | 'teams'>): Standing[] {
-  const problem = (t: Franchise) => (t.squad < rules.min_squad ? `Only ${t.squad} players, needs ${rules.min_squad}` : t.squad > rules.max_squad ? `${t.squad} players, more than ${rules.max_squad}` : rules.closed_at && !t.named ? 'No playing 11 yet' : null)
+  const problem = (t: Franchise) => (t.squad > rules.max_squad ? `${t.squad} players, more than ${rules.max_squad}` : null)
   const ranked = teams.map((t) => ({ ...t, problem: problem(t), place: null as number | null }))
-    .sort((a, b) => Number(!!a.problem) - Number(!!b.problem) || b.rating - a.rating || b.left - a.left)
+    .sort((a, b) => Number(!!a.problem) - Number(!!b.problem) || b.rating - a.rating || b.left - a.left || b.bonus - a.bonus)
   ranked.forEach((t, i) => {
     if (t.problem) return
     const before = ranked[i - 1]
-    t.place = before && !before.problem && before.rating === t.rating && before.left === t.left ? before.place : i + 1
+    t.place = before && !before.problem && before.rating === t.rating && before.left === t.left && before.bonus === t.bonus ? before.place : i + 1
   })
   return ranked
 }

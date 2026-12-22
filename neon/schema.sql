@@ -763,7 +763,9 @@ create table if not exists public.auction_teams (
   -- The Round 1 quiz bonus, added to the purse.
   bonus integer not null default 0 check (bonus between 0 and 100000),
   -- Rules broken. Each takes PENALTY (25) points off the final rating.
-  penalties integer not null default 0 check (penalties between 0 and 20)
+  penalties integer not null default 0 check (penalties between 0 and 20),
+  -- The playing 11 came in late: PENALTY (25) points off and no captain or vice captain bonus.
+  late_eleven boolean not null default false
 );
 insert into public.auction_teams (zone, name)
 select z, initcap(lower(z)) from unnest(array['NORTH ZONE 01', 'NORTH ZONE 02', 'SOUTH ZONE 01', 'SOUTH ZONE 02', 'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE']) z

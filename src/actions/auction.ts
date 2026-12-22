@@ -223,6 +223,12 @@ export const changePenalty = async (teamId: string, step: 1 | -1) => desk(async 
   if (!done.length) throw new Refused(step === 1 ? 'That team is gone, or has 20 penalties already' : 'That team has no penalty to take back')
 })
 
+/** The playing 11 came in late (true), or that was a mistake (false). Late costs PENALTY points and the captain and vice captain bonus. */
+export const setLateEleven = async (teamId: string, late: boolean) => desk(async (db) => {
+  const done = await db`update public.auction_teams set late_eleven = ${late === true} where id = ${teamId} returning id`
+  if (!done.length) throw new Refused('That team is gone. Reload the page')
+})
+
 export const saveRules = async (form: RulesForm) => desk(async (db) => {
   const purse = whole(form.purse, 1, 1000000, 'The purse in lakh')
   const least = whole(form.min_squad, 11, 40, 'The fewest players'), most = whole(form.max_squad, 11, 40, 'The most players')
