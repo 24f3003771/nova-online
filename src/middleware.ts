@@ -18,8 +18,10 @@ export async function middleware(request: NextRequest) {
 
   // Judges mark on paper now, so their pages are closed.
   if (pathname.startsWith('/judge/')) return go('/')
-  // Students are signed up in advance and only log in. The register page is kept only for the details form after a first Microsoft login.
-  if (pathname === '/register' && !token) return go('/login')
+  // Students are signed up in advance and only log in. The register page is kept only for the details form after a first Microsoft login,
+  // which comes with the ticket of that login (see api/auth) and no session yet.
+  if (pathname === '/register' && !token && !request.cookies.has('nova_ticket')) return go('/login')
+  if (pathname === '/register' && !token) return NextResponse.next()
 
   let level = process.env.NODE_ENV === 'development' ? SAMPLE_LEVELS[request.cookies.get('nova_mock_role')?.value ?? ''] : undefined
   // The control room checks who is asking on every page itself (loadControl), so this would only ask twice.
