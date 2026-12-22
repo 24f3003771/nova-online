@@ -5,14 +5,14 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState, useTransition } from 'react'
 import { ArrowDown, ArrowUp, Gavel, Pencil, Play, Plus, Radio, RotateCcw, SkipForward, Trash2, Undo2 } from 'lucide-react'
 import {
-  closeBidding, fillPlayers, importPlayers, markUnsold, movePlayer, nextPlayer, openBidding, removePlayer, resetAuction, savePlayer, saveRules, saveTeam, sellPlayer, setLineup, showPlayer, startAuction,
+  changePenalty, closeBidding, fillPlayers, importPlayers, markUnsold, movePlayer, nextPlayer, openBidding, removePlayer, resetAuction, savePlayer, saveRules, saveTeam, sellPlayer, setLineup, showPlayer, startAuction,
   undoSale, type PlayerForm,
 } from '@/actions/auction'
 import { LineupForm } from '@/components/LineupForm'
 import { Button, cn } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Modal } from '@/components/ui/Modal'
-import { canFillEleven, CAPTAIN, cannotBuy, ELEVEN, ELEVEN_OVERSEAS, finalRating, LIVE_CHANNEL, liveState, money, standings, VICE, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
+import { canFillEleven, CAPTAIN, cannotBuy, ELEVEN, ELEVEN_OVERSEAS, finalRating, LIVE_CHANNEL, liveState, money, PENALTY, standings, VICE, type Desk, type Franchise, type LiveMessage, type Player } from '@/lib/control/auction'
 import { zoneName } from '@/lib/zones'
 
 export type View = 'stage' | 'players' | 'teams' | 'results'
@@ -407,7 +407,7 @@ function Results({ desk }: { desk: Desk }) {
       {unrated > 0 && <p role="status" className="rounded-md bg-amber-100 p-3 text-sm font-semibold text-amber-900">{unrated} sold {unrated === 1 ? 'player has' : 'players have'} no rating yet and {unrated === 1 ? 'counts' : 'count'} as 0. Fill them in under Players.</p>}
       <section className="slab p-5 sm:p-6">
         <h2 className="font-display text-2xl">Standings</h2>
-        <p className="mt-1 text-sm text-nova-text-dim">Only the playing 11 counts (at most {ELEVEN_OVERSEAS} overseas), with the captain {CAPTAIN} times and the vice captain {VICE} times. Until a team names its 11, this shows its whole squad. Level totals go to the team with more money left. A squad outside the size rule is out.</p>
+        <p className="mt-1 text-sm text-nova-text-dim">Only the playing 11 counts (at most {ELEVEN_OVERSEAS} overseas), with the captain {CAPTAIN} times and the vice captain {VICE} times. Until a team names its 11, this shows its whole squad. Level totals go to the team with more money left. A squad outside the size rule is out. A team loses {PENALTY} points for every rule it breaks.</p>
         <ol className="mt-4 divide-y divide-nova-ink/10">
           {table.map((t) => (
             <li key={t.id} className="flex flex-wrap items-baseline justify-between gap-3 py-3">
@@ -417,6 +417,11 @@ function Results({ desk }: { desk: Desk }) {
                 {t.problem && <span className="ml-2 badge-rejected">Out: {t.problem}</span>}
               </span>
               <span className="text-sm"><strong className="font-display text-2xl">{t.rating}</strong> {t.named ? 'final rating' : 'squad rating'} · {t.squad} players · {money(t.left)} left</span>
+              <span className="flex w-full flex-wrap items-center justify-end gap-2 text-sm">
+                {t.penalties > 0 && <span className="badge-rejected">−{PENALTY * t.penalties} for {t.penalties} {t.penalties === 1 ? 'rule' : 'rules'} broken ({t.points} before)</span>}
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => confirm(`${t.name} broke a rule? This takes ${PENALTY} points off its rating.`) && run(() => changePenalty(t.id, 1))}>−{PENALTY} · Rule broken</Button>
+                {t.penalties > 0 && <Button size="sm" variant="ghost" disabled={busy} onClick={() => confirm(`Take back one penalty of ${t.name}? It gets ${PENALTY} points back.`) && run(() => changePenalty(t.id, -1))}>Take one back</Button>}
+              </span>
             </li>
           ))}
         </ol>

@@ -216,6 +216,13 @@ export const saveTeam = async (id: string, name: string, bonusLakh: number) => d
   if (!done.length) throw new Refused('That team is gone. Reload the page')
 })
 
+/** One more rule broken (+1) or one taken back (-1). Each costs the team PENALTY points of its final rating. */
+export const changePenalty = async (teamId: string, step: 1 | -1) => desk(async (db) => {
+  if (step !== 1 && step !== -1) throw new Refused('That is not a change the desk can make')
+  const done = await db`update public.auction_teams set penalties = penalties + ${step} where id = ${teamId} and penalties + ${step} between 0 and 20 returning id`
+  if (!done.length) throw new Refused(step === 1 ? 'That team is gone, or has 20 penalties already' : 'That team has no penalty to take back')
+})
+
 export const saveRules = async (form: RulesForm) => desk(async (db) => {
   const purse = whole(form.purse, 1, 1000000, 'The purse in lakh')
   const least = whole(form.min_squad, 11, 40, 'The fewest players'), most = whole(form.max_squad, 11, 40, 'The most players')

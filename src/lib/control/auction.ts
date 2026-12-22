@@ -13,17 +13,21 @@ export type Player = {
 export const CAPTAIN = 2
 export const VICE = 1.5
 export const ELEVEN = 11
+/** Points taken off the final rating each time a team breaks a rule. */
+export const PENALTY = 25
 /** The most overseas players in the playing 11. The squad itself may have more. */
 export const ELEVEN_OVERSEAS = 4
 /** A team can only fill its 11 if it bought enough players who are not from overseas. */
 export const canFillEleven = (squad: { overseas: boolean }[]) =>
   squad.filter((p) => !p.overseas).length + Math.min(ELEVEN_OVERSEAS, squad.filter((p) => p.overseas).length) >= ELEVEN
-type TeamRow = { id: string; zone: string; name: string; bonus: number; captain: string | null; vice_captain: string | null; chosen_by: string | null }
+type TeamRow = { id: string; zone: string; name: string; bonus: number; penalties: number; captain: string | null; vice_captain: string | null; chosen_by: string | null }
 export type Franchise = TeamRow & {
   /** Has named its playing 11. Until then `rating` adds up the whole squad, after that only the 11 with the captain and the vice captain. */
   named: boolean
   /** Worked out from the sales. */
-  spent: number; left: number; squad: number; overseas: number; rating: number
+  spent: number; left: number; squad: number; overseas: number
+  /** After the penalties. `points` is the rating of the players alone. */
+  rating: number; points: number
   /** The most it may bid for one more player, keeping money for the rest of its squad. Below the smallest base price, it is out. */
   most: number; full: boolean
 }
@@ -35,7 +39,7 @@ export async function loadDesk(): Promise<Desk | null> {
   try {
     const [[rules], teams, players] = await Promise.all([
       db`select purse, min_squad, max_squad, max_overseas, reserve, current_player, round, started_at, closed_at from public.auction_rules where id = 1`,
-      db`select id, zone, name, bonus, captain, vice_captain, chosen_by from public.auction_teams order by zone`,
+      db`select id, zone, name, bonus, coalesce(penalties, 0)::int as penalties, captain, vice_captain, chosen_by from public.auction_teams order by zone`,
       db`select id, position, name, role, country, overseas, base_price, rating, image_url, status, team_id, price, sold_at, playing from public.auction_players order by position, name`,
     ])
     return { rules: rules as Rules, teams: franchises(rules as Rules, teams as any[], players as Player[]), players: players as Player[] }
@@ -56,10 +60,11 @@ export function franchises(rules: Rules, teams: TeamRow[], players: Player[]): F
     const spent = mine.reduce((sum, p) => sum + (p.price ?? 0), 0)
     const left = rules.purse + team.bonus - spent
     const most = left - rules.reserve * Math.max(rules.min_squad - mine.length - 1, 0)
+    const points = mine.filter((p) => !team.chosen_by || p.playing).reduce((sum, p) => sum + finalRating(p, team), 0)
     return {
       ...team, spent, left, squad: mine.length, overseas: mine.filter((p) => p.overseas).length,
       named: !!team.chosen_by,
-      rating: mine.filter((p) => !team.chosen_by || p.playing).reduce((sum, p) => sum + finalRating(p, team), 0), most, full: mine.length >= rules.max_squad,
+      points, rating: points - PENALTY * (team.penalties ?? 0), most, full: mine.length >= rules.max_squad,
     }
   })
 }
