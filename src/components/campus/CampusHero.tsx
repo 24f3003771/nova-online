@@ -79,7 +79,7 @@ export function CampusHero({ signedIn }: { signedIn: boolean }) {
     return () => clearTimeout(id)
   }, [awake])
 
-  const inside = signedIn ? '/dashboard' : '/register'
+  const inside = signedIn ? '/dashboard' : '/login'
 
   /** Walks the camera through the main door, then changes page. */
   const walkIn = useCallback(
@@ -122,7 +122,7 @@ export function CampusHero({ signedIn }: { signedIn: boolean }) {
             ))}
             <Link href={inside} onClick={walkIn} className="campus-portal">
               <i aria-hidden="true" />
-              <span>{signedIn ? 'Go inside' : 'Register inside'}</span>
+              <span>{signedIn ? 'Go inside' : 'Log in inside'}</span>
             </Link>
           </nav>
         </div>

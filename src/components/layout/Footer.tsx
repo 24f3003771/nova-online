@@ -22,7 +22,7 @@ const links = [
   { href: '/about', label: 'About' },
   { href: '/timeline', label: 'Timeline' },
   { href: '/leaderboard', label: 'Leaderboard' },
-  { href: '/register', label: 'Register' },
+  { href: '/events', label: 'Events' },
   { href: '/login', label: 'Login' },
 ]
 

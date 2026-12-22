@@ -26,9 +26,11 @@ interface EventsClientProps {
   /** Event id → the rank this student, or their team, took */
   myRanks: Record<string, number>
   myEmail: string
+  /** Seen without logging in: no My events and no team */
+  guest?: boolean
 }
 
-export function EventsClient({ events, mine, wins, myRanks, myEmail }: EventsClientProps) {
+export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: EventsClientProps) {
   const [selected, setSelected] = useState<Event | null>(null)
   const [tab, setTab] = useState<'all' | 'my'>('all')
   const myEvents = events.filter((e) => mine[e.id])
@@ -36,10 +38,10 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail }: EventsCli
   // ?tab=my-events opens My events, ?eventId= opens that event
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('tab') === 'my-events') setTab('my')
+    if (params.get('tab') === 'my-events' && !guest) setTab('my')
     const wanted = params.get('eventId') || params.get('event')
     if (wanted) setSelected(events.find((e) => e.id === wanted) ?? null)
-  }, [events])
+  }, [events, guest])
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -60,14 +62,14 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail }: EventsCli
 
   return (
     <>
-      <div className="mb-10 flex justify-center">
+      {!guest && <div className="mb-10 flex justify-center">
         <div className="grid w-full grid-cols-2 gap-1 rounded-full bg-white p-1 sm:w-auto" role="group" aria-label="Show">
           <button aria-pressed={tab === 'all'} onClick={() => openTab('all')} className={tabStyle(tab === 'all')}>All events</button>
           <button aria-pressed={tab === 'my'} onClick={() => openTab('my')} className={tabStyle(tab === 'my')}>
             My events{myEvents.length > 0 && ` (${myEvents.length})`}
           </button>
         </div>
-      </div>
+      </div>}
 
       {tab === 'all' && (
         events.length === 0 ? (
@@ -131,13 +133,13 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail }: EventsCli
       )}
 
       <Modal open={!!selected} onClose={() => setSelected(null)} size="lg" title={selected?.title}>
-        {selected && <Details event={selected} mine={mine[selected.id]} wins={wins} myEmail={myEmail} />}
+        {selected && <Details event={selected} mine={mine[selected.id]} wins={wins} myEmail={myEmail} guest={guest} />}
       </Modal>
     </>
   )
 }
 
-function Details({ event, mine, wins, myEmail }: { event: Event; mine?: Mine; wins: Win[]; myEmail: string }) {
+function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: Mine; wins: Win[]; myEmail: string; guest?: boolean }) {
   return (
     <div className="flex flex-col gap-6">
       {event.banner_url && (
@@ -182,7 +184,7 @@ function Details({ event, mine, wins, myEmail }: { event: Event; mine?: Mine; wi
       )}
 
       <div className="flex flex-wrap gap-3">
-        <a href={`/brochure/${event.id}`} target="_blank" rel="noreferrer" className="nova-btn-quiet"><FileText size={16} aria-hidden="true" /> Event brochure (PDF)</a>
+        {!guest && <a href={`/brochure/${event.id}`} target="_blank" rel="noreferrer" className="nova-btn-quiet"><FileText size={16} aria-hidden="true" /> Event brochure (PDF)</a>}
         {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
         {event.group_join_link && <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Group chat</a>}
       </div>
@@ -195,6 +197,11 @@ function Details({ event, mine, wins, myEmail }: { event: Event; mine?: Mine; wi
             <Team mine={mine} team={event.participation_type === 'team'} myEmail={myEmail} />
             <Submissions mine={mine} />
           </>
+        ) : guest ? (
+          <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
+            <strong className="block">Your Zonal Representative signs your zone up.</strong>
+            <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Log in</Link> to see your team, the brochure and where to hand in your work.
+          </p>
         ) : (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
             <strong className="block">Your Zonal Representative signs your zone up.</strong>

@@ -53,7 +53,7 @@ export async function TimelineView({ showRegisterButton = true }: { showRegister
           </section>
         ))}
       </div>
-      {showRegisterButton && <p className="mt-16 text-center"><Link href="/register" className="nova-btn-primary">Register now</Link></p>}
+      {showRegisterButton && <p className="mt-16 text-center"><Link href="/login" className="nova-btn-primary">Log in</Link></p>}
 
       <Moments className="mt-16 sm:mt-24" title="What it feels like" lead="Dates can wait a minute. This is what we are all looking forward to." show={['lawn', 'core', 'cat', 'courtyard', 'session']} />
     </PageWrapper>

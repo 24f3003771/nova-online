@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { findSession, SESSION_COOKIE, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
-const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/ishaan-jha', '/register', '/login']
+const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/ishaan-jha', '/events', '/login']
 /** Levels 2 and 3 get this part of /admin and nothing else. The pages and actions check it themselves as well. */
 const CONTROL_ROOM = '/admin/control'
 /** The parts of /admin below level 4: the control room, and the IPL Auction and Ad War desks for the people who run them (the page checks who). */
@@ -16,8 +16,10 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value
   const go = (path: string) => NextResponse.redirect(new URL(path, request.url))
 
-  // Judges have no login. Their link is checked on the page itself.
-  if (pathname.startsWith('/judge/')) return NextResponse.next()
+  // Judges mark on paper now, so their pages are closed.
+  if (pathname.startsWith('/judge/')) return go('/')
+  // Students are signed up in advance and only log in. The register page is kept only for the details form after a first Microsoft login.
+  if (pathname === '/register' && !token) return go('/login')
 
   let level = process.env.NODE_ENV === 'development' ? SAMPLE_LEVELS[request.cookies.get('nova_mock_role')?.value ?? ''] : undefined
   // The control room checks who is asking on every page itself (loadControl), so this would only ask twice.

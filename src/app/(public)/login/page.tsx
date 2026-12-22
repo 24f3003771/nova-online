@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, useTransition, useEffect } from 'react'
-import Link from 'next/link'
 import { Input } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
 import { Mail, KeyRound, ShieldCheck } from 'lucide-react'
@@ -122,10 +121,7 @@ export default function LoginPage() {
         </div>
         <Button type="submit" size="xl" fullWidth loading={isPending}>Login</Button>
       </form>
-      <p className="mt-5 text-center">
-        New here?{' '}
-        <Link href="/register" className="font-bold text-nova-primary underline underline-offset-4">Register</Link>
-      </p>
+      <p className="mt-5 text-center text-sm text-nova-text-dim">Your Zonal Representative has signed you up. Log in with your IIMB email.</p>
 
       {process.env.NODE_ENV === 'development' && <details className="mt-5 border-t border-nova-ink/10 pt-3 text-sm">
         <summary className="cursor-pointer py-2 font-semibold text-nova-muted">Demo logins</summary>

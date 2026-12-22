@@ -12,6 +12,7 @@ import { NovaLogo } from '@/components/ui/NovaLogo'
 const publicNav = [
   { href: '/',                         label: 'Home' },
   { href: '/about',                    label: 'About' },
+  { href: '/events',                   label: 'Events' },
   { href: '/timeline',                 label: 'Timeline' },
   { href: '/leaderboard',              label: 'Leaderboard' },
 ]
@@ -124,8 +125,7 @@ export function GlobalNavigation() {
             </button>
           ) : (
             <>
-              <Link href="/register" onClick={() => setOpen(false)} className="nova-btn-gold text-lg">Register now</Link>
-              <Link href="/login" onClick={() => setOpen(false)} className="nova-btn bg-white/15 text-white hover:bg-white/30">Login</Link>
+              <Link href="/login" onClick={() => setOpen(false)} className="nova-btn-gold text-lg">Login</Link>
             </>
           )}
           <BuiltBy className="pt-1 text-[13px] text-white/90" />

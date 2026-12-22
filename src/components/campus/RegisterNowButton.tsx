@@ -29,8 +29,8 @@ export function RegisterNowButton({ signedIn = false, onClick }: { signedIn?: bo
   }
 
   return (
-    <Link href="/register" onClick={onClick} aria-label="Register now" className={shell}>
-      <span aria-hidden="true">register</span>
+    <Link href="/login" onClick={onClick} aria-label="Log in now" className={shell}>
+      <span aria-hidden="true">log in</span>
       {/* Every word shares one grid cell, so the button never changes width */}
       <span aria-hidden="true" className="campus-now">
         {nowTranslations.map((word, i) => (
