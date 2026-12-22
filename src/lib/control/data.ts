@@ -38,7 +38,7 @@ export const loadControl = cache(async (): Promise<Loaded> => {
     db.from('event_heads').select('*').order('slot'),
     db.from('tasks').select('*'),
     db.from('documents').select('*').order('title'),
-    db.from('events').select('id, title, event_date, end_date, start_time, end_time, deadline, rank_points, judges_needed, is_active').order('title'),
+    db.from('events').select('id, title, event_date, end_date, start_time, end_time, deadline, rank_points, judges_needed, is_active').order('event_date').order('start_time').order('title'),
     db.from('event_sections').select('id, version, event_id, section, status, updated_by, updated_at'),
     db.from('judges').select('*').order('full_name'),
   ])

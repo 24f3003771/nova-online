@@ -22,7 +22,7 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
   const mayEnter = !('reason' in loaded) && canEnterRoster(loaded.control.access, loaded.control.demo)
 
   const listed = await sql()`select id, title, participation_type, team_size_min, team_size_max, teams_per_zone, list_columns from public.events
-    where not open_entry order by title` as any[]
+    where not open_entry order by event_date nulls last, start_time nulls last, title` as any[]
   const event = listed.find((e) => e.id === searchParams.event) ?? listed[0] ?? null
 
   const counts = await sql()`select e.event_id, count(distinct e.id)::int as entries, count(m.id)::int as people

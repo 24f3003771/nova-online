@@ -17,7 +17,7 @@ export default async function AdminEventsPage() {
   const admin = await createAdminClient()
 
   const [{ data: events }, { data: categories }, { data: winners }] = await Promise.all([
-    admin.from('events').select('*, categories(id, title, status)').order('created_at', { ascending: false }),
+    admin.from('events').select('*, categories(id, title, status)').order('event_date').order('start_time').order('title'),
     admin.from('categories').select('*').eq('status', 'active').order('title'),
     admin.from('event_winners').select('event_id'),
   ])

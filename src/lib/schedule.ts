@@ -23,7 +23,7 @@ const EXTRAS: Item[] = [
 ]
 
 /** Names people also know an event by */
-const ALSO: Record<string, string> = { 'Case Competition': 'Casomania' }
+const ALSO: Record<string, string> = { 'Casomania I: Unacademy': 'Case competition', 'Casomania II: Daijizaiten Horizons': 'Case competition', "Director's Cut": 'Video editing' }
 
 type Row = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; venue: string | null; is_active: boolean; categories: { title: string } | null }
 
@@ -45,5 +45,5 @@ export async function festDays(): Promise<{ date: string; items: Item[] }[]> {
   // A running event leads its day: it is on before anything else starts
   const order = (i: Item) => (i.kind === 'running' ? `-${i.start ?? ''}` : i.start ?? '99')
   const dates = Array.from(new Set(items.map((i) => i.date))).sort()
-  return dates.map((date) => ({ date, items: items.filter((i) => i.date === date).sort((a, b) => order(a).localeCompare(order(b))) }))
+  return dates.map((date) => ({ date, items: items.filter((i) => i.date === date).sort((a, b) => order(a).localeCompare(order(b)) || a.title.localeCompare(b.title)) }))
 }
