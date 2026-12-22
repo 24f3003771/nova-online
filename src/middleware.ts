@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { findSession, SESSION_COOKIE, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
-const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/ishaan-jha', '/events', '/login']
+const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/events', '/login']
 /** Levels 2 and 3 get this part of /admin and nothing else. The pages and actions check it themselves as well. */
 const CONTROL_ROOM = '/admin/control'
 /** The parts of /admin below level 4: the control room, and the IPL Auction and Ad War desks for the people who run them (the page checks who). */

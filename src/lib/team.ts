@@ -3,7 +3,6 @@ import { SITE_URL } from './site'
 /** The students who built the site. Used by every "Built by" line, the About page and the facts for search engines. */
 export const ISHAAN = {
   name: 'Ishaan Jha',
-  page: '/ishaan-jha',
   photo: '/team/ishaan-jha.webp',
   linkedin: 'https://www.linkedin.com/in/ishaan-jha-2b6977340/',
 }
@@ -19,9 +18,8 @@ const iimb = { '@type': 'CollegeOrUniversity', name: 'Indian Institute of Manage
 /** schema.org facts. The @id ties mentions on different pages to the same person. */
 export const ishaanFacts = {
   '@type': 'Person',
-  '@id': `${SITE_URL}${ISHAAN.page}#person`,
+  '@id': `${SITE_URL}/about#ishaan-jha`,
   name: ISHAAN.name,
-  url: `${SITE_URL}${ISHAAN.page}`,
   image: `${SITE_URL}${ISHAAN.photo}`,
   jobTitle: 'Designer and developer of Nova Online',
   description: 'Ishaan Jha is a BBA DBE student at IIM Bangalore who designed and developed the Nova Online 2026 website.',

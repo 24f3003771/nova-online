@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { ISHAAN, MADHWENDRA } from '@/lib/team'
 
 /** "Built by Ishaan Jha and Madhwendra Shukla", for coloured backgrounds. */
@@ -15,7 +14,7 @@ export function BuiltBy({ photo = false, className = '' }: { photo?: boolean; cl
         </span>
       )}
       <span>
-        Built by <Link href={ISHAAN.page} className={link}>{ISHAAN.name}</Link> and{' '}
+        Built by <a href={ISHAAN.linkedin} target="_blank" rel="noopener noreferrer" className={link}>{ISHAAN.name}</a> and{' '}
         <a href={MADHWENDRA.linkedin} target="_blank" rel="noopener noreferrer" className={link}>{MADHWENDRA.name}</a>
       </span>
     </p>
