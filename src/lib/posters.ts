@@ -8,7 +8,9 @@ const EVENTS: [RegExp, Poster][] = [
   [/feud|quiz|trivia/i, { art: 'reverse-feud', paper: '#0F7F7C', ink: '#FFC414', edge: '#0A4A49', face: 'round' }],
   [/debate|parliament/i, { art: 'debate', paper: '#FFC933', ink: '#3B0A2A', face: 'round' }],
   [/\bads?\b|advert/i, { art: 'ad-war', paper: '#F4511E', ink: '#FFFFFF', edge: '#8A2206', face: 'block' }],
-  [/\bcase\b|\bcaselet\b|consulting/i, { art: 'case-competition', paper: '#7FC4EF', ink: '#3B0A2A', face: 'round' }],
+  // Before the general case poster: "Casomania II" does not match, because I is followed by another I
+  [/casomania i\b|unacademy/i, { art: 'casomania-1', paper: '#C2185B', ink: '#FFE08A', edge: '#6E0A33', face: 'round' }],
+  [/casomania|\bcase\b|\bcaselet\b|consulting/i, { art: 'case-competition', paper: '#7FC4EF', ink: '#3B0A2A', face: 'round' }],
   [/venture|start-?up|pitch/i, { art: 'venture-vault', paper: '#4A0D36', ink: '#FFC414', edge: '#22051A', face: 'round' }],
   [/\bbulls?\b|stock|trading/i, { art: 'big-bull', paper: '#0E5A38', ink: '#FFE8B8', edge: '#06331F', face: 'block' }],
   [/hack|\bcod(e|ing)\b/i, { art: 'hackathon', paper: '#191C52', ink: '#FFC414', edge: '#0A0C2B', face: 'block' }],
@@ -38,8 +40,8 @@ export function letter(title: string, face: Poster['face']): { lines: string[]; 
     words.slice(1).forEach((word, i) => { if (cuts & (1 << i)) lines.push(word); else lines[lines.length - 1] += ` ${word}` })
     const lengths = lines.map((l) => l.length), longest = Math.max(...lengths)
     const size = Math.min(84 / (longest * wide), 32 / (lines.length * tall), most)
-    // When two ways are equally big, the more even one looks better
-    const score = size - (longest - Math.min(...lengths)) / 1000
+    // When two ways are equally big, the more even one looks better, and a line is best broken after a colon
+    const score = size - (longest - Math.min(...lengths)) / 1000 + (lines.slice(0, -1).some((l) => l.endsWith(':')) ? 0.0005 : 0)
     if (score > best.score) best = { lines, size, score }
   }
   return best
