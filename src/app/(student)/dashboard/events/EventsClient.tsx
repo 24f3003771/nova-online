@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Clock, Crown, ExternalLink, FileText, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Clock, Crown, ExternalLink, FileText, Layers, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
@@ -14,6 +14,7 @@ import type { EventRow } from '@/lib/neon/types'
 import type { Win } from '@/lib/leaderboard'
 import type { Field, Mine } from '@/lib/rosterShared'
 import { rankName, sum } from '@/lib/ranks'
+import { groupTracks, trackName } from '@/lib/tracks'
 import { zoneName } from '@/lib/zones'
 
 type Event = EventRow & { categories?: { id: string; title: string; status: string } | null }
@@ -34,6 +35,8 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
   const [selected, setSelected] = useState<Event | null>(null)
   const [tab, setTab] = useState<'all' | 'my'>('all')
   const myEvents = events.filter((e) => mine[e.id])
+  const groups = groupTracks(events)
+  const open = selected && groups.find((g) => g.tracks.some((t) => t.id === selected.id))
 
   // ?tab=my-events opens My events, ?eventId= opens that event
   useEffect(() => {
@@ -78,21 +81,27 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
           </EmptyLawn>
         ) : (
           <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3">
-            {events.map((event) => (
-              <li key={event.id}>
+            {groups.map(({ title, tracks }) => {
+              // Two competitions in one event open on the one this student is in
+              const event = tracks.find((t) => mine[t.id]) ?? tracks[0]
+              const scored = tracks.filter((t) => t.rank_points?.length > 0)
+              return (
+              <li key={tracks[0].id}>
                 <button onClick={() => setSelected(event)} className="poster-card poster-pinned">
-                  <EventPoster title={event.title} category={event.categories?.title} banner={event.banner_url}>
+                  <EventPoster title={title} category={event.categories?.title} banner={event.banner_url}>
                     {mine[event.id] && <span className="badge-approved">You are in</span>}
                   </EventPoster>
                   <span className="grid gap-1.5 px-1 pb-1 pt-3 text-[.82rem] font-semibold leading-snug sm:text-[.95rem]">
-                    {event.banner_url && <span className="font-display text-xl font-normal leading-tight sm:text-2xl">{event.title}</span>}
+                    {event.banner_url && <span className="font-display text-xl font-normal leading-tight sm:text-2xl">{title}</span>}
                     {event.event_date && <Fact icon={Clock}>{eventWhen(event.event_date, event.start_time).replace(/ ([ap]m)$/, ' $1')}</Fact>}
                     <Fact icon={Users}>{entryText(event)}</Fact>
-                    {event.rank_points?.length > 0 && <Fact icon={Trophy}>{sum(event.rank_points)} points</Fact>}
+                    {tracks.length > 1 && <Fact icon={Layers}>{tracks.map((t) => trackName(t.title)).join(' and ')}</Fact>}
+                    {scored.length > 0 && <Fact icon={Trophy}>{sum(scored[0].rank_points)} points{scored.length < tracks.length && ` (${trackName(scored[0].title)})`}</Fact>}
                   </span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
         )
       )}
@@ -132,8 +141,21 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
         )
       )}
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} size="lg" title={selected?.title}>
-        {selected && <Details event={selected} mine={mine[selected.id]} wins={wins} myEmail={myEmail} guest={guest} />}
+      <Modal open={!!selected} onClose={() => setSelected(null)} size="lg" title={open?.title ?? selected?.title}>
+        {selected && open && open.tracks.length > 1 && (
+          <div className="mb-6">
+            <div className="grid gap-1 rounded-md bg-nova-bg p-1 sm:grid-cols-2" role="group" aria-label="Competition">
+              {open.tracks.map((t) => (
+                <button key={t.id} aria-pressed={t.id === selected.id} onClick={() => setSelected(t)}
+                  className={`min-h-[44px] rounded px-4 py-2 font-bold transition-colors ${t.id === selected.id ? 'bg-nova-primary text-white' : 'hover:text-nova-primary'}`}>
+                  {t.title}{mine[t.id] && ' (you are in)'}
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-sm text-nova-text-dim">Two separate competitions with the same rules. Each has its own case, teams and winners, so tell your ZR which one your team is for.</p>
+          </div>
+        )}
+        {selected && <Details key={selected.id} event={selected} mine={mine[selected.id]} wins={wins} myEmail={myEmail} guest={guest} />}
       </Modal>
     </>
   )

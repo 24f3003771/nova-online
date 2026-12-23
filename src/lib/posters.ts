@@ -8,8 +8,8 @@ const EVENTS: [RegExp, Poster][] = [
   [/feud|quiz|trivia/i, { art: 'reverse-feud', paper: '#0F7F7C', ink: '#FFC414', edge: '#0A4A49', face: 'round' }],
   [/debate|parliament/i, { art: 'debate', paper: '#FFC933', ink: '#3B0A2A', face: 'round' }],
   [/\bads?\b|advert/i, { art: 'ad-war', paper: '#F4511E', ink: '#FFFFFF', edge: '#8A2206', face: 'block' }],
-  // Before the general case poster: "Casomania II" does not match, because I is followed by another I
-  [/casomania i\b|unacademy/i, { art: 'casomania-1', paper: '#C2185B', ink: '#FFE08A', edge: '#6E0A33', face: 'round' }],
+  // Only the first competition. "Casomania I and II", the two together, gets the general case poster
+  [/casomania i:|unacademy/i, { art: 'casomania-1', paper: '#C2185B', ink: '#FFE08A', edge: '#6E0A33', face: 'round' }],
   [/casomania|\bcase\b|\bcaselet\b|consulting/i, { art: 'case-competition', paper: '#7FC4EF', ink: '#3B0A2A', face: 'round' }],
   [/venture|start-?up|pitch/i, { art: 'venture-vault', paper: '#4A0D36', ink: '#FFC414', edge: '#22051A', face: 'round' }],
   [/\bbulls?\b|stock|trading/i, { art: 'big-bull', paper: '#0E5A38', ink: '#FFE8B8', edge: '#06331F', face: 'block' }],

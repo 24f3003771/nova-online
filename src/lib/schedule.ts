@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/neon/server'
+import { groupTracks, trackName } from '@/lib/tracks'
 
 /** One line of the fest programme. `event` is something to take part in; the rest you just turn up for. */
 export type Item = {
@@ -23,7 +24,7 @@ const EXTRAS: Item[] = [
 ]
 
 /** Names people also know an event by */
-const ALSO: Record<string, string> = { 'Casomania I: Unacademy': 'Case competition', 'Casomania II: Daijizaiten Horizons': 'Case competition', "Director's Cut": 'Video editing' }
+const ALSO: Record<string, string> = { "Director's Cut": 'Video editing' }
 
 type Row = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; venue: string | null; is_active: boolean; categories: { title: string } | null }
 
@@ -45,5 +46,10 @@ export async function festDays(): Promise<{ date: string; items: Item[] }[]> {
   // A running event leads its day: it is on before anything else starts
   const order = (i: Item) => (i.kind === 'running' ? `-${i.start ?? ''}` : i.start ?? '99')
   const dates = Array.from(new Set(items.map((i) => i.date))).sort()
-  return dates.map((date) => ({ date, items: items.filter((i) => i.date === date).sort((a, b) => order(a).localeCompare(order(b)) || a.title.localeCompare(b.title)) }))
+  return dates.map((date) => {
+    const day = items.filter((i) => i.date === date).sort((a, b) => order(a).localeCompare(order(b)) || a.title.localeCompare(b.title))
+    // Competitions that belong together are one line of the programme
+    return { date, items: groupTracks(day).map(({ title, tracks }) => (tracks.length === 1 ? tracks[0]
+      : { ...tracks[0], title, note: `Two case competitions: ${tracks.map((t) => trackName(t.title)).join(' and ')}`, eventId: tracks.find((t) => t.eventId)?.eventId })) }
+  })
 }
