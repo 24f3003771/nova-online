@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { AutoRickshaw, CampusCat } from '@/components/campus/SceneArt'
 import { ALL_EVENT_BONUS, getLeaderboard, type EventScore, type ZoneScore } from '@/lib/leaderboard'
+import { orKeepLastPage } from '@/lib/keptPage'
 import { place, rankName, sum } from '@/lib/ranks'
 import { zoneName } from '@/lib/zones'
 import { eventWhen } from '@/lib/utils/dateUtils'
@@ -12,12 +13,14 @@ import './leaderboard.css'
 export const metadata = pageMeta('/leaderboard', 'Zone Leaderboard | Nova Online 2026, IIM Bangalore',
   'Which zone is leading Nova Online 2026, the IIM Bangalore BBA DBE fest, and which event, team or student brought home every point.')
 
-export const dynamic = 'force-dynamic'
+// Made again at most once a minute, for everyone (see lib/keptPage). It must not read cookies.
+export const dynamic = 'force-static'
+export const revalidate = 60
 
 const anchor = (zone: string) => `zone-${zone.toLowerCase().replace(/ /g, '-')}`
 
 export default async function LeaderboardPage() {
-  const board = await getLeaderboard().catch((error) => { console.error('[leaderboard]', error.message); return null })
+  const board = await getLeaderboard().catch((error) => orKeepLastPage(error, null))
 
   return (
     <PageWrapper title="Leaderboard" subtitle="Eight zones, one road. Every batch drives its zone forward together.">

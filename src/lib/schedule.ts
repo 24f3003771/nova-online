@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/neon/server'
+import { orKeepLastPage } from '@/lib/keptPage'
 import { groupTracks, trackName } from '@/lib/tracks'
 
 /** One line of the fest programme. `event` is something to take part in; the rest you just turn up for. */
@@ -33,7 +34,8 @@ const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 864
 /** The whole programme by day. Times come from Admin > Events, also for events that are not open yet: those have no link. */
 export async function festDays(): Promise<{ date: string; items: Item[] }[]> {
   // Only the columns below leave the server: the access rules would hide events that are not open yet.
-  const { data } = await (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, is_active, categories(title)')
+  const { data, error } = await (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, is_active, categories(title)')
+  if (error) orKeepLastPage(error, null)
   const items = [...EXTRAS]
   for (const e of (data as Row[] | null) ?? []) {
     if (!e.event_date) continue

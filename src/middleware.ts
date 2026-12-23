@@ -27,8 +27,8 @@ export async function middleware(request: NextRequest) {
   // The control room checks who is asking on every page itself (loadControl), so this would only ask twice.
   if (!level && token && BELOW_ADMIN.test(pathname)) return NextResponse.next()
   if (!level) {
-    // Public pages look the same for everyone, so only login and register need to know who is asking.
-    if (isPublic && (!token || (pathname !== '/login' && pathname !== '/register'))) return NextResponse.next()
+    // Public pages look the same for everyone, so only login and register need to know who is asking, and events, which has a page of its own for students.
+    if (isPublic && (!token || !['/login', '/register', '/events'].includes(pathname))) return NextResponse.next()
     try {
       level = (await findSession(token))?.roleLevel
     } catch (error: any) {
@@ -46,6 +46,7 @@ export async function middleware(request: NextRequest) {
     return answer
   }
 
+  if (pathname === '/events') return go(`/dashboard/events${request.nextUrl.search}`)
   if (pathname === '/login' || pathname === '/register') {
     if (request.nextUrl.searchParams.has('error')) return NextResponse.next()
     return go(level >= 4 ? '/admin' : level >= 2 ? CONTROL_ROOM : '/dashboard')
