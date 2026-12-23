@@ -209,7 +209,7 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
         </section>
       )}
 
-      {!guest && <EventDetails eventId={event.id} />}
+      <EventDetails eventId={event.id} guest={guest} />
 
       {(event.rulebook_url || event.group_join_link) && <div className="flex flex-wrap gap-3">
         {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
@@ -228,7 +228,7 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
         ) : guest ? (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
             <strong className="block">Your Zonal Representative signs your zone up.</strong>
-            <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Log in</Link> to see the full details, your team and where to hand in your work.
+            <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Log in</Link> to see your team and where to hand in your work.
           </p>
         ) : (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">

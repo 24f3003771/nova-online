@@ -10,17 +10,26 @@ const Markdown = dynamic(() => import('@/components/control/Markdown').then((m) 
 
 type Found = Awaited<ReturnType<typeof readEventDetails>>
 
+/** Guests get the copy that is kept for a minute, without the heads. */
+async function readAsGuest(eventId: string): Promise<Found> {
+  const answer = await fetch(`/api/event-details/${eventId}`)
+  if (answer.status === 404) return null
+  if (!answer.ok) throw new Error('The event details did not load')
+  return answer.json()
+}
+
 /** Everything about an event, to read right here: the first part is open, the others open on a tap. */
-export function EventDetails({ eventId }: { eventId: string }) {
+export function EventDetails({ eventId, guest }: { eventId: string; guest?: boolean }) {
   const [found, setFound] = useState<Found | 'loading' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let current = true
     setFound('loading')
-    readEventDetails(eventId).then((d) => { if (current) setFound(d) }, () => { if (current) setFound('failed') })
+    const read = guest ? readAsGuest(eventId) : readEventDetails(eventId)
+    read.then((d) => { if (current) setFound(d) }, () => { if (current) setFound('failed') })
     return () => { current = false }
-  }, [eventId, attempt])
+  }, [eventId, guest, attempt])
 
   if (found === 'loading') return <p role="status" className="rounded-md border border-nova-ink/15 p-5 text-nova-text-dim">Loading the event details…</p>
   if (found === 'failed') return (
