@@ -991,3 +991,49 @@ begin
   update auction_teams set captain = cap, vice_captain = vice, chosen_by = who, chosen_at = now() where id = team;
 end $$;
 revoke execute on function public.auction_lineup(uuid, uuid[], uuid, uuid, text, boolean) from public;
+
+-- The page where Zonal Representatives fill in their lists (/zr), opened with the code of their zone.
+-- What they save waits here until a website admin presses Populate Data (Admin > ZR lists), which puts it in entries.
+create table if not exists public.zr_codes (
+  zone text primary key check (zone in ('NORTH ZONE 01', 'NORTH ZONE 02', 'SOUTH ZONE 01', 'SOUTH ZONE 02',
+    'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE')),
+  -- Such as NZ1-7K4P-M9QX. A new one shuts out everybody who came in with the old one.
+  code text not null unique,
+  made_by text,
+  made_at timestamptz not null default now()
+);
+create table if not exists public.zr_lists (
+  event_id uuid not null references public.events(id) on delete cascade,
+  zone text not null references public.zr_codes(zone),
+  -- [{"id": uuid, "name": "Bulls", "people": [{"name", "email", "phone", "batch", "leader", "details": {}}]}]
+  -- The id of a team becomes the id of its entry, so a team that changes its name stays the same team.
+  teams jsonb not null default '[]' check (jsonb_typeof(teams) = 'array'),
+  version integer not null default 1,
+  saved_at timestamptz not null default now(),
+  -- The version that is in entries now, and the entries it made
+  populated_version integer,
+  populated_ids uuid[] not null default '{}',
+  populated_at timestamptz,
+  primary key (event_id, zone)
+);
+-- Only the server reads and writes these (no grant to app_user)
+alter table public.zr_codes enable row level security;
+alter table public.zr_lists enable row level security;
+
+-- "Express your interest" on an event: a student leaves their name, and the team shares the list with the ZR of the zone.
+-- It is not a registration. The final names still come from the ZR lists.
+create table if not exists public.interests (
+  id uuid primary key default gen_random_uuid(),
+  event_id uuid not null references public.events(id) on delete cascade,
+  full_name text not null check (length(full_name) between 2 and 80),
+  email text not null check (email = lower(btrim(email)) and length(email) <= 120 and email ~ '^[a-z0-9][a-z0-9._+-]*@(iimbx\.)?iimb\.ac\.in$'),
+  -- With the country code, such as +919812345678. Empty when they left it out.
+  phone text not null default '' check (phone = '' or phone ~ '^\+91[6-9][0-9]{9}$' or (phone ~ '^\+[1-9][0-9]{7,14}$' and phone !~ '^\+91')),
+  zone text not null check (zone in ('NORTH ZONE 01', 'NORTH ZONE 02', 'SOUTH ZONE 01', 'SOUTH ZONE 02',
+    'WEST ZONE 01', 'WEST ZONE 02', 'EAST ZONE', 'CENTRAL ZONE')),
+  batch text not null check (batch in ('Batch 1', 'Batch 2', 'Batch 3')),
+  created_at timestamptz not null default now(),
+  unique (event_id, email)
+);
+-- Only the server reads and writes this (no grant to app_user)
+alter table public.interests enable row level security;

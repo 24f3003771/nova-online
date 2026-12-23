@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard, Users, Calendar,
-  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck, Gavel, Shuffle
+  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck, Gavel, Shuffle, KeyRound, Hand
 } from 'lucide-react'
 import { createClient } from '@/lib/neon/client'
 import { cn } from '@/components/ui/Button'
@@ -31,7 +31,9 @@ const navItems: SidebarItem[] = [
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
   { href: '/admin/events',        label: 'Events',        icon: Calendar,        minLevel: 4 },
+  { href: '/admin/interest',      label: 'Interest',      icon: Hand,            minLevel: 4 },
   { href: '/admin/registrations', label: 'Registrations', icon: List,            minLevel: 4 },
+  { href: '/admin/zr-lists',      label: 'ZR lists',      icon: KeyRound,        minLevel: 5 },
   { href: '/leaderboard',         label: 'Leaderboard',   icon: Trophy,          minLevel: 4 },
   { href: '/admin/announcements', label: 'Announcements', icon: Bell,            minLevel: 4 },
   { href: '/admin/export',        label: 'Export',        icon: Download,        minLevel: 4 },

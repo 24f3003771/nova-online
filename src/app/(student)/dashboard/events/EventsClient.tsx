@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
 import { EventPoster } from '@/components/events/EventPoster'
+import { InterestForm } from '@/components/events/InterestForm'
 import { submitWork } from '@/actions/roster'
 import { eventSpan, eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import type { EventRow } from '@/lib/neon/types'
@@ -162,6 +163,8 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
 }
 
 function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: Mine; wins: Win[]; myEmail: string; guest?: boolean }) {
+  const [late, setLate] = useState(false)
+  useEffect(() => setLate(!!event.deadline && Date.now() > new Date(event.deadline).getTime()), [event.deadline])
   return (
     <div className="flex flex-col gap-6">
       {event.banner_url && (
@@ -212,6 +215,7 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
       </div>
 
       <div className="flex flex-col gap-6 border-t border-nova-ink/10 pt-6">
+        {!event.open_entry && !mine && !late && <InterestForm eventId={event.id} title={event.title} email={myEmail} />}
         {event.open_entry ? (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">No registration needed. Just join on the day.</p>
         ) : mine ? (
@@ -227,7 +231,7 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
         ) : (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
             <strong className="block">Your Zonal Representative signs your zone up.</strong>
-            Want to take part? Tell your ZR. Once you are on the list, your {event.participation_type === 'team' ? 'team' : 'place'} shows up here.
+            Want to take part? {late ? 'Tell your ZR.' : 'Express your interest above.'} Once you are on the list, your {event.participation_type === 'team' ? 'team' : 'place'} shows up here.
           </p>
         )}
       </div>
