@@ -178,6 +178,27 @@ const events = {
     times(19, (i) => { const t = i / 18, x = 66 + 268 * t, y = 438 + 46 * Math.sin(Math.PI * t); return c(x, y, 12, i % 2 ? '#FF7A1A' : GOLD) + c(x, y, 5, i % 2 ? '#FF9E45' : '#FFE08A') }),
   ] },
 
+  'directors-cut': { bg: '#57208A', art: [
+    rays(200, 330, 16, '#6A2BA0'),
+    // a strip of film across the set
+    g('translate(200 222) rotate(-8)', box(-250, -36, 500, 72, '#240A3F'), times(24, (i) => box(-246 + i * 21, -31, 11, 9, '#F4E3FF', 2) + box(-246 + i * 21, 22, 11, 9, '#F4E3FF', 2)),
+      times(6, (i) => box(-244 + i * 82, -17, 76, 34, ['#FF7A45', '#8CC9F0', GOLD, '#FF5C9A', '#7DE3C3', '#FF7A45'][i], 3))),
+    p('M0 436Q200 408 400 436V500H0Z', '#35105A'),
+    // the camera
+    line('M106 336L58 478M106 336V480M106 336L154 478', '#C9A0F0', 8),
+    c(78, 262, 27, INK), c(130, 256, 33, INK), c(78, 262, 17, '#8FA0D8'), c(130, 256, 22, '#8FA0D8'), c(78, 262, 6, INK), c(130, 256, 7, INK),
+    p('M150 306L186 284V344L150 324Z', '#8FA0D8'), box(52, 284, 106, 58, PINK, 9), box(52, 284, 106, 15, '#A30B47', 7), box(64, 308, 46, 22, '#FFE08A', 4), c(138, 319, 8, '#FFE08A'),
+    // the director calls action
+    p('M236 500L246 418C248 386 346 386 348 418L358 500Z', '#2E9C9A'), p('M284 396L298 420L312 396Z', '#fff'),
+    head(298, 354, 1.75, '#B98B4A', { open: true }), p('M264 340C258 306 330 294 336 332Q340 344 326 342Q296 332 264 340Z', GOLD), c(304, 309, 5, GOLD),
+    p('M276 358L216 326V400L276 376Z', '#FF7A45'), oval(216, 363, 11, 37, '#fff'), oval(216, 363, 6, 27, '#FFD49A'), line('M272 432L246 416L254 384', '#B98B4A', 17),
+    line('M200 336L188 326M196 363H180M200 390L188 400', GOLD, 6),
+    // the clapperboard
+    g('translate(134 456) rotate(-5) scale(.84)', box(-74, -26, 148, 80, INK, 6), box(-74, -26, 148, 18, '#fff', 4), times(5, (i) => p(`M${-68 + i * 30} -8L${-56 + i * 30} -26H${-42 + i * 30}L${-54 + i * 30} -8Z`, INK)),
+      g('translate(-70 -28) rotate(-15)', box(-4, -18, 148, 18, '#fff', 4), times(5, (i) => p(`M${2 + i * 30} -18L${14 + i * 30} 0H${28 + i * 30}L${16 + i * 30} -18Z`, INK))), c(-66, -26, 6, GOLD),
+      line('M-60 10H6M-60 28H-14', '#C9D2E8', 5), num(42, 36, 38, GOLD, '26')),
+  ] },
+
   hackathon: { bg: '#191C52', art: [
     times(26, (i) => c((i * 67) % 400, 160 + ((i * 41) % 190), i % 3 ? 1.6 : 2.8, '#B9C2FF')),
     // twenty-four hours: half day, half night

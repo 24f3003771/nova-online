@@ -27,19 +27,18 @@ const EXTRAS: Item[] = [
 /** Names people also know an event by */
 const ALSO: Record<string, string> = { "Director's Cut": 'Video editing' }
 
-type Row = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; venue: string | null; is_active: boolean; categories: { title: string } | null }
+type Row = { id: string; title: string; event_date: string | null; end_date: string | null; start_time: string | null; end_time: string | null; venue: string | null; categories: { title: string } | null }
 
 const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 864e5).toISOString().slice(0, 10)
 
-/** The whole programme by day. Times come from Admin > Events, also for events that are not open yet: those have no link. */
+/** The whole programme by day. Times come from Admin > Events. A hidden event is not on it. */
 export async function festDays(): Promise<{ date: string; items: Item[] }[]> {
-  // Only the columns below leave the server: the access rules would hide events that are not open yet.
-  const { data, error } = await (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, is_active, categories(title)')
+  const { data, error } = await (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, categories(title)').eq('is_active', true)
   if (error) orKeepLastPage(error, null)
   const items = [...EXTRAS]
   for (const e of (data as Row[] | null) ?? []) {
     if (!e.event_date) continue
-    const shared = { title: e.title, note: ALSO[e.title] ?? e.venue, category: e.categories?.title, eventId: e.is_active ? e.id : undefined }
+    const shared = { title: e.title, note: ALSO[e.title] ?? e.venue, category: e.categories?.title, eventId: e.id }
     if (!e.end_date) { items.push({ ...shared, key: e.id, kind: 'event', date: e.event_date, start: e.start_time, end: e.end_time }); continue }
     for (let date = e.event_date; date <= e.end_date; date = nextDay(date)) {
       items.push({ ...shared, key: `${e.id}-${date}`, kind: 'running', date, start: date === e.event_date ? e.start_time : null, end: date === e.end_date ? e.end_time : null })

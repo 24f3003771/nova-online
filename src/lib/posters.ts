@@ -13,6 +13,7 @@ const EVENTS: [RegExp, Poster][] = [
   [/casomania|\bcase\b|\bcaselet\b|consulting/i, { art: 'case-competition', paper: '#7FC4EF', ink: '#3B0A2A', face: 'round' }],
   [/venture|start-?up|pitch/i, { art: 'venture-vault', paper: '#4A0D36', ink: '#FFC414', edge: '#22051A', face: 'round' }],
   [/\bbulls?\b|stock|trading/i, { art: 'big-bull', paper: '#0E5A38', ink: '#FFE8B8', edge: '#06331F', face: 'block' }],
+  [/director|\bfilm|\bvideo\b/i, { art: 'directors-cut', paper: '#57208A', ink: '#FFC414', edge: '#2B0D4D', face: 'round' }],
   [/hack|\bcod(e|ing)\b/i, { art: 'hackathon', paper: '#191C52', ink: '#FFC414', edge: '#0A0C2B', face: 'block' }],
 ]
 
