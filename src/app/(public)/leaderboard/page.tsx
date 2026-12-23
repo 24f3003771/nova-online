@@ -126,7 +126,7 @@ function EventCard({ event }: { event: EventScore }) {
           )
         })}
       </ol>
-      {event.isActive && <Link href={`/dashboard/events?eventId=${event.id}`} className="mt-3 inline-block font-bold text-nova-primary hover:underline">See the event</Link>}
+      {event.isActive && <Link href={`/events?eventId=${event.id}`} className="mt-3 inline-block font-bold text-nova-primary hover:underline">See the event</Link>}
     </li>
   )
 }

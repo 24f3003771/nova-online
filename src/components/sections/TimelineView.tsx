@@ -15,7 +15,7 @@ function Time({ item: { start, end } }: { item: Item }) {
 }
 
 function Body({ item }: { item: Item }) {
-  const href = item.eventId && `/dashboard/events?eventId=${item.eventId}`
+  const href = item.eventId && `/events?eventId=${item.eventId}`
   if (item.kind === 'ceremony') return <Ceremony which={item.key} title={item.title} />
   if (item.kind === 'intro') return <h3 className="fest-plain">{item.title}</h3>
   const inside = (

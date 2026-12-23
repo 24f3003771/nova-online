@@ -59,7 +59,7 @@ function useDepth(scene: React.RefObject<HTMLElement>) {
 const banners = (signedIn: boolean) => [
   { x: 22.5, label: 'About', href: '/about', Icon: Info },
   { x: 37.5, label: 'Timeline', href: '/timeline', Icon: CalendarDays },
-  { x: 62.5, label: 'Events', href: '/dashboard/events', Icon: Trophy },
+  { x: 62.5, label: 'Events', href: signedIn ? '/dashboard/events' : '/events', Icon: Trophy },
   { x: 77.5, ...(signedIn ? { label: 'My page', href: '/dashboard' } : { label: 'Login', href: '/login' }), Icon: CircleUser },
 ]
 

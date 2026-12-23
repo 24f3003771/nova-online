@@ -14,9 +14,9 @@ const PRIVATE = ['organizer_contact', 'organizer_name', 'group_join_link', 'crea
 const hideFromGuests = (row: Record<string, unknown>) => Object.fromEntries(Object.entries(row).filter(([key]) => !(PRIVATE as readonly string[]).includes(key)))
 
 /** All events, for anyone. A student who is logged in gets their own page, with the team and the hand-in. */
-export default async function PublicEventsPage() {
+export default async function PublicEventsPage({ searchParams }: { searchParams: { eventId?: string | string[] } }) {
   const { data: { user } } = await (await createClient()).auth.getUser().catch(() => ({ data: { user: null } }))
-  if (user) redirect('/dashboard/events')
+  if (user) redirect(typeof searchParams.eventId === 'string' ? `/dashboard/events?eventId=${encodeURIComponent(searchParams.eventId)}` : '/dashboard/events')
 
   const [events, board] = await Promise.all([
     sql()`select to_jsonb(e) || jsonb_build_object('categories', case when c.id is null then null else jsonb_build_object('id', c.id, 'title', c.title, 'status', c.status) end) as row

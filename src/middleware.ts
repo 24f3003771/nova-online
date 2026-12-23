@@ -38,8 +38,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!level) {
+    // Links to the events shared before: anyone may see them, so nobody is sent to log in for that.
+    const door = pathname === '/dashboard/events' ? `/events${request.nextUrl.search}` : '/login'
     // The admin pages send anyone without access back to the home page.
-    const answer = isPublic ? NextResponse.next() : go(/^\/admin(\/|$)/.test(pathname) ? '/' : '/login')
+    const answer = isPublic ? NextResponse.next() : go(/^\/admin(\/|$)/.test(pathname) ? '/' : door)
     if (token) { answer.cookies.delete(SESSION_COOKIE); answer.cookies.delete(SIGNED_IN_COOKIE) }
     return answer
   }
