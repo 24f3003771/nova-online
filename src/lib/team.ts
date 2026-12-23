@@ -7,6 +7,13 @@ export const ISHAAN = {
   linkedin: 'https://www.linkedin.com/in/ishaan-jha-2b6977340/',
 }
 
+/** What opens when someone taps Ishaan's name */
+export const ISHAAN_LINKS = [
+  { label: 'LinkedIn', href: ISHAAN.linkedin },
+  { label: 'WhatsApp', href: 'https://wa.me/918299147213' },
+  { label: 'Instagram', href: 'https://www.instagram.com/i_am_ishaan_jha/' },
+]
+
 export const MADHWENDRA = {
   name: 'Madhwendra Shukla',
   photo: '/team/madhwendra.webp',

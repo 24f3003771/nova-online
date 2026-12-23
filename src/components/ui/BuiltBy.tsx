@@ -1,4 +1,5 @@
-import { ISHAAN, MADHWENDRA } from '@/lib/team'
+import { ContactName } from '@/components/ui/ContactName'
+import { ISHAAN, ISHAAN_LINKS, MADHWENDRA } from '@/lib/team'
 
 /** "Built by Ishaan Jha and Madhwendra Shukla", for coloured backgrounds. */
 export function BuiltBy({ photo = false, className = '' }: { photo?: boolean; className?: string }) {
@@ -14,7 +15,7 @@ export function BuiltBy({ photo = false, className = '' }: { photo?: boolean; cl
         </span>
       )}
       <span>
-        Built by <a href={ISHAAN.linkedin} target="_blank" rel="noopener noreferrer" className={link}>{ISHAAN.name}</a> and{' '}
+        Built by <ContactName name={ISHAAN.name} links={ISHAAN_LINKS} className={link} /> and{' '}
         <a href={MADHWENDRA.linkedin} target="_blank" rel="noopener noreferrer" className={link}>{MADHWENDRA.name}</a>
       </span>
     </p>

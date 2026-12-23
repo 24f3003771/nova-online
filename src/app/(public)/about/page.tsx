@@ -1,14 +1,15 @@
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
+import { ContactName } from '@/components/ui/ContactName'
 import { pageMeta } from '@/lib/site'
-import { ISHAAN, MADHWENDRA } from '@/lib/team'
+import { ISHAAN, ISHAAN_LINKS, MADHWENDRA } from '@/lib/team'
 
 export const metadata = pageMeta('/about', 'About Nova Online | IIM Bangalore BBA DBE Fest',
   'What Nova Online is: the student fest of the BBA DBE programme at IIM Bangalore, who it is for, how to take part, and Ishaan Jha and Madhwendra Shukla, the students who built this site.')
 
 const team = [
-  { ...ISHAAN, title: 'Design and development' },
-  { ...MADHWENDRA, page: undefined, title: 'Backend' },
+  { ...ISHAAN, title: 'Design and development', links: ISHAAN_LINKS },
+  { ...MADHWENDRA, title: 'Backend', links: undefined },
 ]
 
 const values = [
@@ -92,7 +93,9 @@ export default function AboutPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={member.photo} alt={member.name} width={112} height={112} loading="lazy" className="h-28 w-28 shrink-0 rounded object-cover" />
               <div className="min-w-0">
-                <h3 className="font-display text-2xl leading-tight sm:text-3xl">{member.name}</h3>
+                <h3 className="font-display text-2xl leading-tight sm:text-3xl">
+                  {member.links ? <ContactName name={member.name} links={member.links} className="text-left underline decoration-nova-primary/40 underline-offset-4 hover:text-nova-primary" /> : member.name}
+                </h3>
                 <p className="mt-1 text-nova-text-dim">{member.title}</p>
                 <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} on LinkedIn`} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
                   <LinkedinIcon size={16} /> LinkedIn
