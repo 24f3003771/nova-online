@@ -67,7 +67,7 @@ const defaultDB = {
   categories: [] as any[],
   events: [] as any[],
   announcements: [] as any[],
-  site_settings: [{ one_row: true, allowed_list_only: false, updated_by: null, updated_at: new Date().toISOString() }] as any[],
+  site_settings: [{ one_row: true, allowed_list_only: false, login_open: true, updated_by: null, updated_at: new Date().toISOString() }] as any[],
   allowed_emails: [
     { id: '3', email: 'admin@nova.test' },
     { id: '4', email: 'student@nova.test' },

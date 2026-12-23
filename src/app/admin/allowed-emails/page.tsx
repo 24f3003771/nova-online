@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { adminOnly } from '@/lib/adminOnly'
 import type { Metadata } from 'next'
 import AllowedEmailsClient from './AllowedEmailsClient'
-import { AllowedListSwitch } from './AllowedListSwitch'
+import { AllowedListSwitch, LoginSwitch } from './AllowedListSwitch'
 
 export const metadata: Metadata = { title: 'Allowed emails | Admin Dashboard' }
 
@@ -18,7 +18,7 @@ export default async function AllowedEmailsPage() {
     .from('allowed_emails')
     .select('id, email, created_at, users!added_by(full_name)')
     .order('created_at', { ascending: false })
-  const { data: settings } = await (await createAdminClient()).from('site_settings').select('allowed_list_only').maybeSingle()
+  const { data: settings } = await (await createAdminClient()).from('site_settings').select('allowed_list_only, login_open').maybeSingle()
   const listOnly = settings?.allowed_list_only ?? false
 
   return (
@@ -28,6 +28,7 @@ export default async function AllowedEmailsPage() {
         <p className="text-nova-text-dim text-sm">Who can register and log in. Everyone needs an @iimb.ac.in email.</p>
       </div>
 
+      <LoginSwitch on={settings?.login_open !== false} />
       <AllowedListSwitch on={listOnly} />
       <AllowedEmailsClient initialEmails={allowedEmails || []} listOnly={listOnly} />
     </div>

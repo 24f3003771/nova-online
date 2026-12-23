@@ -59,6 +59,8 @@ create table public.site_settings (
   one_row boolean primary key default true check (one_row),
   -- true: only people on the allowed list can register. false: anyone with an IIMB email can.
   allowed_list_only boolean not null default false,
+  -- false: students cannot log in or register; only the Nova team (level 2 and above) can log in.
+  login_open boolean not null default true,
   updated_by text,
   updated_at timestamptz not null default now()
 );

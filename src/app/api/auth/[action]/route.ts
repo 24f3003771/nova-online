@@ -5,6 +5,7 @@ import { sql } from '@/lib/neon/sql'
 import { getMe } from '@/lib/neon/server'
 import { isIimbEmail } from '@/lib/utils/iimb'
 import { isZone } from '@/lib/zones'
+import { loginOpen, TEAM_LEVEL } from '@/lib/loginGate'
 import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
 export const dynamic = 'force-dynamic'
@@ -26,6 +27,9 @@ const PENDING_COOKIE = 'nova_pending'
 const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const base = { path: '/', sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production' }
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
+const CLOSED = 'Login is closed right now. Your Zonal Representative will tell you when it opens.'
+/** While an admin has closed login, nobody can register or start a Microsoft login. */
+const mustBeOpen = async () => { if (!(await loginOpen())) throw new Refused(CLOSED) }
 
 /** Who a Neon Auth session belongs to, once their email is confirmed. Microsoft confirms it only for a member of the school's own account. */
 async function whoIs(token: string) {
@@ -74,6 +78,7 @@ function signIn(token: string, user: unknown) {
 const actions: Record<string, (body: any) => Promise<unknown>> = {
   /** Checks the form and keeps it until the emailed code is confirmed. */
   async 'sign-up'(body) {
+    await mustBeOpen()
     const form = Object.fromEntries(['fullName', 'email', 'phone', 'pincode', 'state', 'city', 'batch', 'zone', 'userType'].map((key) => [key, clean(body[key]).slice(0, 200)]))
     const { email: typed, ...profile } = form
     const email = typed.toLowerCase()
@@ -106,11 +111,17 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     if (!found.listed) throw new Refused(found.registered || found.allowed_list_only
       ? 'This email is not on the list. Check the spelling, or contact the team.'
       : 'There is no account with this email yet. Check the spelling, or register first.')
+    // Closed: only the Nova team gets as far as the password, so no one else's request reaches Neon Auth
+    if (!(await loginOpen())) {
+      const [team] = await sql()`select 1 from public.users u join public.user_roles r on r.id = u.role_id where lower(u.email) = ${email} and r.permissions_level >= ${TEAM_LEVEL}`
+      if (!team) throw new Refused(CLOSED)
+    }
     return { email, authUrl: process.env.NEON_AUTH_URL }
   },
 
   /** Where the browser starts a Microsoft login. */
   async microsoft() {
+    await mustBeOpen()
     return { authUrl: process.env.NEON_AUTH_URL }
   },
 
@@ -136,6 +147,10 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
       if (!me) throw new Refused('This email is not on the list any more. Please contact the team.')
     }
     const [listed] = await db`select 1 from public.allowed_emails where email = lower(${me.email})`
+    if (me.roleLevel < TEAM_LEVEL && !(await loginOpen())) {
+      await db`delete from neon_auth.session where token = ${token}`
+      throw new Refused(CLOSED)
+    }
     if (!listed) {
       await db`delete from neon_auth.session where token = ${token}`
       throw new Refused('This email is not on the list any more. Please contact the team.')
@@ -151,6 +166,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
 
   /** The rest of the details and a password, after a first Microsoft login. Opens the account. */
   async profile(body) {
+    await mustBeOpen()
     const token = cookies().get(PENDING_COOKIE)?.value ?? ''
     const person = await whoIs(token)
     if (!person?.microsoft) throw new Refused('Please sign in with Microsoft again')
