@@ -3,10 +3,11 @@
 import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Clock, Crown, ExternalLink, FileText, Layers, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
+import { BookOpen, Clock, Crown, ExternalLink, Layers, Lock, MapPin, Trophy, Users, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
+import { EventDetails } from '@/components/events/EventDetails'
 import { EventPoster } from '@/components/events/EventPoster'
 import { InterestForm } from '@/components/events/InterestForm'
 import { submitWork } from '@/actions/roster'
@@ -142,7 +143,7 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
         )
       )}
 
-      <Modal open={!!selected} onClose={() => setSelected(null)} size="lg" title={open?.title ?? selected?.title}>
+      <Modal open={!!selected} onClose={() => setSelected(null)} size="xl" title={open?.title ?? selected?.title}>
         {selected && open && open.tracks.length > 1 && (
           <div className="mb-6">
             <div className="grid gap-1 rounded-md bg-nova-bg p-1 sm:grid-cols-2" role="group" aria-label="Competition">
@@ -208,11 +209,12 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
         </section>
       )}
 
-      <div className="flex flex-wrap gap-3">
-        {!guest && <a href={`/brochure/${event.id}`} target="_blank" rel="noreferrer" className="nova-btn-quiet"><FileText size={16} aria-hidden="true" /> Event brochure (PDF)</a>}
+      {!guest && <EventDetails eventId={event.id} />}
+
+      {(event.rulebook_url || event.group_join_link) && <div className="flex flex-wrap gap-3">
         {event.rulebook_url && <a href={event.rulebook_url} target="_blank" rel="noreferrer" className="nova-btn-quiet"><BookOpen size={16} aria-hidden="true" /> Rulebook</a>}
         {event.group_join_link && <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet"><ExternalLink size={16} aria-hidden="true" /> Group chat</a>}
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-6 border-t border-nova-ink/10 pt-6">
         {!event.open_entry && !mine && !late && <InterestForm eventId={event.id} title={event.title} email={myEmail} />}
@@ -226,7 +228,7 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
         ) : guest ? (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
             <strong className="block">Your Zonal Representative signs your zone up.</strong>
-            <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Log in</Link> to see your team, the brochure and where to hand in your work.
+            <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Log in</Link> to see the full details, your team and where to hand in your work.
           </p>
         ) : (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
