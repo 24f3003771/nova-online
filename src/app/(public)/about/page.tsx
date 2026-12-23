@@ -1,3 +1,4 @@
+import { MessageCircle } from 'lucide-react'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
 import { ContactName } from '@/components/ui/ContactName'
@@ -97,9 +98,15 @@ export default function AboutPage() {
                   {member.links ? <ContactName name={member.name} links={member.links} className="text-left underline decoration-nova-primary/40 underline-offset-4 hover:text-nova-primary" /> : member.name}
                 </h3>
                 <p className="mt-1 text-nova-text-dim">{member.title}</p>
-                <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} on LinkedIn`} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
-                  <LinkedinIcon size={16} /> LinkedIn
-                </a>
+                {member.links ? (
+                  <ContactName name={member.name} links={member.links} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
+                    <MessageCircle size={16} aria-hidden="true" /> Connect
+                  </ContactName>
+                ) : (
+                  <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} on LinkedIn`} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
+                    <LinkedinIcon size={16} /> LinkedIn
+                  </a>
+                )}
               </div>
             </article>
           ))}
