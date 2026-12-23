@@ -59,9 +59,6 @@ export function Footer() {
             Bannerghatta Road, Bengaluru
             <br />
             Karnataka 560076
-            <a href="mailto:nova.unplugged26@gmail.com" className="mt-3 block break-all font-semibold text-festiveGold hover:underline">
-              nova.unplugged26@gmail.com
-            </a>
           </address>
         </div>
 
