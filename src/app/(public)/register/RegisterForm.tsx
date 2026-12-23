@@ -8,10 +8,12 @@ import { Mail, User, Phone, MapPin, ShieldCheck } from 'lucide-react'
 import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { fetchPincodeInfo } from './actions'
-import { batchOptions, zoneOptions } from '@/lib/zones'
+import { batchOptions, zoneName, zoneOptions } from '@/lib/zones'
 import { MicrosoftButton } from '@/components/ui/MicrosoftButton'
 
 type UserType = 'iimb_student' | 'iimb_faculty'
+/** What the registrations already know about this person. Empty where they do not. */
+type Listed = { zone: string; batch: string; phone: string }
 
 export default function RegisterForm() {
   const [isPending, startTransition] = useTransition()
@@ -19,6 +21,7 @@ export default function RegisterForm() {
   const [userType, setUserType] = useState<UserType>('iimb_student')
   const [pincodeLoading, setPincodeLoading] = useState(false)
   // Registering starts with the IIMB Microsoft account. Back from it, the person fills in the rest and sets a password.
+  const [listed, setListed] = useState<Listed | null>(null)
   const [step, setStep] = useState<'start' | 'loading' | 'details'>('start')
 
   const [form, setForm] = useState({
@@ -40,12 +43,13 @@ export default function RegisterForm() {
   useEffect(() => {
     if (!new URLSearchParams(window.location.search).has('microsoft')) return
     setStep('loading')
-    createClient().auth.pendingProfile().then(({ data }: { data: { name: string; email: string } | null }) => {
+    createClient().auth.pendingProfile().then(({ data }: { data: { name: string; email: string; listed: Listed | null } | null }) => {
       if (!data) { history.replaceState(null, '', '/register'); setStep('start'); return }
       setStep('details')
       // The iimbx addresses are faculty and associates, so that is picked for them.
-      if (data.email.endsWith('@iimbx.iimb.ac.in')) setUserType('iimb_faculty')
-      setForm(f => ({ ...f, fullName: f.fullName || data.name, email: data.email }))
+      if (!data.listed && data.email.endsWith('@iimbx.iimb.ac.in')) setUserType('iimb_faculty')
+      setListed(data.listed)
+      setForm(f => ({ ...f, ...data.listed, fullName: f.fullName || data.name, email: data.email }))
     })
   }, [])
 
@@ -79,7 +83,7 @@ export default function RegisterForm() {
     
     if (userType === 'iimb_student') {
       if (!form.phone.match(/^[6-9]\d{9}$/)) return 'Enter a valid 10-digit mobile number'
-      if (!form.pincode.match(/^\d{6}$/)) return 'Enter a valid 6-digit pincode'
+      if (!listed && !form.pincode.match(/^\d{6}$/)) return 'Enter a valid 6-digit pincode'
       if (!form.batch) return 'Select your batch'
       if (!form.zone) return 'Select your zone'
     }
@@ -126,8 +130,8 @@ export default function RegisterForm() {
   }
 
   return (
-    <InsideBuilding wide title="Almost in" lead="Fill in the rest and set a password, so you can also log in with your email.">
-      <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
+    <InsideBuilding wide title="Almost in" lead={listed ? 'Your details are from the list of your Zonal Representative. Set a password, so you can also log in with your email.' : 'Fill in the rest and set a password, so you can also log in with your email.'}>
+      {!listed && <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
         {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty / Associate']] as const).map(([type, label]) => (
           <button
             key={type}
@@ -139,23 +143,27 @@ export default function RegisterForm() {
             {label}
           </button>
         ))}
-      </div>
+      </div>}
 
       <form onSubmit={handleSubmit}>
         {error && <FormNote>{error}</FormNote>}
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
           <Input label="Full name" autoComplete="name" icon={<User size={16} />} value={form.fullName} onChange={set('fullName')} required />
-          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} readOnly />
+          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} className="bg-nova-bg" readOnly />
           <Input label={student ? 'Mobile number' : 'Mobile number (optional)'} type="tel" autoComplete="tel-national" placeholder="10 digits" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} maxLength={10} required={student} />
-          {student && (
+          {student && !listed && (
             <>
               <Input label="Pincode" inputMode="numeric" placeholder="6 digits" hint={pincodeLoading ? 'Finding your city' : undefined} icon={<MapPin size={16} />} value={form.pincode} onChange={set('pincode')} maxLength={6} required />
               <Input label="City" value={form.city} onChange={set('city')} />
               <Input label="State" value={form.state} onChange={set('state')} />
-              <Select label="Batch" options={batchOptions} value={form.batch} onChange={set('batch') as any} required />
-              <Select label="Zone" options={zoneOptions} value={form.zone} onChange={set('zone') as any} required />
             </>
           )}
+          {student && (listed?.batch
+            ? <Input label="Batch" value={form.batch} className="bg-nova-bg" readOnly />
+            : <Select label="Batch" options={batchOptions} value={form.batch} onChange={set('batch') as any} required />)}
+          {student && (listed?.zone
+            ? <Input label="Zone" value={zoneName(form.zone)} hint="Wrong zone or batch? Tell your Zonal Representative" className="bg-nova-bg" readOnly />
+            : <Select label="Zone" options={zoneOptions} value={form.zone} onChange={set('zone') as any} required />)}
           <Input label="Password" type="password" autoComplete="new-password" hint="At least 8 characters" icon={<ShieldCheck size={16} />} value={form.password} onChange={set('password')} required />
           <Input label="Confirm password" type="password" autoComplete="new-password" icon={<ShieldCheck size={16} />} value={form.confirmPassword} onChange={set('confirmPassword')} required />
         </div>

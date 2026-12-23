@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { sql } from '@/lib/neon/sql'
 import { getMe } from '@/lib/neon/server'
 import { isIimbEmail } from '@/lib/utils/iimb'
-import { isZone } from '@/lib/zones'
+import { BATCHES, isZone } from '@/lib/zones'
 import { loginOpen, TEAM_LEVEL } from '@/lib/loginGate'
 import { findSession, SESSION_COOKIE, SESSION_DAYS, SIGNED_IN_COOKIE } from '@/lib/neon/session'
 
@@ -46,6 +46,19 @@ function hashPassword(password: string) {
   const salt = randomBytes(16).toString('hex')
   return new Promise<string>((done, fail) => scrypt(password.normalize('NFKC'), salt, 64, { N: 16384, r: 16, p: 1, maxmem: 128 * 16384 * 16 * 2 },
     (error, key) => (error ? fail(error) : done(`${salt}:${key.toString('hex')}`))))
+}
+
+/** What the registrations already say about someone, so they need not type it again. Null for people who are in no event. */
+async function onList(email: string) {
+  const rows = await sql()`select e.zone, m.phone, m.batch from public.entry_members m join public.entries e on e.id = m.entry_id where m.email = ${email} order by e.created_at`
+  if (!rows.length) return null
+  const phones = rows.map((r) => String(r.phone).replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, ''))
+  return {
+    // Two zones for one person is a mistake in the lists: then they choose it themselves
+    zone: new Set(rows.map((r) => r.zone)).size === 1 ? (rows[0].zone as string) : '',
+    batch: (rows.map((r) => r.batch).find((b) => (BATCHES as readonly string[]).includes(b)) ?? '') as string,
+    phone: phones.find((p) => /^[6-9]\d{9}$/.test(p)) ?? '',
+  }
 }
 
 /** Removes a login that never became an account. */
@@ -161,7 +174,7 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
   /** The name and email of someone who came in with Microsoft and still has the details form to fill in. */
   async pending() {
     const person = await whoIs(cookies().get(PENDING_COOKIE)?.value ?? '')
-    return person?.microsoft ? { name: person.name, email: person.email } : null
+    return person?.microsoft ? { name: person.name, email: person.email, listed: await onList(person.email) } : null
   },
 
   /** The rest of the details and a password, after a first Microsoft login. Opens the account. */
@@ -171,6 +184,9 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
     const person = await whoIs(token)
     if (!person?.microsoft) throw new Refused('Please sign in with Microsoft again')
     const profile = Object.fromEntries(['fullName', 'phone', 'pincode', 'state', 'city', 'batch', 'zone', 'userType'].map((key) => [key, clean(body[key]).slice(0, 200)]))
+    // The zone and batch in the registrations count, whatever the browser sends
+    const listed = await onList(person.email)
+    if (listed) Object.assign(profile, { userType: 'iimb_student', zone: listed.zone || profile.zone, batch: listed.batch || profile.batch, phone: profile.phone || listed.phone })
     if (!profile.fullName) throw new Refused('Full name is required')
     if (profile.zone && !isZone(profile.zone)) throw new Refused('Choose your zone from the list')
     if (!['iimb_student', 'iimb_faculty'].includes(profile.userType)) throw new Refused('Choose student or faculty')
