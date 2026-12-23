@@ -3,14 +3,14 @@ import { PageWrapper } from '@/components/layout/PageWrapper'
 import { Moments } from '@/components/moments/Moments'
 import { ContactName } from '@/components/ui/ContactName'
 import { pageMeta } from '@/lib/site'
-import { ISHAAN, ISHAAN_LINKS, MADHWENDRA } from '@/lib/team'
+import { ISHAAN, ISHAAN_LINKS, MADHWENDRA, MADHWENDRA_LINKS } from '@/lib/team'
 
 export const metadata = pageMeta('/about', 'About Nova Online | IIM Bangalore BBA DBE Fest',
   'What Nova Online is: the student fest of the BBA DBE programme at IIM Bangalore, who it is for, how to take part, and Ishaan Jha and Madhwendra Shukla, the students who built this site.')
 
 const team = [
   { ...ISHAAN, title: 'Design and development', links: ISHAAN_LINKS },
-  { ...MADHWENDRA, title: 'Backend', links: undefined },
+  { ...MADHWENDRA, title: 'Backend', links: MADHWENDRA_LINKS },
 ]
 
 const values = [
@@ -26,24 +26,6 @@ const questions = [
   { q: 'Can I come with my friends?', a: 'Please do. Some events are for teams: one of you makes the team and shares the code with the rest.' },
   { q: 'Is this the same as Nova Unplugged?', a: 'Yes, it is the same BBA DBE fest and the same team. Nova Online is the online edition.' },
 ]
-
-const LinkedinIcon = ({ size = 15 }: { size?: number }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
-    <rect width="4" height="12" x="2" y="9" />
-    <circle cx="4" cy="4" r="2" />
-  </svg>
-)
 
 export default function AboutPage() {
   return (
@@ -95,18 +77,12 @@ export default function AboutPage() {
               <img src={member.photo} alt={member.name} width={112} height={112} loading="lazy" className="h-28 w-28 shrink-0 rounded object-cover" />
               <div className="min-w-0">
                 <h3 className="font-display text-2xl leading-tight sm:text-3xl">
-                  {member.links ? <ContactName name={member.name} links={member.links} className="text-left underline decoration-nova-primary/40 underline-offset-4 hover:text-nova-primary" /> : member.name}
+                  <ContactName name={member.name} links={member.links} className="text-left underline decoration-nova-primary/40 underline-offset-4 hover:text-nova-primary" />
                 </h3>
                 <p className="mt-1 text-nova-text-dim">{member.title}</p>
-                {member.links ? (
-                  <ContactName name={member.name} links={member.links} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
-                    <MessageCircle size={16} aria-hidden="true" /> Connect
-                  </ContactName>
-                ) : (
-                  <a href={member.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${member.name} on LinkedIn`} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
-                    <LinkedinIcon size={16} /> LinkedIn
-                  </a>
-                )}
+                <ContactName name={member.name} links={member.links} className="mt-3 inline-flex items-center gap-2 font-bold text-nova-primary hover:underline">
+                  <MessageCircle size={16} aria-hidden="true" /> Connect
+                </ContactName>
               </div>
             </article>
           ))}

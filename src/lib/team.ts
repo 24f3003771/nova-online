@@ -7,6 +7,12 @@ export const ISHAAN = {
   linkedin: 'https://www.linkedin.com/in/ishaan-jha-2b6977340/',
 }
 
+export const MADHWENDRA = {
+  name: 'Madhwendra Shukla',
+  photo: '/team/madhwendra.webp',
+  linkedin: 'https://www.linkedin.com/in/madhwendra-shukla-77a13920b/',
+}
+
 /** What opens when someone taps Ishaan's name */
 export const ISHAAN_LINKS = [
   { label: 'LinkedIn', href: ISHAAN.linkedin },
@@ -14,11 +20,10 @@ export const ISHAAN_LINKS = [
   { label: 'Instagram', href: 'https://www.instagram.com/i_am_ishaan_jha/' },
 ]
 
-export const MADHWENDRA = {
-  name: 'Madhwendra Shukla',
-  photo: '/team/madhwendra.webp',
-  linkedin: 'https://www.linkedin.com/in/madhwendra-shukla-77a13920b/',
-}
+/** The same for Madhwendra */
+export const MADHWENDRA_LINKS = [
+  { label: 'LinkedIn', href: MADHWENDRA.linkedin },
+]
 
 const iimb = { '@type': 'CollegeOrUniversity', name: 'Indian Institute of Management Bangalore', alternateName: ['IIM Bangalore', 'IIMB'], url: 'https://www.iimb.ac.in/' }
 
