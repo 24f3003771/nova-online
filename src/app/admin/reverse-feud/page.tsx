@@ -8,7 +8,7 @@ import { loadQuestions } from '@/lib/feudData'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Reverse Feud | Admin' }
 
-/** The desk of the host, with the answers. The audience only sees the live screen. */
+/** The questions with their answers, for the presenter. The game itself runs on the live board. */
 export default async function FeudPage() {
   const loaded = await loadControl()
   if ('reason' in loaded || !canRunFeud(loaded.control.access, loaded.control.events)) redirect('/')
@@ -17,7 +17,7 @@ export default async function FeudPage() {
     <div className="mx-auto max-w-5xl p-6 lg:p-8">
       <header className="mb-6">
         <h1 className="font-display text-4xl">Reverse Feud</h1>
-        <p className="max-w-3xl text-sm text-nova-text-dim">Go Live opens the board in a window of its own. Share only that window on MS Teams, with computer sound. This page has the answers, so keep it to yourself and run the board from here.</p>
+        <p className="max-w-3xl text-sm text-nova-text-dim">Go Live opens the board in a window of its own, with all the buttons on it. Share that window on MS Teams, with computer sound. This page has the answers, so do not share it.</p>
       </header>
       {questions
         ? <FeudDesk questions={questions} />

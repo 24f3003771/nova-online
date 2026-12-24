@@ -28,25 +28,17 @@ export function readQuestions(text: string): { questions: Question[] } | { error
   return { questions }
 }
 
-/**
- * What the live screen shows. The desk writes it to the browser's storage and the live window, in the same browser, follows.
- * at: which question, -1 for the title, the number of questions for the goodbye. wrong: how often "Not on the board" was pressed.
- */
-export type Show = { at: number; open: number[]; wrong: number; ends: number | null }
-export const START: Show = { at: -1, open: [], wrong: 0, ends: null }
+/** Where the game is. at: which question, -1 for the title, the number of questions for the goodbye. */
+export type Show = { at: number; open: number[]; ends: number | null }
+export const START: Show = { at: -1, open: [], ends: null }
 const KEY = 'nova-reverse-feud'
 
+/** Kept in the window itself: reloading the board goes on where it was, closing it starts again. */
 export function readShow(): Show {
   try {
-    const kept = JSON.parse(localStorage.getItem(KEY) ?? '')
+    const kept = JSON.parse(sessionStorage.getItem(KEY) ?? '')
     if (Number.isInteger(kept?.at) && Array.isArray(kept.open)) return { ...START, ...kept }
   } catch { /* nothing kept yet */ }
   return START
 }
-export const keepShow = (show: Show) => { try { localStorage.setItem(KEY, JSON.stringify(show)) } catch { /* storage is off */ } }
-/** Calls back when the other window changed something. */
-export function followShow(changed: (show: Show) => void) {
-  const on = (e: StorageEvent) => { if (e.key === KEY) changed(readShow()) }
-  window.addEventListener('storage', on)
-  return () => window.removeEventListener('storage', on)
-}
+export const keepShow = (show: Show) => { try { sessionStorage.setItem(KEY, JSON.stringify(show)) } catch { /* storage is off */ } }

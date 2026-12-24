@@ -8,7 +8,7 @@ import { loadQuestions } from '@/lib/feudData'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Reverse Feud · Live board' }
 
-/** The board to share on MS Teams. It follows what the host presses on the desk. */
+/** The board to share on MS Teams. The presenter runs the whole game on it. */
 export default async function FeudLivePage() {
   const loaded = await loadControl()
   if ('reason' in loaded || !canRunFeud(loaded.control.access, loaded.control.events)) redirect('/')

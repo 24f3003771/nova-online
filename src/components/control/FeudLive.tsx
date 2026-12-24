@@ -1,36 +1,31 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Maximize, Volume2, VolumeX } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Eye, Maximize, Minimize, Timer, Volume2, VolumeX, X } from 'lucide-react'
 import { drawSounds, type DrawSounds } from '@/lib/drawSounds'
-import { followShow, readShow, START, type Question, type Show } from '@/lib/feud'
+import { keepShow, readShow, START, type Question, type Show } from '@/lib/feud'
 
-/** The board shared on MS Teams. It has no answers on it until the host turns them over on the desk. */
+const MINUTES = 2
+
+/**
+ * The board shared on MS Teams. The presenter runs the whole game on it: a press on a tile turns it over, and the buttons are at the bottom.
+ * Keys work too: a number for its tile, X for a wrong guess, and the arrows for the questions.
+ */
 export function FeudLive({ questions }: { questions: Question[] }) {
   const [show, setShow] = useState<Show>(START)
   const [left, setLeft] = useState<number | null>(null)
   const [cross, setCross] = useState(0)
-  const [sound, setSound] = useState(false)
+  const [muted, setMuted] = useState(false)
   const [full, setFull] = useState(false)
   const sounds = useRef<DrawSounds | null>(null)
-  const before = useRef<Show>(START)
   const at = Math.min(show.at, questions.length)
   const question = questions[at]
 
   useEffect(() => {
-    before.current = readShow()
-    setShow(before.current)
-    const stop = followShow((now) => {
-      const was = before.current
-      before.current = now
-      setShow(now)
-      if (now.at !== was.at) { setCross(0); sounds.current?.go(); return }
-      if (now.open.length > was.open.length) sounds.current?.land(now.open.length - 1)
-      if (now.wrong > was.wrong) { setCross(now.wrong); sounds.current?.wrong() }
-    })
+    setShow(readShow())
     const onFull = () => setFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', onFull)
-    return () => { stop(); document.removeEventListener('fullscreenchange', onFull); sounds.current?.close(); sounds.current = null }
+    return () => { document.removeEventListener('fullscreenchange', onFull); sounds.current?.close(); sounds.current = null }
   }, [])
 
   useEffect(() => {
@@ -55,13 +50,36 @@ export function FeudLive({ questions }: { questions: Question[] }) {
     return () => clearInterval(t)
   }, [show.ends])
 
-  const toggleSound = () => {
-    sounds.current ??= drawSounds()
+  /** Browsers allow sound only after a press, and every press comes through here first. */
+  const play = () => {
+    if (!sounds.current) { sounds.current = drawSounds(); sounds.current.mute(muted) }
     sounds.current.wake()
-    sounds.current.mute(sound)
-    if (!sound) sounds.current.land(0)
-    setSound(!sound)
+    return sounds.current
   }
+  const change = (next: Partial<Show>) => { const now = { ...show, at, ...next }; setShow(now); keepShow(now) }
+  const goTo = (next: number) => { if (next < -1 || next > questions.length) return; play().go(); setCross(0); change({ at: next, open: [], ends: null }) }
+  const flip = (i: number) => {
+    if (!question?.problems[i]) return
+    if (show.open.includes(i)) { change({ open: show.open.filter((n) => n !== i) }); return }
+    play().land(show.open.length)
+    change({ open: [...show.open, i] })
+  }
+  const wrong = () => { if (!question) return; play().wrong(); setCross((n) => n + 1) }
+  const showAll = () => { if (!question) return; play().land(question.problems.length - 1); change({ open: question.problems.map((_, i) => i), ends: null }) }
+  const time = () => { play(); change({ ends: show.ends ? null : Date.now() + MINUTES * 60_000 }) }
+  const mute = () => { play().mute(!muted); setMuted(!muted) }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (/^[1-9]$/.test(e.key)) flip(Number(e.key) - 1)
+      else if (e.key.toLowerCase() === 'x') wrong()
+      else if (e.key === 'ArrowRight') goTo(at + 1)
+      else if (e.key === 'ArrowLeft') goTo(at - 1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   return (
     <div className="auction-live fixed inset-0 z-[100] overflow-clip text-white">
@@ -77,37 +95,49 @@ export function FeudLive({ questions }: { questions: Question[] }) {
       </header>
 
       {question ? (
-        <main key={at} className="relative z-10 mx-auto flex h-[78vh] max-w-[165vh] flex-col gap-[2.4vh] px-[3vw] pt-[2.5vh]">
+        <main key={at} className="relative z-10 mx-auto flex max-w-[165vh] flex-col gap-[2.4vh] px-[3vw] pt-[2.5vh]">
           <section className="feud-solution auction-in">
             <h1 className="feud-label">The solution</h1>
             <p className={question.solution.length > 150 ? 'text-[3.3vh]' : 'text-[4vh]'}>{question.solution}</p>
           </section>
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex min-h-[6vh] items-center justify-between gap-4">
             <h2 className="draw-heading">What was the problem?</h2>
             {left !== null && <p role="timer" className={`feud-timer ${left <= 10 ? 'feud-timer-low' : ''}`}>{left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : 'Time up'}</p>}
           </div>
           <ol className="feud-board">
-            {question.problems.map((problem, i) => (
-              <li key={i} className={`feud-tile ${show.open.includes(i) ? 'feud-tile-open' : ''}`}>
-                {show.open.includes(i) ? <><span className="feud-small">{i + 1}</span><span>{problem}</span></> : <span className="feud-number">{i + 1}</span>}
-              </li>
-            ))}
+            {question.problems.map((problem, i) => {
+              const open = show.open.includes(i)
+              return (
+                <li key={i}>
+                  <button type="button" aria-pressed={open} aria-label={open ? undefined : `Show answer ${i + 1}`} onClick={() => flip(i)} className={`feud-tile ${open ? 'feud-tile-open' : ''}`}>
+                    {open ? <><span className="feud-small">{i + 1}</span><span>{problem}</span></> : <span className="feud-number">{i + 1}</span>}
+                  </button>
+                </li>
+              )
+            })}
           </ol>
         </main>
       ) : (
         <main key={at} className="auction-in relative z-10 flex h-[62vh] flex-col items-center justify-center gap-[3vh] px-[4vw] text-center">
           <p className="auction-live-title !text-[15vh]">{at < 0 ? 'Reverse Feud' : 'Thank you!'}</p>
           <p className="text-[4vh] font-bold [text-shadow:0_2px_10px_#8E1650]">{at < 0 ? 'Here is the odd solution. What was the problem?' : 'Enjoy Nova Online ’26'}</p>
-          {at < 0 && <p className="rounded-full bg-[#3B0A2A] px-[4vh] py-[1.4vh] text-[2.8vh] font-bold">Type your guesses in the chat</p>}
+          {at < 0 && <button onClick={() => goTo(0)} className="rounded-full bg-[#3B0A2A] px-[6vh] py-[1.8vh] text-[3.4vh] font-bold hover:bg-[#B50C4E]">Start the game</button>}
         </main>
       )}
 
       {cross > 0 && <div key={cross} role="status" aria-label="Not on the board" className="feud-cross">✕</div>}
 
-      <div className="absolute bottom-[1.5vh] left-3 z-30 flex gap-2">
-        {!full && <button onClick={() => document.documentElement.requestFullscreen?.()} className="flex min-h-[40px] items-center gap-2 rounded-full bg-[#3B0A2A] px-4 text-sm font-bold"><Maximize size={15} /> Full screen</button>}
-        {(!full || !sound) && <button onClick={toggleSound} aria-pressed={sound} className="flex min-h-[40px] items-center gap-2 rounded-full bg-[#3B0A2A] px-4 text-sm font-bold">{sound ? <Volume2 size={15} /> : <VolumeX size={15} />} {sound ? 'Sound is on' : 'Turn sound on'}</button>}
-      </div>
+      <nav aria-label="Game" className="feud-bar">
+        <button onClick={() => goTo(at - 1)} disabled={at < 0}><ChevronLeft aria-hidden="true" /> Back</button>
+        {question && <>
+          <button onClick={wrong} className="feud-bar-wrong"><X aria-hidden="true" /> Not on the board</button>
+          <button onClick={time}><Timer aria-hidden="true" /> {show.ends ? 'Stop timer' : `${MINUTES} minutes`}</button>
+          <button onClick={showAll} disabled={show.open.length === question.problems.length}><Eye aria-hidden="true" /> Show all</button>
+        </>}
+        <button onClick={() => goTo(at + 1)} disabled={at >= questions.length} className="feud-bar-next">Next <ChevronRight aria-hidden="true" /></button>
+        <button onClick={mute} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}</button>
+        <button onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} aria-label={full ? 'Leave full screen' : 'Full screen'}>{full ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}</button>
+      </nav>
     </div>
   )
 }
