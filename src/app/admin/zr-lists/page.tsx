@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { ZrAdmin, type ZrRow } from '@/components/zr/ZrAdmin'
-import { canEnterRoster } from '@/lib/control/access'
+import { canEnterRoster, canReadSignups } from '@/lib/control/access'
 import { loadControl } from '@/lib/control/data'
 import { sql } from '@/lib/neon/sql'
 import { listEvents, savedLists } from '@/lib/zr'
@@ -12,11 +12,14 @@ import { ZONES } from '@/lib/zones'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'ZR lists | Admin' }
 
-/** The codes of the zones, what each ZR has filled in, and Populate Data. Super Admin only: a code opens the whole zone. */
+/** What each ZR has filled in. The codes of the zones and Populate Data are only for a Super Admin: a code opens the whole zone. */
 export default async function ZrListsPage() {
   const loaded = await loadControl()
-  if ('reason' in loaded || !canEnterRoster(loaded.control.access, loaded.control.demo)) redirect('/admin')
-  const [events, lists, codes] = await Promise.all([listEvents(), savedLists(), sql()`select zone, code from public.zr_codes`])
+  if ('reason' in loaded) redirect('/admin')
+  const { access, demo } = loaded.control
+  const manage = canEnterRoster(access, demo)
+  if (!manage && !canReadSignups(access)) redirect('/admin')
+  const [events, lists, codes] = await Promise.all([listEvents(), savedLists(), manage ? sql()`select zone, code from public.zr_codes` : []])
   const rows: ZrRow[] = lists.flatMap((l) => {
     const event = events.find((e) => e.id === l.event_id)
     if (!event) return []
@@ -24,5 +27,5 @@ export default async function ZrListsPage() {
     const others = lists.filter((o) => o.zone === l.zone && o.event_id !== l.event_id).map((o) => ({ title: events.find((e) => e.id === o.event_id)?.title ?? '', teams: o.teams })).filter((o) => o.title)
     return [{ event_id: l.event_id, zone: l.zone, teams, saved_at: l.saved_at, added: l.populated_version === l.version, before: l.populated_version !== null, problems: [...checkTeams(teams, event), ...checkEvents(teams, others)] }]
   })
-  return <ZrAdmin events={events} rows={rows} codes={ZONES.map((zone) => ({ zone, code: (codes.find((c) => c.zone === zone)?.code as string) ?? null }))} link={new URL('/zr', SITE_URL).toString()} />
+  return <ZrAdmin manage={manage} events={events} rows={rows} codes={ZONES.map((zone) => ({ zone, code: (codes.find((c) => c.zone === zone)?.code as string) ?? null }))} link={new URL('/zr', SITE_URL).toString()} />
 }

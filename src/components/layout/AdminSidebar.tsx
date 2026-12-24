@@ -20,6 +20,8 @@ interface SidebarItem {
   auction?: boolean
   /** Shown only to the people who run the Ad War draw. */
   adWar?: boolean
+  /** Also shown to the people who read who signed up, below its level. */
+  signups?: boolean
 }
 
 const navItems: SidebarItem[] = [
@@ -31,9 +33,9 @@ const navItems: SidebarItem[] = [
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
   { href: '/admin/events',        label: 'Events',        icon: Calendar,        minLevel: 4 },
-  { href: '/admin/interest',      label: 'Interest',      icon: Hand,            minLevel: 4 },
+  { href: '/admin/interest',      label: 'Interest',      icon: Hand,            minLevel: 4, signups: true },
   { href: '/admin/registrations', label: 'Registrations', icon: List,            minLevel: 4 },
-  { href: '/admin/zr-lists',      label: 'ZR lists',      icon: KeyRound,        minLevel: 5 },
+  { href: '/admin/zr-lists',      label: 'ZR lists',      icon: KeyRound,        minLevel: 5, signups: true },
   { href: '/leaderboard',         label: 'Leaderboard',   icon: Trophy,          minLevel: 4 },
   { href: '/admin/announcements', label: 'Announcements', icon: Bell,            minLevel: 4 },
   { href: '/admin/export',        label: 'Export',        icon: Download,        minLevel: 4 },
@@ -47,14 +49,16 @@ interface AdminSidebarProps {
   auction?: boolean
   /** Runs the Ad War draw */
   adWar?: boolean
+  /** Reads the interest and ZR lists without being an admin */
+  signups?: boolean
 }
 
-export function AdminSidebar({ roleLevel, userName, userEmail, auction = false, adWar = false }: AdminSidebarProps) {
+export function AdminSidebar({ roleLevel, userName, userEmail, auction = false, adWar = false, signups = false }: AdminSidebarProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
   const home = roleLevel >= 4 ? '/admin' : '/admin/control'
-  const visibleItems = navItems.filter(item => roleLevel >= item.minLevel && (!item.auction || auction) && (!item.adWar || adWar))
+  const visibleItems = navItems.filter(item => (roleLevel >= item.minLevel || (signups && item.signups)) && (!item.auction || auction) && (!item.adWar || adWar))
 
   const handleSignOut = async () => {
     const db = createClient()

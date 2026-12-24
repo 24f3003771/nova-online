@@ -11,7 +11,8 @@ import type { ZrEvent, ZrTeam } from '@/lib/zrShared'
 
 export type ZrRow = { event_id: string; zone: string; teams: ZrTeam[]; saved_at: string; added: boolean; before: boolean; problems: string[] }
 
-export function ZrAdmin({ events, rows, codes, link }: { events: ZrEvent[]; rows: ZrRow[]; codes: { zone: string; code: string | null }[]; link: string }) {
+/** manage: may use the zone codes and Populate Data. Without it the page is only for reading. */
+export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean; events: ZrEvent[]; rows: ZrRow[]; codes: { zone: string; code: string | null }[]; link: string }) {
   const router = useRouter()
   const [busy, start] = useTransition()
   const [open, setOpen] = useState(events[0]?.id ?? '')
@@ -34,11 +35,11 @@ export function ZrAdmin({ events, rows, codes, link }: { events: ZrEvent[]; rows
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
         <h1 className="font-display text-4xl">ZR lists</h1>
-        <p className="mt-1 max-w-3xl text-nova-text-dim">Each Zonal Representative opens {link} with their zone code and fills in the names. Populate Data puts them in Registrations and lets those students log in.</p>
+        <p className="mt-1 max-w-3xl text-nova-text-dim">Each Zonal Representative opens {link} with their zone code and fills in the names.{manage && ' Populate Data puts them in Registrations and lets those students log in.'}</p>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-100 p-4 text-sm font-semibold text-red-900">{error}</p>}
 
-      <section className="slab p-5 sm:p-6">
+      {manage && <section className="slab p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl">Zone codes</h2>
           {codes.some((c) => !c.code) && <Button icon={<KeyRound size={16} />} loading={busy} onClick={() => run(() => makeCodes())}>Make the codes</Button>}
@@ -55,7 +56,7 @@ export function ZrAdmin({ events, rows, codes, link }: { events: ZrEvent[]; rows
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
 
       <nav aria-label="Events" className="flex flex-wrap gap-2">
         {events.map((e) => (
@@ -70,10 +71,10 @@ export function ZrAdmin({ events, rows, codes, link }: { events: ZrEvent[]; rows
         <section className="slab p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-3xl">{event.title}</h2>
-            <Button icon={<DatabaseZap size={16} />} loading={busy} disabled={!rows.some((r) => r.event_id === event.id)}
-              onClick={() => { setResult(null); run(async () => { const answer = await populate(event.id); if (answer.zones) setResult({ event: event.id, zones: answer.zones }); return answer }) }}>Populate Data</Button>
+            {manage && <Button icon={<DatabaseZap size={16} />} loading={busy} disabled={!rows.some((r) => r.event_id === event.id)}
+              onClick={() => { setResult(null); run(async () => { const answer = await populate(event.id); if (answer.zones) setResult({ event: event.id, zones: answer.zones }); return answer }) }}>Populate Data</Button>}
           </div>
-          <p className="mt-1 text-sm text-nova-text-dim">Zones without problems go in. A zone with a problem stays as it was. You can press it again after a ZR changes something.</p>
+          {manage && <p className="mt-1 text-sm text-nova-text-dim">Zones without problems go in. A zone with a problem stays as it was. You can press it again after a ZR changes something.</p>}
           {result?.event === event.id && (
             <ul role="status" className="mt-4 flex flex-col gap-2 text-sm">
               {!result.zones.length && <li className="rounded-md bg-nova-bg p-3">Nothing to add yet.</li>}

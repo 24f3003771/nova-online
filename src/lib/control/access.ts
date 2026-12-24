@@ -112,5 +112,11 @@ export const canRunAdWar = (a: Access, events: { id: string; title: string }[]) 
 
 /** The lists from the Zonal Representatives: only the website admins put them in. The demo on localhost may try it. */
 export const canEnterRoster = (a: Access, demo: boolean) => a.superAdmin || demo
+/**
+ * People below level 4 who also read who signed up: the Interest page with its downloads, and what the ZRs have filled in.
+ * By their id in the team list. They never get the zone codes or Populate Data: those stay with the Super Admins.
+ */
+const SIGNUP_READERS = ['9985bade-efdb-4cd1-bfa7-da5e5714ccce'] // Hasini
+export const canReadSignups = (a: Access) => a.crewId !== null && SIGNUP_READERS.includes(a.crewId)
 /** Submission slots, the shortlist and what came in: the heads of the event and those who run the whole control room. */
 export const canRunEntries = (a: Access, eventId: string) => a.superAdmin || isFull(a) || a.heads.includes(eventId)

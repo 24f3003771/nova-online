@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { makeInterestBook, type InterestPerson } from '@/lib/interestExcel'
-import { getMe, isDemo } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
+import { maySeeInterest } from '@/lib/signups'
 import { BATCHES, isZone, ZONES, zoneName } from '@/lib/zones'
 
 export const dynamic = 'force-dynamic'
 
 /** The interest list as Excel, a sheet for each event. Can be cut down to one event, zone or batch. */
 export async function GET(request: NextRequest) {
-  const me = await getMe()
-  if (!isDemo() && (!me || me.roleLevel < 4)) return NextResponse.json({ error: 'Only the admins can download this' }, { status: 403 })
+  if (!(await maySeeInterest())) return NextResponse.json({ error: 'Only the admins can download this' }, { status: 403 })
   const ask = (key: string) => request.nextUrl.searchParams.get(key) ?? ''
   const event = ask('event'), zone = ask('zone'), batch = ask('batch')
   if ((event && !/^[0-9a-f-]{36}$/.test(event)) || (zone && !isZone(zone)) || (batch && !(BATCHES as readonly string[]).includes(batch))) {

@@ -1,7 +1,7 @@
 import { createClient, createAdminClient } from '@/lib/neon/server'
 import { redirect } from 'next/navigation'
 import { AdminSidebar } from '@/components/layout/AdminSidebar'
-import { canRunAdWar, canRunAuction } from '@/lib/control/access'
+import { canReadSignups, canRunAdWar, canRunAuction } from '@/lib/control/access'
 import { loadControl } from '@/lib/control/data'
 
 export const dynamic = 'force-dynamic'
@@ -27,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const control = await loadControl().catch(() => null)
   const auction = !!control && !('reason' in control) && canRunAuction(control.control.access, control.control.events)
   const adWar = !!control && !('reason' in control) && canRunAdWar(control.control.access, control.control.events)
+  const signups = !!control && !('reason' in control) && canReadSignups(control.control.access)
 
   return (
     <div className="min-h-screen flex bg-transparent print:block">
@@ -36,6 +37,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         userEmail={userData?.email || ''}
         auction={auction}
         adWar={adWar}
+        signups={signups}
       />
       <main className="flex-1 md:ml-60 pt-14 md:pt-0 overflow-y-auto has-[.ProseMirror]:min-w-0 has-[.ProseMirror]:overflow-visible print:ml-0 print:overflow-visible print:pt-0">
         {children}

@@ -1,19 +1,15 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { InterestAdmin, type InterestRow } from '@/components/events/InterestAdmin'
-import { createClient } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
+import { maySeeInterest } from '@/lib/signups'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'Interest | Admin' }
 
 /** Who would like to take part, by zone and batch, to share with each Zonal Representative. */
 export default async function InterestPage() {
-  const db = await createClient()
-  const { data: { user } } = await db.auth.getUser()
-  if (!user) redirect('/')
-  const { data: me } = await db.from('users').select('user_roles(permissions_level)').eq('id', user.id).single()
-  if (((me?.user_roles as any)?.permissions_level ?? 1) < 4) redirect('/')
+  if (!(await maySeeInterest())) redirect('/')
 
   const [events, rows] = await Promise.all([
     sql()`select id, title from public.events where not open_entry order by event_date nulls last, start_time nulls last, title`,
