@@ -25,6 +25,9 @@ export function readPhone(raw: string): string | null {
   return real ? `+${digits}` : null
 }
 
+/** '+919812345678' → '+91 98123 45678' */
+export const phoneText = (phone: string) => phone.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3').replace(/^(\+\d{3})(\d+)$/, '$1 $2')
+
 export function checkInterest(raw: Partial<Record<keyof InterestForm, unknown>>): { value: InterestForm } | { errors: InterestErrors } {
   const text = (key: keyof InterestForm) => String(raw?.[key] ?? '').slice(0, 300).replace(/\s+/g, ' ').trim()
   const name = text('name'), email = text('email').toLowerCase(), typed = text('phone'), zone = text('zone'), batch = text('batch')

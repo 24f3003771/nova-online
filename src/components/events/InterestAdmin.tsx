@@ -2,18 +2,13 @@
 
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { downloadCsv } from '@/components/control/Roster'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Input'
-import { formatIST } from '@/lib/utils/dateUtils'
+import { phoneText } from '@/lib/interest'
 import { BATCHES, ZONES, zoneName } from '@/lib/zones'
 
 export type InterestRow = { id: string; event_id: string; full_name: string; email: string; phone: string; zone: string; batch: string; created_at: string }
 
-/** Excel would run a cell that starts like a formula, and anyone can fill in this form */
-const safe = (value: string) => (/^[=+\-@]/.test(value) ? `'${value}` : value)
-/** '+919812345678' → '+91 98123 45678'. Without the spaces Excel shows it as 9.2E+11 */
-const phoneText = (phone: string) => phone.replace(/^(\+91)(\d{5})(\d{5})$/, '$1 $2 $3').replace(/^(\+\d{3})(\d+)$/, '$1 $2')
 
 export function InterestAdmin({ events, rows }: { events: { id: string; title: string }[]; rows: InterestRow[] }) {
   const [event, setEvent] = useState('')
@@ -23,18 +18,15 @@ export function InterestAdmin({ events, rows }: { events: { id: string; title: s
   const ofEvent = rows.filter((r) => !event || r.event_id === event)
   const shown = ofEvent.filter((r) => (!zone || r.zone === zone) && (!batch || r.batch === batch))
 
-  const download = (list: InterestRow[], name: string) => downloadCsv(name, [
-    ['Zone', 'Batch', 'Event', 'Name', 'Email', 'WhatsApp', 'Sent'],
-    ...ZONES.flatMap((z) => BATCHES.flatMap((b) => list.filter((r) => r.zone === z && r.batch === b)))
-      .map((r) => [zoneName(r.zone), r.batch, titleOf(r.event_id), safe(r.full_name), safe(r.email), phoneText(r.phone), formatIST(r.created_at, 'd MMM, h:mm a')]),
-  ])
+  // The server makes the file: a sheet with everyone, then one for each event
+  const download = (ofZone: string, ofBatch: string) => { window.location.href = `/api/admin/interest-list?${new URLSearchParams({ event, zone: ofZone, batch: ofBatch })}` }
   const about = event ? titleOf(event) : 'All events'
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <header>
         <h1 className="font-display text-4xl">Interest</h1>
-        <p className="mt-1 max-w-3xl text-nova-text-dim">Students who would like to take part. Anyone can fill in the form and the emails are not verified, so the Zonal Representative should check each person before choosing the final names.</p>
+        <p className="mt-1 max-w-3xl text-nova-text-dim">Students who would like to take part. Anyone can fill in the form and the emails are not verified, so the Zonal Representative should check each person before choosing the final names. Each download is an Excel file with a sheet for every event.</p>
       </header>
 
       <section className="slab p-5 sm:p-6">
@@ -55,7 +47,7 @@ export function InterestAdmin({ events, rows }: { events: { id: string; title: s
                     <th scope="row" className="py-2 font-semibold">{zoneName(z)}</th>
                     {BATCHES.map((b) => <td key={b} className="px-2 text-right tabular-nums">{list.filter((r) => r.batch === b).length}</td>)}
                     <td className="px-2 text-right font-bold tabular-nums">{list.length}</td>
-                    <td className="py-1 text-right"><Button size="sm" variant="ghost" icon={<Download size={14} />} disabled={!list.length} aria-label={`Download the list of ${zoneName(z)}`} onClick={() => download(list, `Interest - ${zoneName(z)} - ${about}`)}>Download</Button></td>
+                    <td className="py-1 text-right"><Button size="sm" variant="ghost" icon={<Download size={14} />} disabled={!list.length} aria-label={`Download the list of ${zoneName(z)}`} onClick={() => download(z, '')}>Download</Button></td>
                   </tr>
                 )
               })}
@@ -68,7 +60,7 @@ export function InterestAdmin({ events, rows }: { events: { id: string; title: s
       <section className="slab p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl">{shown.length} {shown.length === 1 ? 'entry' : 'entries'}</h2>
-          <Button variant="outline" icon={<Download size={16} />} disabled={!shown.length} onClick={() => download(shown, `Interest - ${zone ? zoneName(zone) : 'All zones'} - ${about}`)}>Download as Excel (CSV)</Button>
+          <Button variant="outline" icon={<Download size={16} />} disabled={!shown.length} onClick={() => download(zone, batch)}>Download as Excel</Button>
         </div>
         {!shown.length && <p className="mt-3 text-nova-text-dim">Nobody yet.</p>}
         {ZONES.map((z) => shown.filter((r) => r.zone === z)).filter((list) => list.length).map((list) => (
