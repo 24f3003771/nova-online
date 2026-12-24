@@ -8,6 +8,8 @@ export type DrawSounds = {
   tick: () => void
   land: (step: number) => void
   finish: () => void
+  /** The buzzer of a wrong guess */
+  wrong: () => void
   close: () => void
 }
 
@@ -65,6 +67,7 @@ export function drawSounds(): DrawSounds {
       ;[523.25, 659.25, 783.99, 1046.5].forEach((freq) => note(freq, 1.8, 0.3, 'triangle', 0.92))
       note(130.8, 1.6, 0.5, 'sine', 0.92)
     },
+    wrong: () => { note(150, 0.7, 0.5, 'sawtooth', 0, 110); note(157, 0.7, 0.35, 'square', 0, 115) },
     close: () => { ctx?.close().catch(() => {}); ctx = null; out = null },
   }
 }

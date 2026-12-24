@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 import {
   LayoutDashboard, Users, Calendar,
-  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck, Gavel, Shuffle, KeyRound, Hand
+  List, Download, LogOut, Menu, X, ChevronLeft, Bell, Tag, Mail, Trophy, ClipboardCheck, Gavel, Shuffle, KeyRound, Hand, MessageCircleQuestion
 } from 'lucide-react'
 import { createClient } from '@/lib/neon/client'
 import { cn } from '@/components/ui/Button'
@@ -20,6 +20,8 @@ interface SidebarItem {
   auction?: boolean
   /** Shown only to the people who run the Ad War draw. */
   adWar?: boolean
+  /** Shown only to the people who run Reverse Feud. */
+  feud?: boolean
   /** Also shown to the people who read who signed up, below its level. */
   signups?: boolean
 }
@@ -29,6 +31,7 @@ const navItems: SidebarItem[] = [
   { href: '/admin/control',       label: 'Control room',  icon: ClipboardCheck,  minLevel: 2 },
   { href: '/admin/auction',       label: 'IPL Auction',   icon: Gavel,           minLevel: 2, auction: true },
   { href: '/admin/ad-war',        label: 'Ad War draw',   icon: Shuffle,         minLevel: 2, adWar: true },
+  { href: '/admin/reverse-feud',  label: 'Reverse Feud',  icon: MessageCircleQuestion, minLevel: 2, feud: true },
   { href: '/admin/users',         label: 'Users',         icon: Users,           minLevel: 4 },
   { href: '/admin/allowed-emails',label: 'Allowed emails',icon: Mail,            minLevel: 4 },
   { href: '/admin/categories',    label: 'Categories',    icon: Tag,             minLevel: 4 },
@@ -49,16 +52,18 @@ interface AdminSidebarProps {
   auction?: boolean
   /** Runs the Ad War draw */
   adWar?: boolean
+  /** Runs Reverse Feud */
+  feud?: boolean
   /** Reads the interest and ZR lists without being an admin */
   signups?: boolean
 }
 
-export function AdminSidebar({ roleLevel, userName, userEmail, auction = false, adWar = false, signups = false }: AdminSidebarProps) {
+export function AdminSidebar({ roleLevel, userName, userEmail, auction = false, adWar = false, feud = false, signups = false }: AdminSidebarProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
   const home = roleLevel >= 4 ? '/admin' : '/admin/control'
-  const visibleItems = navItems.filter(item => (roleLevel >= item.minLevel || (signups && item.signups)) && (!item.auction || auction) && (!item.adWar || adWar))
+  const visibleItems = navItems.filter(item => (roleLevel >= item.minLevel || (signups && item.signups)) && (!item.auction || auction) && (!item.adWar || adWar) && (!item.feud || feud))
 
   const handleSignOut = async () => {
     const db = createClient()

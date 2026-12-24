@@ -4,8 +4,8 @@ import { findSession, SESSION_COOKIE, SIGNED_IN_COOKIE } from '@/lib/neon/sessio
 const PUBLIC_ROUTES = ['/', '/about', '/timeline', '/leaderboard', '/events', '/login', '/zr']
 /** Levels 2 and 3 get this part of /admin and nothing else. The pages and actions check it themselves as well. */
 const CONTROL_ROOM = '/admin/control'
-/** The parts of /admin below level 4: the control room, the IPL Auction and Ad War desks for the people who run them, and the interest and ZR lists for the people who read them (the page checks who). */
-const BELOW_ADMIN = /^\/admin\/(control|auction|ad-war|interest|zr-lists)(\/|$)/
+/** The parts of /admin below level 4: the control room, the IPL Auction, Ad War and Reverse Feud desks for the people who run them, and the interest and ZR lists for the people who read them (the page checks who). */
+const BELOW_ADMIN = /^\/admin\/(control|auction|ad-war|reverse-feud|interest|zr-lists)(\/|$)/
 
 // "Demo logins" on localhost (see lib/neon/sampleData). Never applies to a production build.
 const SAMPLE_LEVELS: Record<string, number> = { student: 1, volunteer: 2, oc_team: 3, admin: 4, super_admin: 5 }

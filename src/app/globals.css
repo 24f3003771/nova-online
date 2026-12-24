@@ -209,3 +209,19 @@ html[data-lite] .shadow-xl { box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .draw-count { animation: none; } }
 .draw-done { animation: draw-pop .5s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes draw-pop { from { opacity: 0; transform: translate(-50%, 2vh) scale(.8); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* Reverse Feud board: the live screen (shares the IPL Auction backdrop) */
+.feud-solution { border-radius: 2vh; background: #FDF3E7; color: #3B0A2A; padding: 2.4vh 3.4vh 2.8vh; text-align: center; font-weight: 700; line-height: 1.25; box-shadow: 0 1vh 3vh rgba(59, 10, 42, .35); }
+.feud-label { margin-bottom: .8vh; font-family: var(--font-yatra); font-weight: 400; font-size: 3vh; line-height: 1; color: #B50C4E; }
+.feud-board { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vh; padding: 1.8vh; border: .8vh solid var(--marigold); border-radius: 2.4vh; background: #3B0A2A; box-shadow: 0 1.4vh 4vh rgba(59, 10, 42, .45); }
+.feud-tile { display: flex; min-height: 9.6vh; align-items: center; justify-content: center; gap: 2vh; border-radius: 1.2vh; background: #B50C4E; padding: 1vh 2.2vh; font-size: 2.9vh; font-weight: 700; line-height: 1.2; }
+.feud-tile:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - .8vh); }
+.feud-tile-open { justify-content: flex-start; background: #fff; color: #3B0A2A; animation: feud-turn .5s cubic-bezier(.2, .8, .2, 1) both; }
+.feud-number { font-family: var(--font-teko), sans-serif; font-size: 7.4vh; line-height: .8; color: var(--marigold); }
+.feud-small { font-family: var(--font-teko), sans-serif; font-size: 5vh; line-height: .8; color: #B50C4E; }
+.feud-timer { border-radius: 999px; background: #3B0A2A; padding: .8vh 3vh; font-size: 4vh; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.feud-timer-low { background: #fff; color: #B91C1C; }
+.feud-cross { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; font-size: 60vh; font-weight: 800; line-height: 1; color: #E11D2E; -webkit-text-stroke: 1.4vh #fff; paint-order: stroke fill; pointer-events: none; animation: feud-cross 1.3s ease-out both; }
+@keyframes feud-turn { from { transform: rotateX(90deg); } to { transform: none; } }
+@keyframes feud-cross { 0% { opacity: 0; transform: scale(1.6); } 15%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .feud-tile-open { animation: none; } }

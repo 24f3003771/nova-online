@@ -110,6 +110,11 @@ export const AD_WAR_EVENT = 'Ad War'
 export const canRunAdWar = (a: Access, events: { id: string; title: string }[]) =>
   a.site >= 4 || events.some((e) => e.title === AD_WAR_EVENT && a.heads.includes(e.id))
 
+export const FEUD_EVENT = 'Reverse Feud'
+/** The Reverse Feud board and its answers: the heads of Reverse Feud, and everyone from level 4 up. */
+export const canRunFeud = (a: Access, events: { id: string; title: string }[]) =>
+  a.site >= 4 || events.some((e) => e.title === FEUD_EVENT && a.heads.includes(e.id))
+
 /** The lists from the Zonal Representatives: only the website admins put them in. The demo on localhost may try it. */
 export const canEnterRoster = (a: Access, demo: boolean) => a.superAdmin || demo
 /**
