@@ -7,6 +7,7 @@ import { BookOpen, Clock, Crown, ExternalLink, Layers, Lock, MapPin, Trophy, Use
 import { Button } from '@/components/ui/Button'
 import { Modal } from '@/components/ui/Modal'
 import { EmptyLawn } from '@/components/campus/EmptyLawn'
+import { EventCase } from '@/components/events/EventCase'
 import { EventDetails } from '@/components/events/EventDetails'
 import { EventPoster } from '@/components/events/EventPoster'
 import { InterestForm } from '@/components/events/InterestForm'
@@ -23,6 +24,8 @@ type Event = EventRow & { categories?: { id: string; title: string; status: stri
 
 interface EventsClientProps {
   events: Event[]
+  /** Event id → when its case opens */
+  cases: Record<string, string>
   /** Event id → the team (or the student alone) on the list from the Zonal Representative */
   mine: Record<string, Mine>
   wins: Win[]
@@ -33,7 +36,7 @@ interface EventsClientProps {
   guest?: boolean
 }
 
-export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: EventsClientProps) {
+export function EventsClient({ events, cases, mine, wins, myRanks, myEmail, guest }: EventsClientProps) {
   const [selected, setSelected] = useState<Event | null>(null)
   const [tab, setTab] = useState<'all' | 'my'>('all')
   const myEvents = events.filter((e) => mine[e.id])
@@ -132,6 +135,7 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
                   {event.group_join_link && (
                     <a href={event.group_join_link} target="_blank" rel="noreferrer" className="nova-btn-quiet mt-4"><ExternalLink size={16} aria-hidden="true" /> Join the group chat</a>
                   )}
+                  {cases[event.id] && <div className="mt-5"><EventCase eventId={event.id} opensAt={cases[event.id]} /></div>}
                   <div className="mt-6 flex flex-col gap-6 border-t border-nova-ink/10 pt-5">
                     <Team mine={mine[event.id]} team={event.participation_type === 'team'} myEmail={myEmail} />
                     <Submissions mine={mine[event.id]} />
@@ -157,13 +161,13 @@ export function EventsClient({ events, mine, wins, myRanks, myEmail, guest }: Ev
             <p className="mt-3 text-sm text-nova-text-dim">Two separate competitions with the same rules. Each has its own case, teams and winners, so tell your ZR which one your team is for.</p>
           </div>
         )}
-        {selected && <Details key={selected.id} event={selected} mine={mine[selected.id]} wins={wins} myEmail={myEmail} guest={guest} />}
+        {selected && <Details key={selected.id} event={selected} opensAt={cases[selected.id]} mine={mine[selected.id]} wins={wins} myEmail={myEmail} guest={guest} />}
       </Modal>
     </>
   )
 }
 
-function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: Mine; wins: Win[]; myEmail: string; guest?: boolean }) {
+function Details({ event, opensAt, mine, wins, myEmail, guest }: { event: Event; opensAt?: string; mine?: Mine; wins: Win[]; myEmail: string; guest?: boolean }) {
   const [late, setLate] = useState(false)
   useEffect(() => setLate(!!event.deadline && Date.now() > new Date(event.deadline).getTime()), [event.deadline])
   return (
@@ -183,6 +187,8 @@ function Details({ event, mine, wins, myEmail, guest }: { event: Event; mine?: M
           {event.organizer_contact && <Detail label="Contact">{event.organizer_contact}</Detail>}
         </dl>
       </div>
+
+      {opensAt && <EventCase eventId={event.id} opensAt={opensAt} />}
 
       {event.description && <p className="whitespace-pre-line leading-relaxed">{event.description}</p>}
 

@@ -1,6 +1,8 @@
 import { createAdminClient } from '@/lib/neon/server'
+import { caseTimes } from '@/lib/eventCase'
 import { orKeepLastPage } from '@/lib/keptPage'
 import { groupTracks, trackName } from '@/lib/tracks'
+import { formatIST } from '@/lib/utils/dateUtils'
 
 /** One line of the fest programme. `event` is something to take part in; the rest you just turn up for. */
 export type Item = {
@@ -34,10 +36,14 @@ const nextDay = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) + 864
 /** The whole programme by day. Times come from Admin > Events, also for events that are not open yet: those have no link. */
 export async function festDays(): Promise<{ date: string; items: Item[] }[]> {
   // Only the columns below leave the server: the access rules would hide events that are not open yet.
-  const { data, error } = await (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, is_active, categories(title)')
+  const [{ data, error }, cases] = await Promise.all([
+    (await createAdminClient()).from('events').select('id, title, event_date, end_date, start_time, end_time, venue, is_active, categories(title)'),
+    caseTimes().catch((error): Record<string, string> => orKeepLastPage(error, {})),
+  ])
   if (error) orKeepLastPage(error, null)
   const items = [...EXTRAS]
   for (const e of (data as Row[] | null) ?? []) {
+    if (cases[e.id]) items.push({ key: `case-${e.id}`, kind: 'event', title: e.title, note: 'The case goes live here on the website', category: e.categories?.title, eventId: e.id, date: formatIST(cases[e.id], 'yyyy-MM-dd'), start: formatIST(cases[e.id], 'HH:mm'), end: null })
     if (!e.event_date) continue
     const shared = { title: e.title, note: ALSO[e.title] ?? e.venue, category: e.categories?.title, eventId: e.is_active ? e.id : undefined }
     if (!e.end_date) { items.push({ ...shared, key: e.id, kind: 'event', date: e.event_date, start: e.start_time, end: e.end_time }); continue }

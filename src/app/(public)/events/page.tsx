@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PageWrapper } from '@/components/layout/PageWrapper'
 import { EventsClient } from '@/app/(student)/dashboard/events/EventsClient'
+import { caseTimes } from '@/lib/eventCase'
 import { getLeaderboard } from '@/lib/leaderboard'
 import { orKeepLastPage } from '@/lib/keptPage'
 import { sql } from '@/lib/neon/sql'
@@ -16,16 +17,17 @@ const hideFromGuests = (row: Record<string, unknown>) => Object.fromEntries(Obje
 
 /** All events, for anyone. A student who is logged in is sent to their own page by the middleware. */
 export default async function PublicEventsPage() {
-  const [events, board] = await Promise.all([
+  const [events, cases, board] = await Promise.all([
     sql()`select to_jsonb(e) || jsonb_build_object('categories', case when c.id is null then null else jsonb_build_object('id', c.id, 'title', c.title, 'status', c.status) end) as row
       from public.events e left join public.categories c on c.id = e.category_id
       where e.is_active and (c.id is null or c.status = 'active') order by e.event_date nulls last, e.start_time nulls last, e.title`.then((rows) => rows.map((r) => hideFromGuests(r.row))).catch((error) => orKeepLastPage(error, [])),
+    caseTimes().catch((error) => orKeepLastPage(error, {})),
     getLeaderboard().catch((error) => orKeepLastPage(error, null)),
   ])
 
   return (
     <PageWrapper title="Events" subtitle="Every event of NOVA ’26. Your Zonal Representative signs your zone up. Log in to see your team and hand in your work.">
-      <EventsClient guest events={events as any[]} mine={{}} wins={(board?.events || []).flatMap((event) => event.wins)} myRanks={{}} myEmail="" />
+      <EventsClient guest events={events as any[]} cases={cases} mine={{}} wins={(board?.events || []).flatMap((event) => event.wins)} myRanks={{}} myEmail="" />
     </PageWrapper>
   )
 }
