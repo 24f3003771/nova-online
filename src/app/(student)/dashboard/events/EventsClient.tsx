@@ -14,6 +14,7 @@ import { InterestForm } from '@/components/events/InterestForm'
 import { submitWork } from '@/actions/roster'
 import { eventSpan, eventWhen, formatIST } from '@/lib/utils/dateUtils'
 import type { EventRow } from '@/lib/neon/types'
+import { INTEREST_OPEN } from '@/lib/interest'
 import type { Win } from '@/lib/leaderboard'
 import type { Field, Mine } from '@/lib/rosterShared'
 import { rankName, sum } from '@/lib/ranks'
@@ -223,7 +224,9 @@ function Details({ event, opensAt, mine, wins, myEmail, guest }: { event: Event;
       </div>}
 
       <div className="flex flex-col gap-6 border-t border-nova-ink/10 pt-6">
-        {!event.open_entry && !mine && !late && <InterestForm eventId={event.id} title={event.title} email={myEmail} />}
+        {!event.open_entry && !mine && !late && (INTEREST_OPEN
+          ? <InterestForm eventId={event.id} title={event.title} email={myEmail} />
+          : <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">The interest form is closed. Want to take part? Talk to your Zonal Representative.</p>)}
         {event.open_entry ? (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center font-bold">No registration needed. Just join on the day.</p>
         ) : mine ? (
@@ -239,7 +242,7 @@ function Details({ event, opensAt, mine, wins, myEmail, guest }: { event: Event;
         ) : (
           <p className="rounded-md bg-nova-bg px-4 py-3 text-center">
             <strong className="block">Your Zonal Representative signs your zone up.</strong>
-            Want to take part? {late ? 'Tell your ZR.' : 'Express your interest above.'} Once you are on the list, your {event.participation_type === 'team' ? 'team' : 'place'} shows up here.
+            {late ? 'Want to take part? Tell your ZR. ' : INTEREST_OPEN ? 'Want to take part? Express your interest above. ' : ''}Once you are on the list, your {event.participation_type === 'team' ? 'team' : 'place'} shows up here.
           </p>
         )}
       </div>

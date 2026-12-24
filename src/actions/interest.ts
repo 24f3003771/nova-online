@@ -2,12 +2,13 @@
 
 import { revalidatePath } from 'next/cache'
 import { sql } from '@/lib/neon/sql'
-import { checkInterest, type InterestErrors, type InterestForm } from '@/lib/interest'
+import { checkInterest, INTEREST_OPEN, type InterestErrors, type InterestForm } from '@/lib/interest'
 
 /** Open to everyone, no login. `website` is a box people do not see: only a program fills it in. */
 export async function expressInterest(eventId: string, form: InterestForm & { website?: string }): Promise<{ error?: string; errors?: InterestErrors; done?: boolean }> {
   try {
     if (form?.website) return { done: true }
+    if (!INTEREST_OPEN) return { error: 'The interest form is closed now. Please talk to your Zonal Representative' }
     const checked = checkInterest(form ?? {})
     if ('errors' in checked) return { errors: checked.errors }
     if (!/^[0-9a-f-]{36}$/i.test(String(eventId))) return { error: 'This event is gone. Reload the page' }

@@ -1,5 +1,8 @@
 import { BATCHES, isZone } from '@/lib/zones'
 
+/** False closes the form for every event. The ZRs still have until the deadline of the event for their lists. */
+export const INTEREST_OPEN: boolean = false
+
 /** The checks of the "Express your interest" form. The browser and the server both use them. */
 export type InterestForm = { name: string; email: string; phone: string; zone: string; batch: string }
 export type InterestErrors = Partial<Record<keyof InterestForm, string>>
