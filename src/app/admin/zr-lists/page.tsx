@@ -12,14 +12,14 @@ import { ZONES } from '@/lib/zones'
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: 'ZR lists | Admin' }
 
-/** What each ZR has filled in. The codes of the zones and Populate Data are only for a Super Admin: a code opens the whole zone. */
+/** What each ZR has filled in. New codes and Populate Data are only for a Super Admin. The codes show to nobody else but the readers in control/access: a code opens the whole zone. */
 export default async function ZrListsPage() {
   const loaded = await loadControl()
   if ('reason' in loaded) redirect('/admin')
   const { access, demo } = loaded.control
   const manage = canEnterRoster(access, demo)
   if (!manage && !canReadSignups(access)) redirect('/admin')
-  const [events, lists, codes] = await Promise.all([listEvents(), savedLists(), manage ? sql()`select zone, code from public.zr_codes` : []])
+  const [events, lists, codes] = await Promise.all([listEvents(), savedLists(), sql()`select zone, code from public.zr_codes`])
   const rows: ZrRow[] = lists.flatMap((l) => {
     const event = events.find((e) => e.id === l.event_id)
     if (!event) return []

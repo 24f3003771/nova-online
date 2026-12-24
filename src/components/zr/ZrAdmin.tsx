@@ -11,7 +11,7 @@ import type { ZrEvent, ZrTeam } from '@/lib/zrShared'
 
 export type ZrRow = { event_id: string; zone: string; teams: ZrTeam[]; saved_at: string; added: boolean; before: boolean; problems: string[] }
 
-/** manage: may use the zone codes and Populate Data. Without it the page is only for reading. */
+/** manage: may make codes and use Populate Data. Without it the page is only for reading and for handing out the codes. */
 export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean; events: ZrEvent[]; rows: ZrRow[]; codes: { zone: string; code: string | null }[]; link: string }) {
   const router = useRouter()
   const [busy, start] = useTransition()
@@ -39,10 +39,10 @@ export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean
       </header>
       {error && <p role="alert" className="rounded-md bg-red-100 p-4 text-sm font-semibold text-red-900">{error}</p>}
 
-      {manage && <section className="slab p-5 sm:p-6">
+      <section className="slab p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-2xl">Zone codes</h2>
-          {codes.some((c) => !c.code) && <Button icon={<KeyRound size={16} />} loading={busy} onClick={() => run(() => makeCodes())}>Make the codes</Button>}
+          {manage && codes.some((c) => !c.code) && <Button icon={<KeyRound size={16} />} loading={busy} onClick={() => run(() => makeCodes())}>Make the codes</Button>}
         </div>
         <ul className="mt-3 grid gap-x-8 md:grid-cols-2">
           {codes.map(({ zone, code }) => (
@@ -50,13 +50,13 @@ export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean
               <span><span className="block text-sm font-semibold">{zoneName(zone)}</span><span className="font-mono">{code ?? 'No code yet'}</span></span>
               {code && <span className="flex gap-1">
                 <Button size="sm" variant="outline" icon={<Copy size={14} />} onClick={() => copy(zone, code)}>{copied === zone ? 'Copied' : 'Copy message'}</Button>
-                <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} disabled={busy} aria-label={`New code for ${zoneName(zone)}`}
-                  onClick={() => { if (confirm(`Make a new code for ${zoneName(zone)}? The old code stops working at once. The saved names stay.`)) { setCopied(''); run(() => makeCodes(zone)) } }}>New</Button>
+                {manage && <Button size="sm" variant="ghost" icon={<RefreshCw size={14} />} disabled={busy} aria-label={`New code for ${zoneName(zone)}`}
+                  onClick={() => { if (confirm(`Make a new code for ${zoneName(zone)}? The old code stops working at once. The saved names stay.`)) { setCopied(''); run(() => makeCodes(zone)) } }}>New</Button>}
               </span>}
             </li>
           ))}
         </ul>
-      </section>}
+      </section>
 
       <nav aria-label="Events" className="flex flex-wrap gap-2">
         {events.map((e) => (
