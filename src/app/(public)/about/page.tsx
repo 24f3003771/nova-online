@@ -9,8 +9,8 @@ export const metadata = pageMeta('/about', 'About Nova Online | IIM Bangalore BB
   'What Nova Online is: the student fest of the BBA DBE programme at IIM Bangalore, who it is for, how to take part, and Ishaan Jha and Madhwendra Shukla, the students who built this site.')
 
 const team = [
-  { ...ISHAAN, title: 'Design and development', links: ISHAAN_LINKS },
-  { ...MADHWENDRA, title: 'Backend', links: MADHWENDRA_LINKS },
+  { ...ISHAAN, title: 'UI/UX design and frontend development', links: ISHAAN_LINKS },
+  { ...MADHWENDRA, title: 'Backend, database and admin tools', links: MADHWENDRA_LINKS },
 ]
 
 const values = [
@@ -87,12 +87,6 @@ export default function AboutPage() {
             </article>
           ))}
         </div>
-      </section>
-
-      <section className="mt-16 sm:mt-24">
-        <h2 className="font-display text-4xl sm:text-5xl">Write to us</h2>
-        <p className="mb-6 mt-3 text-lg">Questions, sponsorships, partnerships. Or just to say hello. We love hearing from you.</p>
-        <a href="mailto:nova.unplugged26@gmail.com" className="nova-btn-primary max-w-full break-all text-base sm:text-lg">nova.unplugged26@gmail.com</a>
       </section>
     </PageWrapper>
   )
