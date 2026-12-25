@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Input'
 import { phoneText } from '@/lib/interest'
 import { BATCHES, ZONES, zoneName } from '@/lib/zones'
+import type { UniqueCount } from '@/lib/outsideSignups'
 
 export type InterestRow = { id: string; event_id: string; full_name: string; email: string; phone: string; zone: string; batch: string; created_at: string }
 
-
-export function InterestAdmin({ events, rows }: { events: { id: string; title: string }[]; rows: InterestRow[] }) {
+export function InterestAdmin({ unique, events, rows }: { unique: UniqueCount; events: { id: string; title: string }[]; rows: InterestRow[] }) {
   const [event, setEvent] = useState('')
   const [zone, setZone] = useState('')
   const [batch, setBatch] = useState('')
@@ -29,6 +29,32 @@ export function InterestAdmin({ events, rows }: { events: { id: string; title: s
         <p className="mt-1 max-w-3xl text-nova-text-dim">Students who would like to take part. Anyone can fill in the form and the emails are not verified, so the Zonal Representative should check each person before choosing the final names. Each download is an Excel file with a sheet for every event.</p>
       </header>
 
+      <section className="slab p-5 sm:p-6" aria-labelledby="unique">
+        <h2 id="unique" className="font-display text-2xl">Unique students</h2>
+        <p className="mt-1 text-sm text-nova-text-dim">Each student counts once, however many events they chose. {unique.sources.length ? `From the form on the website and ${unique.sources.join(', ')}.` : 'From the form on the website.'}</p>
+        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[['All batches', unique.total], ...BATCHES.map((b) => [b, unique.batches[b] ?? 0])].map(([label, n]) => (
+            <div key={label} className="rounded-md bg-nova-bg px-4 py-3">
+              <dt className="text-sm font-semibold">{label}</dt>
+              <dd className="font-display text-4xl tabular-nums text-nova-primary">{n}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-sm">
+            <caption className="sr-only">Unique students by zone and batch</caption>
+            <thead><tr className="border-b border-nova-ink/20"><th scope="col" className="py-2">Zone</th>{BATCHES.map((b) => <th key={b} scope="col" className="px-2 text-right">{b}</th>)}<th scope="col" className="px-2 text-right">Total</th></tr></thead>
+            <tbody>{unique.zones.map(({ zone, batches, total }) => (
+              <tr key={zone} className="border-b border-nova-ink/10">
+                <th scope="row" className="py-2 font-semibold">{zoneName(zone)}</th>
+                {BATCHES.map((b) => <td key={b} className="px-2 text-right tabular-nums">{batches[b] ?? 0}</td>)}
+                <td className="px-2 text-right font-bold tabular-nums">{total}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </section>
+
       <section className="slab p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <Select label="Event" options={[{ value: '', label: 'All events' }, ...events.map((e) => ({ value: e.id, label: e.title }))]} value={event} onChange={(e) => setEvent(e.target.value)} />
@@ -37,7 +63,7 @@ export function InterestAdmin({ events, rows }: { events: { id: string; title: s
         </div>
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-sm">
-            <caption className="mb-2 text-left font-bold">{about}, by zone and batch</caption>
+            <caption className="mb-2 text-left font-bold">{about}: entries of the website form, by zone and batch</caption>
             <thead><tr className="border-b border-nova-ink/20"><th scope="col" className="py-2">Zone</th>{BATCHES.map((b) => <th key={b} scope="col" className="px-2 text-right">{b}</th>)}<th scope="col" className="px-2 text-right">Total</th><th scope="col" className="text-right">List for the ZR</th></tr></thead>
             <tbody>
               {ZONES.map((z) => {
