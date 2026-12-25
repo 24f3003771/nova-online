@@ -1,5 +1,5 @@
 /** One line of a sign-up: from the interest form, or from a list a Zonal Representative made outside the website. */
-export type Signup = { name: string; emails: string[]; phone: string; roll: string; zone: string; batch: string; source: string }
+export type Signup = { name: string; emails: string[]; phone: string; roll: string; zone: string; batch: string; source: string; event?: string }
 export type Student = { name: string; zone: string; batch: string; lines: Signup[] }
 
 const words = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z\s]/g, ' ').split(/\s+/).filter((w) => w.length > 1)

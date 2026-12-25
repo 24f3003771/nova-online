@@ -3,10 +3,12 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
+import { Bar, Tiles } from '@/components/ui/Insight'
 import { Select } from '@/components/ui/Input'
 import { phoneText } from '@/lib/interest'
 import { BATCHES, ZONES, zoneName } from '@/lib/zones'
 import type { UniqueCount } from '@/lib/outsideSignups'
+import { highest } from '@/lib/zrInsights'
 
 export type InterestRow = { id: string; event_id: string; full_name: string; email: string; phone: string; zone: string; batch: string; created_at: string }
 
@@ -20,6 +22,8 @@ export function InterestAdmin({ unique, events, rows }: { unique: UniqueCount; e
 
   // The server makes the file: a sheet with everyone, then one for each event
   const download = (ofZone: string, ofBatch: string) => { window.location.href = `/api/admin/interest-list?${new URLSearchParams({ event, zone: ofZone, batch: ofBatch })}` }
+  const zoneMost = highest(unique.zones, (z) => z.total), batchMost = highest([...BATCHES], (b) => unique.batches[b] ?? 0)
+  const chosen = events.map((e) => ({ ...e, students: unique.form.events[e.id] ?? 0 })).sort((a, b) => b.students - a.students)
   const about = event ? titleOf(event) : 'All events'
 
   return (
@@ -32,24 +36,38 @@ export function InterestAdmin({ unique, events, rows }: { unique: UniqueCount; e
       <section className="slab p-5 sm:p-6" aria-labelledby="unique">
         <h2 id="unique" className="font-display text-2xl">Unique students</h2>
         <p className="mt-1 text-sm text-nova-text-dim">Each student counts once, however many events they chose. {unique.sources.length ? `From the form on the website and ${unique.sources.join(', ')}.` : 'From the form on the website.'}</p>
-        <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[['All batches', unique.total], ...BATCHES.map((b) => [b, unique.batches[b] ?? 0])].map(([label, n]) => (
-            <div key={label} className="rounded-md bg-nova-bg px-4 py-3">
-              <dt className="text-sm font-semibold">{label}</dt>
-              <dd className="font-display text-4xl tabular-nums text-nova-primary">{n}</dd>
-            </div>
-          ))}
-        </dl>
+        <Tiles items={[{ label: 'All batches', value: unique.total }, ...BATCHES.map((b) => ({ label: b as string, value: unique.batches[b] ?? 0 }))]} />
+        {zoneMost.length > 0 && batchMost.length > 0 && (
+          <ul className="mt-4 list-disc space-y-1 pl-5">
+            <li><strong>Most interest:</strong> {zoneMost.map((z) => zoneName(z.zone)).join(', ')}, {zoneMost[0].total} students</li>
+            <li><strong>Biggest batch:</strong> {batchMost.join(', ')}, {unique.batches[batchMost[0]]} students</li>
+          </ul>
+        )}
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[420px] text-left text-sm">
             <caption className="sr-only">Unique students by zone and batch</caption>
-            <thead><tr className="border-b border-nova-ink/20"><th scope="col" className="py-2">Zone</th>{BATCHES.map((b) => <th key={b} scope="col" className="px-2 text-right">{b}</th>)}<th scope="col" className="px-2 text-right">Total</th></tr></thead>
+            <thead><tr className="border-b border-nova-ink/20"><th scope="col" className="py-2">Zone</th><th scope="col" className="w-2/5">Students</th>{BATCHES.map((b) => <th key={b} scope="col" className="px-2 text-right">{b}</th>)}</tr></thead>
             <tbody>{unique.zones.map(({ zone, batches, total }) => (
               <tr key={zone} className="border-b border-nova-ink/10">
                 <th scope="row" className="py-2 font-semibold">{zoneName(zone)}</th>
+                <td><Bar value={total} most={zoneMost[0]?.total ?? 0} /></td>
                 {BATCHES.map((b) => <td key={b} className="px-2 text-right tabular-nums">{batches[b] ?? 0}</td>)}
-                <td className="px-2 text-right font-bold tabular-nums">{total}</td>
               </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="slab p-5 sm:p-6" aria-labelledby="choices">
+        <h2 id="choices" className="font-display text-2xl">What they chose</h2>
+        <p className="mt-1 text-sm text-nova-text-dim">Only from the form on the website. The lists of the Zonal Representatives are saved here without the events.</p>
+        <Tiles items={[{ label: 'Students on the form', value: unique.form.total }, ...['One event', 'Two events', 'Three or more'].map((label, i) => ({ label, value: unique.form.picks[i] }))]} />
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full min-w-[420px] text-left text-sm">
+            <caption className="sr-only">Students interested in each event, most first</caption>
+            <thead><tr className="border-b border-nova-ink/20"><th scope="col" className="py-2">Event</th><th scope="col" className="w-3/5">Students</th></tr></thead>
+            <tbody>{chosen.map((e) => (
+              <tr key={e.id} className="border-b border-nova-ink/10"><th scope="row" className="py-2 pr-3 font-semibold">{e.title}</th><td><Bar value={e.students} most={chosen[0]?.students ?? 0} /></td></tr>
             ))}</tbody>
           </table>
         </div>

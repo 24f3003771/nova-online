@@ -5,14 +5,16 @@ import { useState, useTransition } from 'react'
 import { Copy, DatabaseZap, KeyRound, RefreshCw } from 'lucide-react'
 import { makeCodes, populate, type Populated } from '@/actions/zr'
 import { Button, cn } from '@/components/ui/Button'
+import { ZrInsightsPanel } from '@/components/zr/ZrInsightsPanel'
 import { formatIST } from '@/lib/utils/dateUtils'
 import { ZONES, zoneName } from '@/lib/zones'
+import type { ZrInsights } from '@/lib/zrInsights'
 import type { ZrEvent, ZrTeam } from '@/lib/zrShared'
 
 export type ZrRow = { event_id: string; zone: string; teams: ZrTeam[]; saved_at: string; added: boolean; before: boolean; problems: string[] }
 
 /** manage: may make codes and use Populate Data. Without it the page is only for reading and for handing out the codes. */
-export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean; events: ZrEvent[]; rows: ZrRow[]; codes: { zone: string; code: string | null }[]; link: string }) {
+export function ZrAdmin({ insights, manage, events, rows, codes, link }: { insights: ZrInsights; manage: boolean; events: ZrEvent[]; rows: ZrRow[]; codes: { zone: string; code: string | null }[]; link: string }) {
   const router = useRouter()
   const [busy, start] = useTransition()
   const [open, setOpen] = useState(events[0]?.id ?? '')
@@ -38,6 +40,8 @@ export function ZrAdmin({ manage, events, rows, codes, link }: { manage: boolean
         <p className="mt-1 max-w-3xl text-nova-text-dim">Each Zonal Representative opens {link} with their zone code and fills in the names.{manage && ' Populate Data puts them in Registrations and lets those students log in.'}</p>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-100 p-4 text-sm font-semibold text-red-900">{error}</p>}
+
+      <ZrInsightsPanel data={insights} />
 
       <section className="slab p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
