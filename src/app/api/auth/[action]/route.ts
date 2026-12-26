@@ -89,7 +89,10 @@ function signIn(token: string, user: unknown) {
 }
 
 const actions: Record<string, (body: any) => Promise<unknown>> = {
-  /** Checks the form and keeps it until the emailed code is confirmed. */
+  /**
+   * Checks the form and keeps it until the emailed code is confirmed. People in the registrations need not type what those
+   * already say. For anything still missing it answers { more }, the fields to ask for, and keeps nothing.
+   */
   async 'sign-up'(body) {
     await mustBeOpen()
     const form = Object.fromEntries(['fullName', 'email', 'phone', 'pincode', 'state', 'city', 'batch', 'zone', 'userType'].map((key) => [key, clean(body[key]).slice(0, 200)]))
@@ -105,6 +108,14 @@ const actions: Record<string, (body: any) => Promise<unknown>> = {
       exists (select 1 from public.users where email = ${email}) as registered from public.site_settings`
     if (found.registered) throw new Refused('You are already registered. Please log in instead.')
     if (found.allowed_list_only && !found.listed) throw new Refused('This email is not on our list yet. Check the spelling, or contact the team and we will add you.')
+
+    // The zone and batch in the registrations count, whatever the browser sends
+    const listed = await onList(email)
+    if (listed) Object.assign(profile, { userType: 'iimb_student', zone: listed.zone || profile.zone, batch: listed.batch || profile.batch, phone: listed.phone || profile.phone })
+    if (profile.userType === 'iimb_student') {
+      const more = ['phone', 'pincode', 'batch', 'zone'].filter((key) => !profile[key] && !(key === 'pincode' && listed))
+      if (more.length) return { more, listed: !!listed }
+    }
 
     // Start clean if an earlier try was never finished, so the newest password is the one that counts.
     await db`delete from neon_auth."user" a where a.email = ${email} and not exists (select 1 from public.users u where u.id = a.id)`

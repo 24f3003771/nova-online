@@ -107,10 +107,14 @@ const client = {
       me ??= fetch('/api/auth/me', { cache: 'no-store' }).then((r) => r.json()).catch(() => { me = null; return { data: { user: null } } })
       return me!
     },
-    signUp: ({ password, confirmPassword: _, ...form }: Record<string, string>) => withAccount(auth('sign-up', form), async () => {
+    signUp: ({ password, confirmPassword: _, ...form }: Record<string, string>) => (async (): Promise<Answer> => {
+      const found = await auth('sign-up', form)
+      // More to fill in first: nothing was sent yet
+      if (found.error || found.data.more) return found
+      account = found.data as Account
       const done = await neonAuth('sign-up/email', { password, name: form.fullName })
-      return done.error ? done : { data: { sentTo: account!.email }, error: null }
-    }),
+      return done.error ? done : { data: { sentTo: account.email }, error: null }
+    })(),
     verifySignUp: (code: string) => start(neonAuth('email-otp/verify-email', { otp: code.trim() })),
     signIn: (email: string, password: string) => start(withAccount(auth('account', { email }), () => neonAuth('sign-in/email', { password }))),
     signOut: () => { me = null; return auth('sign-out') },

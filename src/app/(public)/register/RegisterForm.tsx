@@ -26,6 +26,8 @@ export default function RegisterForm() {
   const [step, setStep] = useState<'start' | 'loading' | 'details' | 'code'>('start')
   // Some networks block the address Microsoft login needs. There the person types the email, and a code sent to it proves it is theirs.
   const [byEmail, setByEmail] = useState(false)
+  // What the server still needs from someone who registers by email. Null until it has looked them up in the registrations.
+  const [more, setMore] = useState<{ fields: string[]; listed: boolean } | null>(null)
   const [microsoftFailed, setMicrosoftFailed] = useState(false)
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -85,6 +87,10 @@ export default function RegisterForm() {
     }
   }, [form.pincode, userType])
 
+  const student = userType === 'iimb_student'
+  /** By email, only the name, email and password are asked at first. */
+  const asks = (field: string) => byEmail ? !!more && (more.fields.includes(field) || (field === 'phone' && !student)) : field === 'phone' || (student && (field !== 'pincode' || !listed))
+
   const validate = () => {
     if (!form.fullName.trim()) return 'Full name is required'
     if (byEmail && !isIimbEmail(form.email.trim())) return 'Email must end with @iimb.ac.in'
@@ -92,10 +98,10 @@ export default function RegisterForm() {
     if (form.password !== form.confirmPassword) return 'Passwords do not match'
     
     if (userType === 'iimb_student') {
-      if (!form.phone.match(/^[6-9]\d{9}$/)) return 'Enter a valid 10-digit mobile number'
-      if (!listed && !form.pincode.match(/^\d{6}$/)) return 'Enter a valid 6-digit pincode'
-      if (!form.batch) return 'Select your batch'
-      if (!form.zone) return 'Select your zone'
+      if (asks('phone') && !form.phone.match(/^[6-9]\d{9}$/)) return 'Enter a valid 10-digit mobile number'
+      if (asks('pincode') && !form.pincode.match(/^\d{6}$/)) return 'Enter a valid 6-digit pincode'
+      if (asks('batch') && !form.batch) return 'Select your batch'
+      if (asks('zone') && !form.zone) return 'Select your zone'
     }
     
     return null
@@ -111,6 +117,7 @@ export default function RegisterForm() {
       if (byEmail) {
         const { data, error: failed } = await createClient().auth.signUp({ ...form, email: form.email.trim(), userType })
         if (failed) { setError(failed.message); return }
+        if (data.more) { setMore({ fields: data.more, listed: data.listed }); return }
         setSentTo(data.sentTo)
         setCode('')
         setStep('code')
@@ -142,8 +149,6 @@ export default function RegisterForm() {
       if (failed?.microsoftFailed) setMicrosoftFailed(true)
     })
   }
-
-  const student = userType === 'iimb_student'
 
   if (step === 'code') {
     return (
@@ -183,8 +188,8 @@ export default function RegisterForm() {
   }
 
   return (
-    <InsideBuilding wide title="Almost in" lead={byEmail ? 'Fill in the form with your IIMB email. We send a 6-digit code (OTP) to it. It takes at least 1 minute to arrive.' : listed ? 'Your details are from the list of your Zonal Representative. Set a password, so you can also log in with your email.' : 'Fill in the rest and set a password, so you can also log in with your email.'}>
-      {!listed && <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
+    <InsideBuilding wide title="Almost in" lead={byEmail ? (more ? 'A few more details, and then we send a 6-digit code (OTP) to your IIMB email.' : 'Fill in your IIMB email and choose a password. We send a 6-digit code (OTP) to it. It takes at least 1 minute to arrive.') : listed ? 'Your details are from the list of your Zonal Representative. Set a password, so you can also log in with your email.' : 'Fill in the rest and set a password, so you can also log in with your email.'}>
+      {!listed && (!byEmail || (more && !more.listed)) && <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
         {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty / Associate']] as const).map(([type, label]) => (
           <button
             key={type}
@@ -202,19 +207,19 @@ export default function RegisterForm() {
         {error && <FormNote>{error}</FormNote>}
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
           <Input label="Full name" autoComplete="name" icon={<User size={16} />} value={form.fullName} onChange={set('fullName')} required />
-          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} onChange={set('email')} className={byEmail ? undefined : 'bg-nova-bg'} readOnly={!byEmail} required />
-          <Input label={student ? 'Mobile number' : 'Mobile number (optional)'} type="tel" autoComplete="tel-national" placeholder="10 digits" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} maxLength={10} required={student} />
-          {student && !listed && (
+          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} onChange={(e) => { setMore(null); set('email')(e) }} className={byEmail ? undefined : 'bg-nova-bg'} readOnly={!byEmail} required />
+          {asks('phone') && <Input label={student ? 'Mobile number' : 'Mobile number (optional)'} type="tel" autoComplete="tel-national" placeholder="10 digits" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} maxLength={10} required={student} />}
+          {student && asks('pincode') && (
             <>
               <Input label="Pincode" inputMode="numeric" placeholder="6 digits" hint={pincodeLoading ? 'Finding your city' : undefined} icon={<MapPin size={16} />} value={form.pincode} onChange={set('pincode')} maxLength={6} required />
               <Input label="City" value={form.city} onChange={set('city')} />
               <Input label="State" value={form.state} onChange={set('state')} />
             </>
           )}
-          {student && (listed?.batch
+          {student && asks('batch') && (listed?.batch
             ? <Input label="Batch" value={form.batch} className="bg-nova-bg" readOnly />
             : <Select label="Batch" options={batchOptions} value={form.batch} onChange={set('batch') as any} required />)}
-          {student && (listed?.zone
+          {student && asks('zone') && (listed?.zone
             ? <Input label="Zone" value={zoneName(form.zone)} hint="Wrong zone or batch? Tell your Zonal Representative" className="bg-nova-bg" readOnly />
             : <Select label="Zone" options={zoneOptions} value={form.zone} onChange={set('zone') as any} required />)}
           <Input label="Password" type="password" autoComplete="new-password" hint="At least 8 characters" icon={<ShieldCheck size={16} />} value={form.password} onChange={set('password')} required />
