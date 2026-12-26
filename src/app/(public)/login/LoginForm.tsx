@@ -22,19 +22,41 @@ export default function LoginForm({ teamOnly = false }: { teamOnly?: boolean }) 
   const [otp, setOtp] = useState('')
   const [newPassword, setNewPassword] = useState('')
 
+  // The emailed code is offered only once Microsoft login has failed. This remembers a try that left the page, so someone who comes
+  // back from a Microsoft page that never opened is offered it too.
+  const [microsoftFailed, setMicrosoftFailed] = useState(false)
+  useEffect(() => {
+    const back = () => { if (sessionStorage.getItem('nova_microsoft') && !window.location.search.includes('verifier')) setMicrosoftFailed(true) }
+    back()
+    const shown = (e: PageTransitionEvent) => { if (e.persisted) back() }
+    window.addEventListener('pageshow', shown)
+    return () => window.removeEventListener('pageshow', shown)
+  }, [])
+  const microsoft = () => {
+    setError(null)
+    startTransition(async () => {
+      const { error: failed } = await createClient().auth.microsoft()
+      if (!failed) return sessionStorage.setItem('nova_microsoft', '1')
+      setError(failed.message)
+      if (failed.microsoftFailed) setMicrosoftFailed(true)
+    })
+  }
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('error') === 'not_allowed') {
       setError('Your email is no longer on the allowed list. Please contact the team.')
       createClient().auth.signOut()
     }
-    if (params.get('error') === 'microsoft') setError('Microsoft login did not work. Try again, or use your password.')
+    if (params.get('error') === 'microsoft') { setError('Microsoft login did not work'); setMicrosoftFailed(true) }
     // Back from Microsoft. A first login goes on to the details form on the register page.
     const verifier = params.get('neon_auth_session_verifier')
     if (verifier) {
       history.replaceState(null, '', '/login')
       startTransition(async () => {
         const { data, error: failed } = await createClient().auth.finishMicrosoft(verifier)
+        if (!failed?.microsoftFailed) sessionStorage.removeItem('nova_microsoft')
+        else setMicrosoftFailed(true)
         if (failed) setError(failed.message)
         else window.location.href = data?.profile ? '/register?microsoft=1' : '/login'
       })
@@ -112,7 +134,14 @@ export default function LoginForm({ teamOnly = false }: { teamOnly?: boolean }) 
     <InsideBuilding title={teamOnly ? 'Organisers only' : 'Welcome back'} lead={teamOnly ? 'Login is closed for students right now. The Nova team logs in here with the IIMB email and password.' : 'Your seat is where you left it. Nobody took it, we checked.'}>
       {note}
       {/* While login is closed there is no Microsoft button, so nothing goes to Microsoft */}
-      {!teamOnly && <><MicrosoftButton loading={isPending} onClick={() => attempt(() => createClient().auth.microsoft(), () => {})} />
+      {!teamOnly && <><MicrosoftButton loading={isPending} onClick={microsoft} />
+      {microsoftFailed && (
+        <div className="mt-4 rounded-md bg-nova-bg p-4 text-center">
+          <p className="font-bold">Microsoft login not working?</p>
+          <p className="mt-1 text-sm">First time here: register with a code (OTP) sent to your IIMB email. Already registered: use your password below.</p>
+          <a href="/register?code=1" className="mt-1 inline-block py-2 font-bold text-nova-primary underline underline-offset-4">Register with a code</a>
+        </div>
+      )}
       <OrPassword /></>}
       <form onSubmit={handleLogin} className="flex flex-col gap-5">
         <Input label="IIMB email" type="email" autoComplete="username" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={email} onChange={e => setEmail(e.target.value)} required />

@@ -4,12 +4,13 @@ import { useState, useTransition, useEffect } from 'react'
 import Link from 'next/link'
 import { Input, Select } from '@/components/ui/Input'
 import { Button } from '@/components/ui/Button'
-import { Mail, User, Phone, MapPin, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, Mail, User, Phone, MapPin, ShieldCheck } from 'lucide-react'
 import { FormNote, InsideBuilding } from '@/components/campus/InsideBuilding'
 import { createClient } from '@/lib/neon/client'
 import { fetchPincodeInfo } from './actions'
 import { batchOptions, zoneName, zoneOptions } from '@/lib/zones'
 import { MicrosoftButton } from '@/components/ui/MicrosoftButton'
+import { isIimbEmail } from '@/lib/utils/iimb'
 
 type UserType = 'iimb_student' | 'iimb_faculty'
 /** What the registrations already know about this person. Empty where they do not. */
@@ -22,7 +23,12 @@ export default function RegisterForm() {
   const [pincodeLoading, setPincodeLoading] = useState(false)
   // Registering starts with the IIMB Microsoft account. Back from it, the person fills in the rest and sets a password.
   const [listed, setListed] = useState<Listed | null>(null)
-  const [step, setStep] = useState<'start' | 'loading' | 'details'>('start')
+  const [step, setStep] = useState<'start' | 'loading' | 'details' | 'code'>('start')
+  // Some networks block the address Microsoft login needs. There the person types the email, and a code sent to it proves it is theirs.
+  const [byEmail, setByEmail] = useState(false)
+  const [microsoftFailed, setMicrosoftFailed] = useState(false)
+  const [code, setCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
 
   const [form, setForm] = useState({
     fullName: '',
@@ -41,7 +47,10 @@ export default function RegisterForm() {
     setForm(f => ({ ...f, [key]: e.target.value }))
 
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('microsoft')) return
+    const params = new URLSearchParams(window.location.search)
+    // From the login page, for people whose network blocks Microsoft login
+    if (params.has('code')) { setByEmail(true); setStep('details'); return }
+    if (!params.has('microsoft')) return
     setStep('loading')
     createClient().auth.pendingProfile().then(({ data }: { data: { name: string; email: string; listed: Listed | null } | null }) => {
       if (!data) { history.replaceState(null, '', '/register'); setStep('start'); return }
@@ -78,6 +87,7 @@ export default function RegisterForm() {
 
   const validate = () => {
     if (!form.fullName.trim()) return 'Full name is required'
+    if (byEmail && !isIimbEmail(form.email.trim())) return 'Email must end with @iimb.ac.in'
     if (form.password.length < 8) return 'Password must be at least 8 characters'
     if (form.password !== form.confirmPassword) return 'Passwords do not match'
     
@@ -98,10 +108,28 @@ export default function RegisterForm() {
     setError(null)
 
     startTransition(async () => {
+      if (byEmail) {
+        const { data, error: failed } = await createClient().auth.signUp({ ...form, email: form.email.trim(), userType })
+        if (failed) { setError(failed.message); return }
+        setSentTo(data.sentTo)
+        setCode('')
+        setStep('code')
+        return
+      }
       const { confirmPassword: _, email: __, ...details } = form
       const { error: failed } = await createClient().auth.finishProfile({ ...details, userType })
       if (failed) setError(failed.message)
       // A full page load, so every page sees the new login straight away.
+      else window.location.href = '/dashboard'
+    })
+  }
+
+  const confirmCode = (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    startTransition(async () => {
+      const { error: failed } = await createClient().auth.verifySignUp(code)
+      if (failed) setError(failed.message)
       else window.location.href = '/dashboard'
     })
   }
@@ -111,16 +139,41 @@ export default function RegisterForm() {
     startTransition(async () => {
       const { error: failed } = await createClient().auth.microsoft()
       if (failed) setError(failed.message)
+      if (failed?.microsoftFailed) setMicrosoftFailed(true)
     })
   }
 
   const student = userType === 'iimb_student'
+
+  if (step === 'code') {
+    return (
+      <InsideBuilding title="Check your mail" lead="One last step: type in the code we sent you.">
+        {error && <FormNote>{error}</FormNote>}
+        <p className="mb-5 leading-relaxed">
+          We sent a 6-digit code to <strong className="break-all">{sentTo}</strong>. <strong>Please wait at least 1 minute</strong> for it to arrive, and look in Junk too.
+        </p>
+        <form onSubmit={confirmCode} className="flex flex-col gap-5">
+          <Input label="6-digit code" value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required autoFocus
+            className="py-4 text-center text-2xl font-bold tracking-[0.4em]" />
+          <Button type="submit" size="lg" fullWidth loading={isPending}>Confirm and go in</Button>
+        </form>
+        <button type="button" onClick={() => { setError(null); setStep('details') }} className="mx-auto mt-4 flex min-h-[44px] items-center gap-2 font-semibold text-nova-primary hover:underline">
+          <ArrowLeft size={16} aria-hidden="true" /> Wrong email, or no code? Go back
+        </button>
+      </InsideBuilding>
+    )
+  }
 
   if (step !== 'details') {
     return (
       <InsideBuilding title="You are inside" lead="This is the registration desk. Start with your IIMB Microsoft account, then set a password and fill in a few details.">
         {error && <FormNote>{error}</FormNote>}
         <MicrosoftButton loading={isPending || step === 'loading'} onClick={microsoft} />
+        {microsoftFailed && <p className="mt-5 text-center">
+          Microsoft not working?{' '}
+          <button type="button" disabled={isPending || step === 'loading'} onClick={() => { setError(null); setByEmail(true); setStep('details') }}
+            className="min-h-[44px] font-bold text-nova-primary underline underline-offset-4">Register with a code</button>
+        </p>}
         <p className="mt-5 text-center">
           Already registered?{' '}
           <Link href="/login" className="font-bold text-nova-primary underline underline-offset-4">Login</Link>
@@ -130,7 +183,7 @@ export default function RegisterForm() {
   }
 
   return (
-    <InsideBuilding wide title="Almost in" lead={listed ? 'Your details are from the list of your Zonal Representative. Set a password, so you can also log in with your email.' : 'Fill in the rest and set a password, so you can also log in with your email.'}>
+    <InsideBuilding wide title="Almost in" lead={byEmail ? 'Fill in the form with your IIMB email. We send a 6-digit code (OTP) to it. It takes at least 1 minute to arrive.' : listed ? 'Your details are from the list of your Zonal Representative. Set a password, so you can also log in with your email.' : 'Fill in the rest and set a password, so you can also log in with your email.'}>
       {!listed && <div className="mb-6 grid grid-cols-2 gap-1 rounded-full bg-nova-bg p-1" role="group" aria-label="I am registering as">
         {([['iimb_student', 'Student'], ['iimb_faculty', 'Faculty / Associate']] as const).map(([type, label]) => (
           <button
@@ -149,7 +202,7 @@ export default function RegisterForm() {
         {error && <FormNote>{error}</FormNote>}
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
           <Input label="Full name" autoComplete="name" icon={<User size={16} />} value={form.fullName} onChange={set('fullName')} required />
-          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} className="bg-nova-bg" readOnly />
+          <Input label="IIMB email" type="email" autoComplete="email" placeholder="you@iimb.ac.in" icon={<Mail size={16} />} value={form.email} onChange={set('email')} className={byEmail ? undefined : 'bg-nova-bg'} readOnly={!byEmail} required />
           <Input label={student ? 'Mobile number' : 'Mobile number (optional)'} type="tel" autoComplete="tel-national" placeholder="10 digits" icon={<Phone size={16} />} value={form.phone} onChange={set('phone')} maxLength={10} required={student} />
           {student && !listed && (
             <>
@@ -167,7 +220,7 @@ export default function RegisterForm() {
           <Input label="Password" type="password" autoComplete="new-password" hint="At least 8 characters" icon={<ShieldCheck size={16} />} value={form.password} onChange={set('password')} required />
           <Input label="Confirm password" type="password" autoComplete="new-password" icon={<ShieldCheck size={16} />} value={form.confirmPassword} onChange={set('confirmPassword')} required />
         </div>
-        <Button type="submit" size="xl" fullWidth loading={isPending} className="mt-7">Register now</Button>
+        <Button type="submit" size="xl" fullWidth loading={isPending} className="mt-7">{byEmail ? 'Send the code' : 'Register now'}</Button>
       </form>
       <p className="mt-5 text-center">
         Already registered?{' '}

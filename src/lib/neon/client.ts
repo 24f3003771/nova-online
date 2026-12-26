@@ -5,7 +5,8 @@
 import { Query, type QueryResult, type Runner } from './query'
 import { createSampleClient, sampleSignedIn } from './sampleData'
 
-type Answer = { data: any; error: { message: string } | null }
+/** microsoftFailed: Microsoft login itself did not work, so an emailed code is worth offering. Not set when the person was refused. */
+type Answer = { data: any; error: { message: string; microsoftFailed?: boolean } | null }
 
 async function post(url: string, body: unknown): Promise<any> {
   try {
@@ -117,6 +118,8 @@ const client = {
     async microsoft(): Promise<Answer> {
       const found = await auth('microsoft')
       if (found.error) return found
+      const blocked = { data: null, error: { message: 'Microsoft login did not open on your network', microsoftFailed: true } }
+      if (!(await canReach(found.data.authUrl))) return blocked
       try {
         const answer = await fetch(`${found.data.authUrl}/sign-in/social`, {
           method: 'POST',
@@ -125,11 +128,11 @@ const client = {
           body: JSON.stringify({ provider: 'microsoft', callbackURL: `${location.origin}/login`, errorCallbackURL: `${location.origin}/login?error=microsoft` }),
         })
         const data = await answer.json().catch(() => null)
-        if (!answer.ok || !data?.url) return { data: null, error: { message: 'Microsoft login is not answering right now. Please use your password' } }
+        if (!answer.ok || !data?.url) return { data: null, error: { message: 'Microsoft login is not answering right now', microsoftFailed: true } }
         window.location.href = data.url
         return { data: null, error: null }
       } catch {
-        return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again' } }
+        return blocked
       }
     },
     /** Back from Microsoft: swaps the verifier for a session. */
@@ -139,11 +142,11 @@ const client = {
       try {
         const answer = await fetch(`${found.data.authUrl}/get-session?neon_auth_session_verifier=${encodeURIComponent(verifier)}`, { credentials: 'include', cache: 'no-store' })
         const token = (await answer.json().catch(() => null))?.session?.token
-        if (!token) return { data: null, error: { message: 'That Microsoft login did not finish. Please try again' } }
+        if (!token) return { data: null, error: { message: 'That Microsoft login did not finish. Please try again', microsoftFailed: true } }
         me = null
         return auth('session', { token })
       } catch {
-        return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again' } }
+        return { data: null, error: { message: 'Could not reach the login service. Check your internet and try again', microsoftFailed: true } }
       }
     },
     pendingProfile: () => auth('pending'),
