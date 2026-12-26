@@ -1,6 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { canPickAnyWinner } from '@/lib/control/access'
+import { loadControl } from '@/lib/control/data'
 import { entrantIds, loadEntrants, type Entrant } from '@/lib/entrants'
 import { createAdminClient, getMe } from '@/lib/neon/server'
 import { sql } from '@/lib/neon/sql'
@@ -11,12 +13,18 @@ export type WinnerPick = { rank: number; entrant: string; zone: string }
 /** A win whose team or person is no longer registered keeps its name under this value. */
 const KEEP = 'keep'
 
-/** One admin cannot put out the result of a judged event alone. That goes through the control room, where a second person approves it. */
+/**
+ * Of a judged event, only the head of Judgement and the super admins pick the winners here. For the other admins they come from
+ * the control room. Once the judges mark through their links, they come from there for everyone, and a second person approves them.
+ */
 const NEEDS_APPROVAL = 'Outside judges mark this event, so its winners come from the control room once the result is approved'
 const isAdmin = async () => ((await getMe().catch(() => null))?.roleLevel ?? 0) >= 4
 
 async function needsApproval(event: { id: string; judges_needed: number }) {
-  if (event.judges_needed > 0 && ((await getMe())?.roleLevel ?? 0) < 5) return true
+  if (event.judges_needed > 0) {
+    const loaded = await loadControl()
+    if ('reason' in loaded || !canPickAnyWinner(loaded.control.access)) return true
+  }
   return (await sql()`select 1 from public.judging_rounds where event_id = ${event.id}`).length > 0
 }
 

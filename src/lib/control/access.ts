@@ -72,6 +72,9 @@ export const canKeepJudges = (a: Access) => a.department !== 'prize' && canSeeRu
 /** Judgement locks a result, and one of these approves it. So no result goes out on the word of one person. */
 export const canApproveResult = (a: Access) => a.site >= 4 && a.department !== 'prize' && (a.post === 'president' || a.post === 'vp')
 
+/** Picks the winners of any event under Admin > Events, also of the judged ones. The other admins only pick those without judges. */
+export const canPickAnyWinner = (a: Access) => a.superAdmin || canEditRubrics(a)
+
 /** Everyone on the team reads the other sections. The event's heads and the Events team write them. */
 export const canSeeSection = (a: Access, section: SectionKey) => !RUBRICS.includes(section) || canSeeRubrics(a)
 export const canEditSection = (a: Access, event_id: string, section: SectionKey) =>
